@@ -17,3 +17,13 @@
 - Een tijdelijke PostgreSQL 17-server op loopback verving Docker als testomgeving. De assertions van verify-postgres voor vijf profielen, oude writes, omvang en herstel slaagden. De volledige verify-supabase-proef met Auth, API en Edge Functions vereist nog een tijdelijke stack. Gebruik daarvoor de bestaande CI-configuratie, nooit de productiesleutels.
 - De besloten broninventaris is metadata. Geen wetenschappelijk werk werd in deze sessie als verwerkt aangemerkt. De technische pdf-proef gebruikte de installatiegids uit docs/.
 - Terugweg is de ongewijzigde basisbranch in een aparte werkmap. Laat privé-index, redactiegegevens en lokale Git-bundel intact. Voer geen reset uit op andermans werkmap.
+
+## Fase 02 · Bibliotheca
+
+**Basis** 8898a282d2a6ef505865c10522121af4c2f13eaf. Dit checkpoint bouwt op de bestaande SQLite- en FTS5-opslag. Het voegt registratie per hash, een Drive-wachtrij, leesbaarheidsmetingen, hoofdstukbereiken en revisiecontrole voor academische koppelingen toe. De lokale interface start via `python3 scripts/v2/register.py /privépad serve`. Gebruik `import /pad/naar/pdf-map` voor een hervatbare import. Zie SOURCE_PROCESSING.md voor het volledige herstelpad en de instructies voor de offline Drive-map.
+
+De besloten sessiegegevens bevatten de huidige queue, privedossiers, de geïndexeerde tekst en de Romeinse pilot. Beschikbare werken en exacte vindplaatsen staan in dat dossier. De drie prioritaire Cambridge-delen zijn technisch geïndexeerd. De Oxford-PDF overschrijdt de downloadgrens van de Drive-koppeling. Importeer die uit een lokale kopie en vergelijk haar titelblad met de uitgeversidentificatie. De index telt afzonderlijke bestandsinhouden. De telling van verschillende bibliografische publicaties vereist controle op editie- en werkniveau.
+
+**Volgende opdracht** Vul voor deel IX eerst hoofdstuk 9 en 10 aan met volledige bronanalyse en verzorg de paginacontrole in de passages die aan de bestaande pilotlessen worden gekoppeld. Vergelijk vervolgens met de *Cambridge Companion*. Controleer elk segment, doel en vraag-ID. Houd wetenschappelijke analyse en integratie afzonderlijk in de dekkingsmatrix. Vervolg de lokale Drive-wachtrij, met Oxford als eerste import zodra een offline kopie beschikbaar is.
+
+**Verificatie** De oude model-, browser- en PostgreSQL-proeven liepen opnieuw. Nieuwe tests dekken de end-to-end catalogusimport en verouderde revisies. PostgreSQL draaide op loopback met hetzelfde testscenario voor gelijktijdige profielen en herstel. De volledige Supabase-stack vraagt Docker of de afzonderlijke GitHub Actions-job. De lokale registerdienst draait zelfstandig en gebruikt de productieomgeving nergens.

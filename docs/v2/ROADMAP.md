@@ -6,6 +6,7 @@ Volg deze opdrachten op de ontwikkelbranch. Splits grote taken op in afzonderlij
 |---|---|---|
 | F0 · fundament | Basis, protocollen, bestaande catalogus en lokale index | Uitgevoerd op ontwikkelbranch. Volledige Supabase-stacktest blijft open |
 | F1 · Sol | Koppel Drive-ID, hash, editie, hoofdstukken en handmatig gecontroleerde boekpaginering. Voeg een versieerbaar register van segmenten en leerdoelen toe | Twee edities of testfixtures blijven na hernoemen, gewijzigde paginering, onderbreking en herimport correct gescheiden. Foute segmenten en verouderde reviews blokkeren validatie |
+| F1 vervolg · Sol | Rond editiecontrole, gecontroleerde paginamapping en de lokale wachtrij af | Volledige metadata per beschikbare editie, inclusief Oxford via lokale import. Controleer de tekstlaag en werk hoofdstukken met fouten af |
 | F2 · Astra | Controleer migratiehistorie, private toegang, restauratie en scheiding van accounts | Geïsoleerde Supabase-test met twee eigenaars, gast en offlineconflict slaagt. Geen onbedoelde gedeelde inhoud |
 | R1 · Sol | Inventariseer voor de eerste les relevante hoofdstukken uit minstens twee onafhankelijke publicaties | Exacte auteurs, edities, gedrukte pagina’s en primaire vindplaatsen zijn gecontroleerd. Registreer ook tegenbewijs en lacunes |
 | R2 · Astra | Schrijf en beoordeel de geïntegreerde proefles met segmentvragen en cumulatieve toets | Ieder doel heeft bewijs, varianten en feedback. Een tweede controle toetst vindplaatsen en rubrics |

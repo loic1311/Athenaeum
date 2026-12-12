@@ -1,0 +1,260 @@
+"""Generate and serve a private Bibliotheca register using the existing SQLite index."""
+import argparse
+from collections import Counter, defaultdict
+from contextlib import closing
+from http.server import BaseHTTPRequestHandler, HTTPServer
+import json
+from pathlib import Path
+import re
+import subprocess
+from urllib.parse import parse_qs, urlsplit
+
+import bibliotheca as lib
+
+WEB = lib.REPO / "v2" / "bibliotheca"
+WORD = re.compile(r"[^\W_]+(?:[’'-][^\W_]+)*", re.UNICODE)
+
+
+def read(path, default):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else default
+
+
+def save(path, data):
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
+
+
+def supplement(db, folder):
+    try:
+        import fitz
+    except ImportError:
+        return
+    path = folder / "pdf-structuur.json"
+    structures = read(path, {})
+    for row in db.execute("SELECT path,sha256,stamp FROM locations"):
+        source = Path(row["path"])
+        if row["sha256"] in structures or not source.is_file() or source.is_symlink():
+            continue
+        if lib.stamp(source) != row["stamp"]:
+            continue
+        try:
+            with fitz.open(source) as pdf:
+                if pdf.needs_pass:
+                    continue
+                structure = {
+                    "embeddedTitle": pdf.metadata.get("title"),
+                    "embeddedAuthor": pdf.metadata.get("author"),
+                    "labels": pdf.get_page_labels(),
+                    "contents": [{"level":level, "title":title, "pdfPage":page}
+                                 for level, title, page in pdf.get_toc() if 1 <= page <= len(pdf)],
+                    "repaired": pdf.is_repaired,
+                }
+            if lib.stamp(source) == row["stamp"]:
+                structures[row["sha256"]] = structure
+        except (OSError, RuntimeError, ValueError):
+            continue
+    save(path, structures)
+
+
+def build(db, folder):
+    inventory = {item["id"]: item for item in read(folder / "drive-inventaris.json", [])}
+    dossier = read(folder / "edities.json", {})
+    duplicates = read(folder / "dubbels.json", [])
+    drive_hashes = {file_id: group["sha256"] for group in duplicates for file_id in group["ids"]}
+    structure = read(folder / "pdf-structuur.json", {})
+    documents = lib.manifest(db)
+    known = {doc["sha256"]: doc for doc in documents}
+    inferred = defaultdict(list)
+    by_hash = defaultdict(list)
+    local_titles = defaultdict(set)
+    by_name = defaultdict(list)
+    for row in inventory.values():
+        by_name[row["title"].casefold()].append(row)
+    for row in db.execute("SELECT path,sha256 FROM locations ORDER BY path"):
+        name = Path(row["path"]).name
+        digest = row["sha256"]
+        local_titles[digest].add(name)
+        named = inventory.get(Path(name).stem)
+        candidates = [named] if named else by_name[name.casefold()]
+        matches = [item for item in candidates if item["bytes"] == known[digest]["bytes"]]
+        for item in matches:
+            file_id = item["id"]
+            expected = drive_hashes.get(file_id)
+            if (expected is not None and expected != digest) or (len(matches) > 1 and expected != digest):
+                continue
+            if digest not in inferred[file_id]:
+                inferred[file_id].append(digest)
+    for file_id, digest in drive_hashes.items():
+        if digest in known and file_id in inventory and inventory[file_id]["bytes"] == known[digest]["bytes"]:
+            inferred[file_id] = [digest]
+    queue = []
+    for item in inventory.values():
+        hashes = inferred[item["id"]]
+        if len(hashes) == 1:
+            by_hash[hashes[0]].append(item["id"])
+        queue.append({**item, "sha256":hashes[0] if len(hashes) == 1 else None,
+                      "driveSha256":drive_hashes.get(item["id"]),
+                      "state":known[hashes[0]]["state"] if len(hashes) == 1 else "pending",
+                      "match":"id-of-naam-en-omvang" if len(hashes) == 1 else
+                              "ambigu" if hashes else "wacht-op-lokaal-bestand"})
+    counts = defaultdict(Counter)
+    for row in db.execute("SELECT p.sha256,t.body FROM pages p JOIN page_text t ON p.id=t.rowid"):
+        body = row["body"]
+        counts[row["sha256"]].update(words=sum(1 for _ in WORD.finditer(body)),
+                                     characters=len(body), replacement=body.count("\ufffd"), private_chars=sum("\ue000" <= char <= "\uf8ff" for char in body))
+    chapters = []
+    for doc in documents:
+        digest = doc["sha256"]
+        data = dossier.get(digest, {})
+        for chapter in data.get("chapters", []):
+            evidence = chapter.get("evidence", "")
+            first, last = chapter["pdfPage"], chapter.get("pdfEnd", chapter["pdfPage"])
+            if not evidence or not 1 <= first <= last <= (doc["pages"] or 0):
+                raise ValueError(f"Ongeldig hoofdstukbereik: {chapter['id']}")
+            chapters.append({**chapter, "sha256":digest, "edition":data["title"],
+                             "year":data["year"], "claims":chapter.get("claims", [])})
+    save(folder / "hoofdstukken.json", chapters)
+    flags = {doc["sha256"]: lib.flagged(db, doc["sha256"]) for doc in documents}
+    alternatives = defaultdict(list)
+    for row in db.execute("""SELECT p.sha256, p.pdf_page, a.method
+        FROM alternative_text a JOIN pages p ON p.id=a.page_id ORDER BY p.pdf_page"""):
+        alternatives[row["sha256"]].append({"pdf_page":row["pdf_page"],"method":row["method"]})
+    for doc in documents:
+        digest = doc["sha256"]
+        doc["flaggedPages"] = [page["pdf_page"] for page in flags[digest] + alternatives[digest]]
+    save(folder / "manifest.json", documents)
+    matrix = json.loads(subprocess.run(
+        ["node", str(lib.REPO / "scripts/v2/audit.mjs"), str(folder / "manifest.json"),
+         str(folder / "hoofdstukken.json")], check=True, stdout=subprocess.PIPE).stdout)
+    matrix_rows = defaultdict(list)
+    for row in matrix["rows"]:
+        matrix_rows[row["sha256"]].append(row)
+    register = []
+    for doc in documents:
+        digest = doc["sha256"]
+        metadata = dossier.get(digest, {})
+        files = [inventory[id_] for id_ in by_hash[digest]]
+        embedded = structure.get(digest, {})
+        metrics = counts[digest]
+        short = flags[digest]
+        problems = []
+        if short:
+            problems.append(f"{len(short)} korte of lege pagina’s. Controleer op scans, platen of blanco pagina’s.")
+        if alternatives[digest]:
+            problems.append(f"{len(alternatives[digest])} alternatieve extracties. Controleer de nieuwe tekst tegen het origineel.")
+        if doc["error"]:
+            problems.append(doc["error"])
+        if metrics["replacement"]:
+            problems.append(f"{metrics['replacement']} vervangingstekens in de tekstlaag.")
+        if metrics["private_chars"]:
+            problems.append(f"{metrics['private_chars']} tekens uit het Unicode-privégebruikgebied. Vergelijk met de PDF.")
+        if embedded.get("repaired"):
+            problems.append("De alternatieve PDF-lezer meldde herstel van de bestandsstructuur.")
+        problems.extend(metadata.get("problems", []))
+        linked = matrix_rows[digest]
+        milestones = ["identified"]
+        if doc["pages"] and doc["indexedPages"] == doc["pages"]:
+            milestones.append("extracted")
+        if metadata.get("verifiedFrom"):
+            milestones.append("bibliography")
+        stages = {row["stage"] for row in linked}
+        if stages & {"analysed","integrated","validated","revision"}:
+            milestones.append("analysed")
+        if stages & {"integrated","validated","revision"}:
+            milestones.append("integrated")
+        if "validated" in stages:
+            milestones.append("validated")
+        register.append({**doc, **embedded, **metadata, "sha256":digest, "driveIds":by_hash[digest],
+                         "title":metadata.get("title") or (files[0]["title"] if files else sorted(local_titles[digest] or {digest})[0]),
+                         "words":metrics["words"], "tokens":(metrics["characters"] + 3)//4,
+                         "shortPages":short, "problems":problems, "milestones":milestones,
+                         "coverage":linked, "exactCopies":max(doc["knownPaths"],len(files))-1})
+    confirmed = {item["id"] for item in queue if item["sha256"]}
+    for item in queue:
+        if item["id"] not in confirmed:
+            metadata = dossier.get(item["id"], {})
+            register.append({**item, **metadata, "driveIds":[item["id"]], "milestones":["identified"],
+                             "problems":[item.get("issue") or "Wacht op lokaal PDF-bestand"], "coverage":[]})
+    names = defaultdict(set)
+    for entry in register:
+        normalized = " ".join(WORD.findall(entry["title"].casefold().split(" (z-library")[0].removesuffix(".pdf")))
+        names[normalized].add(entry.get("sha256") or entry["driveIds"][0])
+    for entry in register:
+        normalized = " ".join(WORD.findall(entry["title"].casefold().split(" (z-library")[0].removesuffix(".pdf")))
+        entry["possibleDuplicates"] = max(0, len(names[normalized])-1)
+    result = {"entries":register, "queue":queue, "pilot":matrix["pilot"]}
+    save(folder / "register.json", result)
+    return result
+
+
+def serve(db, folder, port):
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
+                self.send_error(403)
+                return
+            url = urlsplit(self.path)
+            if url.path == "/register.json":
+                body = (folder / "register.json").read_bytes()
+                mime = "application/json"
+            elif url.path == "/zoeken":
+                query = parse_qs(url.query).get("q", [""])[0].strip()
+                from itertools import islice
+                hits = list(islice(lib.search(db, query), 60)) if query else []
+                body = json.dumps(hits, ensure_ascii=False).encode("utf-8")
+                mime = "application/json"
+            elif url.path in {"/", "/register.js", "/register.css", "/athenaeum.css"}:
+                assets = {"/":"index.html", "/register.js":"register.js", "/register.css":"register.css"}
+                path = WEB / assets[url.path] if url.path in assets else lib.REPO / "academy/style.css"
+                body = path.read_bytes()
+                mime = {"html":"text/html","js":"text/javascript","css":"text/css"}[path.suffix[1:]]
+            else:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", mime + "; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_):
+            pass
+
+    with HTTPServer(("127.0.0.1", port), Handler) as server:
+        print(f"Bibliotheca op http://127.0.0.1:{server.server_port}", flush=True)
+        server.serve_forever()
+
+
+def main():
+    lib.os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("work", type=Path)
+    sub = parser.add_subparsers(dest="action", required=True)
+    job = sub.add_parser("import")
+    job.add_argument("folder", type=Path)
+    sub.add_parser("build")
+    sub.add_parser("serve").add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    folder = args.work.resolve()
+    with closing(lib.connect(folder / "index.sqlite")) as db:
+        if args.action == "import":
+            failures = lib.scan(db, args.folder, extract_text=True)
+            supplement(db, folder)
+            build(db, folder)
+            return int(bool(failures))
+        if args.action == "build":
+            supplement(db, folder)
+            build(db, folder)
+        else:
+            if not (folder / "register.json").exists():
+                build(db, folder)
+            serve(db, folder, args.port)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

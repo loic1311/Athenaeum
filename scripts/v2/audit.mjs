@@ -10,15 +10,19 @@ const catalogue = [];
 for (const pack of catalogPacks) {
   for (const lesson of pack.url ? await read(pack.url) : await pack.load()) {
     const goals = makePool([lesson]);
-    const questions = goals.flatMap(g => [...g.questions, ...g.academic]).map(q => ({id:q.id}));
-    catalogue.push({id:lesson.id, questions, goals:goals.map(g => g.key)});
+    const questions = goals.flatMap(g => [...g.questions, ...g.academic].map(q => ({id:q.id, goal:g.key})));
+    const segments = (lesson.structure ?? []).map((s, i) => ({...s,id:s.id ?? 'segment-' + (i + 1)}));
+    catalogue.push({id:lesson.id, questions, goals:goals.map(g => g.key), segments});
   }
 }
 const byId = new Map(catalogue.map(l => [l.id,l]));
 const legacy = legacyCatalogue();
 if (byId.size !== legacy.length || legacy.some(l => !byId.has(l.id))) throw Error('Catalogus wijkt af');
-const matrix = coverage(catalogue, manifest ? await read(manifest) : [], analysis ? await read(analysis) : []);
+const matrix = coverage(catalogue, manifest ? await read(manifest) : [], analysis ? await read(analysis) : [], {strict:true});
 console.log(JSON.stringify({
   lessons:catalogue.length, questions:catalogue.reduce((n,l) => n + l.questions.length, 0),
-  pilot:romanPilot().map(l => ({...l, ...byId.get(l.id)})), ...matrix,
+  pilot:romanPilot().map(l => {
+    const {segments, ...details} = byId.get(l.id);
+    return {...l,...details,segments:segments.map(({id,heading})=>({id,heading}))};
+  }), ...matrix,
 }, null, 2));

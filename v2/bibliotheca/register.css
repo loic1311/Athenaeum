@@ -1,0 +1,16 @@
+.library { max-width: 76rem; margin: auto; padding: clamp(1rem, 3vw, 3rem); color: var(--ink); }
+.library header { border-bottom: 1px solid var(--border); margin-bottom: 1.5rem; }
+.library h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.5rem); }
+.library .brand { color: var(--evergreen); font-weight: 700; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .75rem; }
+.library label { display: grid; min-width: 0; gap: .3rem; font-weight: 650; }
+.library input, .library select, .library button { min-height: 2.75rem; padding: .5rem; font: inherit; max-width: 100%; }
+.library button { cursor: pointer; }
+.library details { border: 1px solid var(--border); background: var(--panel); border-radius: .55rem; margin: .55rem 0; overflow-wrap: anywhere; }
+.library summary { display: list-item; padding: .75rem 1rem; cursor: pointer; font-weight: 700; }
+.library details > section { margin: 0 1rem 1rem; }
+.library details h3 { margin-bottom: .35rem; }
+.text-search { margin-top: 2.5rem; border-top: 1px solid var(--border); }
+#fts { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+#hits li { margin-bottom: .65rem; }
+.library :focus-visible { outline: 3px solid #217550; outline-offset: 3px; }

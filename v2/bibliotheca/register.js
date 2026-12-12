@@ -1,0 +1,95 @@
+const $ = id => document.getElementById(id);
+const chip = {
+  identified:'Geïdentificeerd', extracted:'Technisch geëxtraheerd', bibliography:'Bibliografisch gecontroleerd',
+  analysed:'Wetenschappelijk geanalyseerd', integrated:'Geïntegreerd', validated:'Academisch gevalideerd',
+};
+const states = {pending:'Wacht op verwerking', partial:'Onderbroken', failed:'Extractiefout',
+  check:'Leesbaarheid controleren', extracted:'Tekstlaag geïndexeerd'};
+const stages = {open:'Open', analysed:'Geanalyseerd', integrated:'Geïntegreerd', validated:'Gevalideerd', revision:'In revisie'};
+const number = new Intl.NumberFormat('nl-BE');
+function element(tag, value) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  return node;
+}
+function list(parent, heading, items) {
+  if (!items.length) return;
+  const ul = element('ul');
+  for (const item of items) ul.append(element('li', item));
+  parent.append(element('h3',heading),ul);
+}
+function details(entry) {
+  const wrapper = element('details');
+  const summary = element('summary',entry.title);
+  wrapper.append(summary);
+  wrapper.addEventListener('toggle', () => {
+    if (!wrapper.open || wrapper.children.length > 1) return;
+    const body = element('section');
+    const editors = (entry.authors ?? []).join(', ');
+    body.append(element('p',[editors,entry.edition,entry.year,entry.isbn && 'ISBN ' + entry.isbn].filter(Boolean).join(' · ')
+      || 'Bibliografische gegevens nog te controleren.'));
+    body.append(element('p', [states[entry.state], entry.pages && number.format(entry.indexedPages) + '/' + number.format(entry.pages)+' PDF-pagina’s',
+      entry.words != null && number.format(entry.words)+' woorden',entry.tokens != null && '≈ '+number.format(entry.tokens)+' tokens'].filter(Boolean).join(' · ')));
+    body.append(element('p',entry.milestones.map(x => chip[x]).join(' · ')));
+    if (entry.verifiedFrom || entry.bibliographicSource) body.append(element('p',entry.verifiedFrom || entry.bibliographicSource));
+    list(body,'Identificatie',[
+      ...entry.driveIds.map(id => 'Drive-ID ' + id), entry.sha256 && 'SHA-256 '+entry.sha256,
+      entry.exactCopies && entry.exactCopies+' extra identieke lokale kopieën',
+      entry.possibleDuplicates && entry.possibleDuplicates+' mogelijke dubbels op titel',
+    ].filter(Boolean));
+    list(body,'Gecontroleerde paginering',(entry.pagination ?? []).map(x => x.note));
+    list(body,'Problemen',entry.problems);
+    list(body,'Geregistreerde hoofdstukken',(entry.chapters ?? []).map(c =>
+      [c.title,c.author,c.printedPages && 'boek pp. '+c.printedPages,'PDF p. '+c.pdfPage,c.pilot && 'Romeinse pilot'].filter(Boolean).join(' · ')));
+    list(body,'PDF-inhoudsopgave · automatisch gelezen',(entry.contents ?? []).map(c => 'PDF p. '+c.pdfPage+' · '+c.title));
+    list(body,'Inhoudelijke dekking',entry.coverage.filter(c=>c.chapter).map(c =>
+      [c.chapter,c.concept,c.printedPages && 'boek p. '+c.printedPages,c.lesson,
+        c.questions?.join(', '),stages[c.stage]].filter(Boolean).join(' · ')));
+    wrapper.append(body);
+  });
+  return wrapper;
+}
+async function load() {
+  const response = await fetch('/register.json');
+  if (!response.ok) throw Error('Register onbeschikbaar');
+  const {entries,queue} = await response.json();
+  const byHash = new Map(entries.filter(e=>e.sha256).map(e=>[e.sha256,e]));
+  const keys = {author:'authors',field:'fields',module:'modules',stage:'milestones'};
+  for (const [select,key] of Object.entries(keys)) {
+    const values = [...new Set(entries.flatMap(e => e[key] ?? []))].sort((a,b)=>a.localeCompare(b,'nl'));
+    for (const value of values) $(select).add(new Option(chip[value] ?? value, value));
+  }
+  $('summary').textContent = queue.length+' Drive-bestanden · '+byHash.size+' lokale versies · '+queue.filter(item=>!item.sha256).length+' wachten op lokale koppeling';
+  let limit = 30;
+  function refresh() {
+    const query = $('query').value.trim().toLocaleLowerCase('nl');
+    const chosen = entries.filter(e => [e.title,e.isbn,e.embeddedTitle,...(e.authors ?? [])]
+      .join(' ').toLocaleLowerCase('nl').includes(query)
+      && Object.entries(keys).every(([select,key])=>!$(select).value || e[key]?.includes($(select).value)));
+    $('results').textContent = chosen.length+' resultaten';
+    $('entries').replaceChildren(...chosen.slice(0,limit).map(details));
+    $('more').hidden = chosen.length <= limit;
+  }
+  for (const id of ['query', ...Object.keys(keys)]) $(id).addEventListener('input',()=>{limit=30;refresh();});
+  $('more').addEventListener('click',()=>{limit+=30;refresh();});
+  refresh();
+  let active;
+  $('fts').addEventListener('submit',async event => {
+    event.preventDefault();
+    active?.abort();
+    active = new AbortController();
+    const {signal} = active;
+    $('searchStatus').textContent = 'Zoeken…';
+    try {
+      const result = await fetch('/zoeken?'+new URLSearchParams({q:$('phrase').value}),{signal});
+      if (!result.ok) throw Error();
+      const hits = await result.json();
+      $('hits').replaceChildren(...hits.map(hit =>
+        element('li',(byHash.get(hit.sha256)?.title ?? hit.sha256)+' · PDF p. '+hit.pdf_page+' · '+hit.fragment)));
+      $('searchStatus').textContent = hits.length === 60 ? 'Eerste 60 treffers' : hits.length+' treffers';
+    } catch (error) {
+      if (error.name !== 'AbortError') $('searchStatus').textContent = 'Zoeken mislukt.';
+    }
+  });
+}
+load().catch(() => { $('summary').textContent = 'Het register kon niet worden geladen.'; });

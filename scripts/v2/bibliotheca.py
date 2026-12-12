@@ -8,6 +8,7 @@ import re
 import sqlite3
 import subprocess
 import sys
+import tempfile
 from contextlib import closing
 
 REPO = Path(__file__).resolve().parents[2]
@@ -35,6 +36,8 @@ def connect(path):
           page_id INTEGER PRIMARY KEY REFERENCES pages(id), reviewer TEXT NOT NULL,
           reason TEXT NOT NULL, checked_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE VIRTUAL TABLE IF NOT EXISTS page_text USING fts5(body);
+        CREATE TABLE IF NOT EXISTS alternative_text(
+          page_id INTEGER PRIMARY KEY REFERENCES pages(id), method TEXT NOT NULL, original TEXT NOT NULL);
     """)
     return db
 
@@ -65,7 +68,36 @@ def poppler(*args):
                           env={**os.environ, "LC_ALL": "C"}).stdout.decode("utf-8", "replace")
 
 
-def extract(db, path, digest):
+def page_batches(path, count, done, batch_size):
+    for first in range(1, count + 1, batch_size):
+        last = min(first + batch_size - 1, count)
+        pending = [page for page in range(first, last + 1) if page not in done]
+        if not pending:
+            continue
+        def read(start, end):
+            return poppler("pdftotext", "-enc", "UTF-8", "-f", str(start), "-l", str(end), str(path), "-")
+        if batch_size == 1:
+            yield first, read(first, first).strip()
+            continue
+        try:
+            pages = read(first, last).split("\f")
+            if len(pages) != last - first + 2 or pages[-1]:
+                raise ValueError("Onverwachte paginagrenzen")
+            bodies = [(page, pages[page - first].strip()) for page in pending]
+        except (ValueError, subprocess.SubprocessError):
+            try:
+                import fitz
+            except ImportError:
+                bodies = [(page, read(page, page).strip()) for page in pending]
+            else:
+                with fitz.open(path) as pdf:
+                    if len(pdf) != count:
+                        raise ValueError("Extractiemethoden geven verschillend paginatal")
+                    bodies = [(page, pdf[page - 1].get_text(sort=True).strip()) for page in pending]
+        yield from bodies
+
+
+def extract(db, path, digest, batch_size=1):
     doc = db.execute("SELECT * FROM documents WHERE sha256=?", (digest,)).fetchone()
     if doc['state'] in ('extracted', 'check'):
         return
@@ -81,11 +113,7 @@ def extract(db, path, digest):
             db.execute("UPDATE documents SET pages=?,state='partial',error=NULL WHERE sha256=?",
                        (count, digest))
         done = {r[0] for r in db.execute("SELECT pdf_page FROM pages WHERE sha256=?", (digest,))}
-        for page in range(1, count + 1):
-            if page in done:
-                continue
-            body = poppler("pdftotext", "-enc", "UTF-8", "-f", str(page), "-l", str(page),
-                           str(path), "-").strip()
+        for page, body in page_batches(path, count, done, batch_size):
             if stamp(path) != original:
                 raise OSError("Bestand gewijzigd tijdens extractie")
             with db:
@@ -122,7 +150,7 @@ def scan(db, root, extract_text=False, verify=False):
             try:
                 digest = register(db, path, verify)
                 if extract_text:
-                    extract(db, path, digest)
+                    extract(db, path, digest, batch_size=32)
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 inaccessible(f"{path}: {exc}")
     return failures
@@ -148,6 +176,41 @@ def accept_page(db, digest, page, reviewer, reason):
             raise ValueError("Geen te controleren pagina")
         if not flagged(db, digest):
             db.execute("UPDATE documents SET state='extracted' WHERE sha256=?", (digest,))
+
+
+def retry_page(db, path, page, method, language):
+    path = path.resolve(strict=True)
+    if path.is_relative_to(REPO):
+        raise ValueError("Kies een privédocument buiten de repository")
+    digest = register(db, path)
+    original_stamp = stamp(path)
+    row = db.execute("""
+        SELECT p.id,t.body FROM pages p JOIN page_text t ON p.id=t.rowid
+        WHERE p.sha256=? AND p.pdf_page=?
+    """, (digest,page)).fetchone()
+    if row is None:
+        raise ValueError("Indexeer deze pagina eerst")
+    if method == "ocr":
+        with tempfile.TemporaryDirectory() as tmp:
+            image = str(Path(tmp) / "page")
+            poppler("pdftoppm", "-r", "240", "-f", str(page), "-l", str(page),
+                    "-singlefile", "-png", str(path), image)
+            body = poppler("tesseract", image + ".png", "stdout", "-l", language).strip()
+    else:
+        import fitz
+        with fitz.open(path) as pdf:
+            body = pdf[page-1].get_text(sort=True).strip()
+    if len(body) < 30 or stamp(path) != original_stamp:
+        raise ValueError("Geen bruikbare tekst of bestand gewijzigd")
+    with db:
+        db.execute("INSERT OR IGNORE INTO alternative_text VALUES(?,?,?)",
+                   (row["id"], method, row["body"]))
+        db.execute("UPDATE alternative_text SET method=? WHERE page_id=?", (method,row["id"]))
+        db.execute("UPDATE page_text SET body=? WHERE rowid=?", (body,row["id"]))
+        db.execute("UPDATE pages SET characters=? WHERE id=?", (len(body),row["id"]))
+        db.execute("DELETE FROM page_checks WHERE page_id=?", (row["id"],))
+        # A document with an OCR replacement still needs a text-quality review.
+        db.execute("UPDATE documents SET state='check' WHERE sha256=? AND state='extracted'", (digest,))
 
 
 def manifest(db):
@@ -185,13 +248,20 @@ def main():
     check.add_argument("reviewer")
     check.add_argument("reason")
     sub.add_parser("flagged").add_argument("sha256")
+    retry = sub.add_parser("retry-page")
+    retry.add_argument("file", type=Path)
+    retry.add_argument("page", type=int)
+    retry.add_argument("--method", choices=("ocr","mupdf"), default="ocr")
+    retry.add_argument("--language", default="eng")
     sub.add_parser("manifest")
     sub.add_parser("search").add_argument("phrase")
     args = parser.parse_args()
     with closing(connect(args.database)) as db:
         if args.action == "scan":
             return int(bool(scan(db, args.directory, args.extract, args.verify)))
-        if args.action == "accept-page":
+        if args.action == "retry-page":
+            retry_page(db,args.file,args.page,args.method,args.language)
+        elif args.action == "accept-page":
             accept_page(db, args.sha256, args.page, args.reviewer, args.reason)
         elif args.action == "flagged":
             print(json.dumps(flagged(db, args.sha256)))

@@ -52,3 +52,33 @@ Een hoofdstuk zonder claims blijft open. Een bewering zonder koppeling heeft sta
 ## Herstel
 
 Verwerk één schrijver per index. Stop de verwerking voor een kopie of gebruik SQLite backup. Bewaar naast de index ook de hoofdstukbestanden, het manifest, de editiegegevens en beslissingen. Controleer de kopie met PRAGMA integrity_check, vergelijk aantallen, herhaal een zoekopdracht en bouw de matrix opnieuw op. Publiceer nooit de uitvoer. Voer bij een beschadigde versie een nieuwe scan in een aparte index uit.
+
+## Bibliotheca vanuit Drive voor desktop
+
+1. Open je persoonlijke Athenaeum-map in Google Drive voor desktop. Klik met rechts op de corpusmap en kies **Offline beschikbaar**. Wacht tot Drive klaar is. Je kunt ook een gedownloade en uitgepakte kopie gebruiken. Zorg dat je naar de map met pdf’s wijst.
+2. Installeer Node.js 24, Python 3.11 of hoger en Poppler. Zorg dat `pdfinfo` en `pdftotext` op PATH staan. Op Windows kan dit ook in WSL met `sudo apt install poppler-utils`. Het Drive-pad begint dan bijvoorbeeld met `/mnt/g/`. Controleer het werkelijke pad in Verkenner. PyMuPDF is optioneel voor PDF-bladwijzers en alternatieve extractie. Tesseract en `pdftoppm` zijn optioneel voor OCR.
+3. Pak het privécheckpoint uit in een persoonlijke map buiten de Git-checkout. Open een terminal in de checkout op `dev/athenaeum-2.0`. Hieronder staat een werkend Bash-voorbeeld met twee in te vullen mappen.
+
+```bash
+work="$HOME/Athenaeum-Bibliotheca"
+sources="/pad/naar/de/offline-Drive-map"
+python3 scripts/v2/register.py "$work" import "$sources"
+python3 scripts/v2/register.py "$work" serve
+```
+
+Open [Bibliotheca lokaal](http://127.0.0.1:8765/). De server bindt alleen aan IPv4-loopback, gebruikt één lokale SQLite-index en doet geen aanmeldverzoeken naar Supabase. Het zoekscherm leest de laatst gebouwde momentopname. Sluit de server met Ctrl+C wanneer je klaar bent. Herhaal de import na een onderbreking of nadat Drive nieuwe bestanden lokaal beschikbaar heeft gemaakt.
+
+Zonder checkpoint maakt import een lege lokale index aan en scant de map rechtstreeks. Met checkpoint hergebruikt de index bestaande hashes, teksten en dossiers. Naam en omvang geven een voorlopige koppeling met Drive-ID wanneer er precies één kandidaat is. Bekende Drive-hashes krijgen voorrang. Gewijzigde bytes krijgen een aparte dossieridentiteit. Oude paden kunnen in de database blijven staan. Gebruik de Drive-inventaris voor actuele aantallen en behandel de teller van historische paden als aanwijzing.
+
+`edities.json` bevat handmatig gecontroleerde boekgegevens en hoofdstukgrenzen per SHA-256. `pdf-structuur.json` bevat de metadata, paginalabels en bladwijzers die de PDF zelf meldt. Bladwijzers en labels zijn bronaanwijzingen vóór controle in de zichtbare PDF. Registreer een geverifieerd hoofdstuk met `pdfPage`, `pdfEnd`, `printedPages` en `evidence`. De opdrachten `build` en `import` verversen de momentopname. Voor een leskoppeling vind je de segment- en leerdoel-ID’s van de pilot in `node scripts/v2/audit.mjs`. Het revisieveld uit de matrix hoort in `review.revision`. Een gewijzigde bewering, pagina, relevante lestekst of editie vraagt een nieuwe beoordeling.
+
+Een document kan alle fysieke pagina’s in de index hebben en toch een leesbaarheidsprobleem tonen. De woorden zijn Unicode-woordgroepen uit de huidige tekstlaag. De tokenraming is karakteraantal gedeeld door vier en dient uitsluitend voor capaciteitsplanning. Titelovereenkomst is een aanwijzing voor mogelijke dubbels. Vergelijk edities vóór samenvoeging. In de interface verwijzen analyse, integratie en validatie naar minstens één geregistreerde kenniscomponent. Een open hoofdstuk blijft zichtbaar als werkpunt.
+
+Probeer bij een defecte tekstlaag één pagina opnieuw. De eerdere tekstlaag blijft opgeslagen voor controle.
+
+```bash
+python3 scripts/v2/bibliotheca.py "$work/index.sqlite" retry-page "$sources/boek.pdf" 23 --method ocr --language eng
+python3 scripts/v2/register.py "$work" build
+```
+
+Gebruik `--method mupdf` voor de alternatieve parser. Controleer het resultaat tegen de PDF. De vervangende tekstlaag blijft als aandachtspunt zichtbaar. Controle van werkelijk ontbrekende bladen vereist vergelijking met de gebruikte editie en de fysieke of gedrukte paginavolgorde.

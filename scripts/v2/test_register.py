@@ -1,0 +1,57 @@
+import json
+from pathlib import Path
+import shutil
+import tempfile
+import unittest
+
+import bibliotheca as lib
+import register
+
+
+class RegisterTest(unittest.TestCase):
+    def test_import_register_search_and_reimport(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            inputs = directory / "pdf"
+            inputs.mkdir()
+            source = inputs / "sample.pdf"
+            shutil.copyfile(lib.REPO / "docs/ATHENAEUM_INSTALLATIE_GIDS.pdf", source)
+            register.save(directory / "drive-inventaris.json", [
+                {"id":"id1","title":"sample.pdf","bytes":source.stat().st_size,"issue":None},
+                {"id":"id2","title":"pending.pdf","bytes":1,"issue":None},
+            ])
+            db_path = directory / "index.sqlite"
+            with lib.closing(lib.connect(db_path)) as db:
+                self.assertEqual(lib.scan(db, inputs, True), 0)
+                digest = lib.manifest(db)[0]["sha256"]
+                register.save(directory / "edities.json", {digest:{
+                    "title":"Proefeditie", "authors":["Proefauteur"], "verifiedFrom":"fixture",
+                    "year":2026, "edition":"Proefdruk", "chapters":[{
+                        "id":"a","title":"Installatie","author":"Proefauteur","pdfPage":1,"pdfEnd":2,
+                        "printedPages":"i–ii","evidence":"fixture","claims":[],
+                    }],
+                }})
+                snapshot = register.build(db, directory)
+                entry = snapshot["entries"][0]
+                self.assertEqual(entry["driveIds"], ["id1"])
+                self.assertEqual(entry["indexedPages"], 2)
+                self.assertGreater(entry["words"], 0)
+                self.assertEqual(entry["milestones"], ["identified","extracted","bibliography"])
+                self.assertEqual(entry["coverage"][0]["stage"], "open")
+                self.assertEqual(next(lib.search(db, "Installatie"))["pdf_page"], 1)
+                self.assertEqual(snapshot["queue"][1]["state"],"pending")
+                # A second local filename for identical bytes keeps the edition and its chapter.
+                shutil.copyfile(source, inputs / "renamed.pdf")
+                self.assertEqual(lib.scan(db, inputs, True), 0)
+                refreshed = register.build(db, directory)
+                self.assertEqual(refreshed["entries"][0]["exactCopies"],1)
+                self.assertEqual(refreshed["entries"][0]["chapters"],entry["chapters"])
+                # Different bytes under a previously registered name remain a separate version.
+                source.write_bytes(b"second version")
+                self.assertEqual(lib.scan(db, inputs), 0)
+                self.assertEqual(len(lib.manifest(db)),2)
+                self.assertEqual(json.loads((directory / "hoofdstukken.json").read_text())[0]["id"],"a")
+
+
+if __name__ == "__main__":
+    unittest.main()

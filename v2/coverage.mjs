@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 // Compute status from evidence. A review is an auditable declaration by the editor.
 // This code checks the links, never the truth of a claim or the sufficiency of a book.
 function requireValue(condition, message) {
@@ -10,7 +12,16 @@ function unique(values, name) {
   return set;
 }
 
-export function coverage(catalogue, documents, chapters) {
+export function reviewRevision(chapter, claim, link, segment) {
+  const values = [chapter.sha256, chapter.id, chapter.author, chapter.year, chapter.edition,
+    chapter.pdfPage, chapter.pdfEnd, claim.id, claim.statement, claim.concept, claim.evidence,
+    claim.pdfPage, claim.printedPages, link.lesson, link.segment, link.goal, [...link.questions].sort(),
+    segment?.heading, segment?.text, segment?.lead, segment?.references];
+  return createHash('sha256').update(JSON.stringify(values)).digest('hex');
+}
+
+export function coverage(catalogue, documents, chapters, {strict = false} = {}) {
+  const lessons = new Map(catalogue.map(x => [x.id,x]));
   unique(catalogue.map(x => x.id), 'les');
   const questions = new Map(catalogue.map(x => [x.id, unique(x.questions.map(q => q.id), 'vraag')]));
   unique(documents.map(x => x.sha256), 'document');
@@ -29,17 +40,32 @@ export function coverage(catalogue, documents, chapters) {
     const base = {sha256:doc.sha256, extraction:doc.state, chapter:chapter.id};
     if (!chapter.claims.length) rows.push({...base, stage:'open'});
     for (const claim of chapter.claims) {
-      requireValue(doc.state === 'extracted' && Number.isSafeInteger(doc.pages) && doc.pages > 0,
+      const pageReadable = strict && doc.state === 'check' && doc.indexedPages === doc.pages &&
+        Array.isArray(doc.flaggedPages) && !doc.flaggedPages.includes(claim.pdfPage);
+      requireValue((doc.state === 'extracted' || pageReadable) && Number.isSafeInteger(doc.pages) && doc.pages > 0,
         'Controleer eerst de technische extractie');
       requireValue([chapter.author, chapter.edition, claim.statement, claim.concept, claim.evidence,
         claim.printedPages].every(text) && Number.isInteger(chapter.year) && chapter.year > 0,
         'Auteur, editie, jaar, oorspronkelijke pagina of analyse ontbreekt');
       requireValue(Number.isInteger(claim.pdfPage) && claim.pdfPage >= 1 && claim.pdfPage <= doc.pages,
         'PDF-pagina buiten bereik');
+      if (strict) {
+        requireValue(Number.isInteger(chapter.pdfPage) && Number.isInteger(chapter.pdfEnd) &&
+          claim.pdfPage >= chapter.pdfPage && claim.pdfPage <= chapter.pdfEnd, 'PDF-pagina buiten hoofdstuk');
+      }
       const row = {...base, claim:claim.id, concept:claim.concept, printedPages:claim.printedPages};
       if (!claim.links.length) rows.push({...row, stage:'analysed'});
       for (const link of claim.links) {
         const ids = questions.get(link.lesson);
+        const lesson = lessons.get(link.lesson);
+        const segment = lesson?.segments?.find(x => x.id === link.segment);
+        if (strict) {
+          requireValue(segment && lesson.goals.includes(link.goal), 'Onbekend segment of leerdoel');
+          for (const id of link.questions) {
+            requireValue(lesson.questions.find(q => q.id === id)?.goal === link.goal, 'Vraag hoort niet bij dit doel');
+          }
+        }
+        const revision = strict ? reviewRevision(chapter,claim,link,segment) : undefined;
         requireValue(ids && text(link.segment), 'Onbekende les of leeg segment');
         for (const id of unique(link.questions, 'vraagkoppeling')) {
           requireValue(ids.has(id), 'Vraag hoort niet bij deze les');
@@ -50,10 +76,10 @@ export function coverage(catalogue, documents, chapters) {
           requireValue(text(reviewer) && text(rationale) && /^\d{4}-\d{2}-\d{2}$/.test(date)
             && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date
             && typeof accepted === 'boolean', 'Onvolledige beoordeling');
-          stage = accepted ? 'validated' : 'revision';
+          stage = accepted && (!strict || link.review.revision === revision) ? 'validated' : 'revision';
         }
         linked.add(link.lesson);
-        rows.push({...row, lesson:link.lesson, segment:link.segment, questions:[...link.questions], stage});
+        rows.push({...row, lesson:link.lesson, segment:link.segment, goal:link.goal, questions:[...link.questions], revision, stage});
       }
     }
   }

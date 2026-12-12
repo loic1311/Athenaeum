@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bibliotheca · Athenaeum</title>
+  <link rel="stylesheet" href="/athenaeum.css">
+  <link rel="stylesheet" href="/register.css">
+  <script type="module" src="/register.js"></script>
+</head>
+<body>
+<main class="library">
+  <header><p class="brand">Athenaeum</p><h1>Bibliotheca</h1><p id="summary" role="status">Bronnenregister laden…</p></header>
+  <section aria-label="Bronnen filteren" class="filters">
+    <label>Zoekterm <input id="query" type="search" placeholder="Titel, auteur of ISBN"></label>
+    <label>Auteur of redacteur <select id="author"><option value="">Alle</option></select></label>
+    <label>Vakgebied <select id="field"><option value="">Alle</option></select></label>
+    <label>Module <select id="module"><option value="">Alle</option></select></label>
+    <label>Voortgang <select id="stage"><option value="">Alle</option></select></label>
+  </section>
+  <p id="results" role="status"></p>
+  <div id="entries"></div>
+  <button id="more" type="button" hidden>Meer bronnen tonen</button>
+  <section aria-labelledby="textHeading" class="text-search">
+    <h2 id="textHeading">Zoeken in de tekstlaag</h2>
+    <form id="fts"><label>Woord of zinsdeel <input id="phrase" type="search" required maxlength="200"></label><button>Zoek in tekst</button></form>
+    <p id="searchStatus" role="status"></p><ol id="hits"></ol>
+  </section>
+</main>
+</body>
+</html>
