@@ -7,7 +7,7 @@ De basiscommit bevat 247 gevolgde bestanden van samen 11.124.199 bytes. Dit is d
 | GitHub Pages | Gepubliceerde site maximaal 1 GB, zachte bandbreedtegrens 100 GB per maand | Meet release-artefact en netwerkverkeer apart. Sluit privédata en lokale index uit |
 | Supabase Free | 500 MB database per project, 1 GB bestandsopslag, 5 GB egress en 5 GB cached egress als afzonderlijke quota | Controleer project- en organisatieverbruik vóór opschaling |
 | Bestaande synchronisatie | Client tot 150 records en 850.000 bytes per batch, 250.000 bytes per payload | Splits op recordgrenzen. Bewaar te grote of geweigerde wijzigingen lokaal met herstelactie |
-| Nieuwe bronindex | Lokale schijf, tekst per pagina, één transactie per pagina | Meet schijfruimte, zoektijd en extractietijd. Hervat na fout. Bewaar ook het redactiearchief |
+| Nieuwe bronindex | Lokale schijf, tekst per pagina, één transactie per groep van maximaal 32 pagina’s | Meet schijfruimte, zoektijd en extractietijd. Hervat na fout. Bewaar ook het redactiearchief |
 | Pilotweergave | Alleen de gevraagde route en zichtbare media laden | Vergelijk koude en warme start, offline herstart, geheugengebruik en overloop op 390, 820 en 1440 px |
 
 Bij dreigende overschrijding pauzeert later de overdracht van nieuwe bijlagen. Laat lezen, export en lokale voortgang werken. Archiveer alleen na controle en toestemming. Maak van batchgrootte geen bovengrens voor het curriculum.

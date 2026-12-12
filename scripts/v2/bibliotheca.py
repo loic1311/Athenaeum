@@ -77,7 +77,7 @@ def page_batches(path, count, done, batch_size):
         def read(start, end):
             return poppler("pdftotext", "-enc", "UTF-8", "-f", str(start), "-l", str(end), str(path), "-")
         if batch_size == 1:
-            yield first, read(first, first).strip()
+            yield [(first, read(first, first).strip())]
             continue
         try:
             pages = read(first, last).split("\f")
@@ -94,10 +94,11 @@ def page_batches(path, count, done, batch_size):
                     if raw.count("\f") != 1 or not raw.endswith("\f"):
                         # Commit readable pages first so a malformed page does not erase
                         # the progress in this batch.
-                        yield from bodies
+                        if bodies:
+                            yield bodies
                         raise ValueError(f"Ongeldige fysieke PDF-pagina {page}")
                     bodies.append((page, raw[:-1].strip()))
-        yield from bodies
+        yield bodies
 
 
 def alternate_batch(path, pending, count):
@@ -131,12 +132,16 @@ def extract(db, path, digest, batch_size=1):
             db.execute("UPDATE documents SET pages=?,state='partial',error=NULL WHERE sha256=?",
                        (count, digest))
         done = {r[0] for r in db.execute("SELECT pdf_page FROM pages WHERE sha256=?", (digest,))}
-        for page, body in page_batches(path, count, done, batch_size):
+        for batch in page_batches(path, count, done, batch_size):
             if stamp(path) != original:
                 raise OSError("Bestand gewijzigd tijdens extractie")
             with db:
-                row = db.execute("INSERT INTO pages(sha256,pdf_page,characters) VALUES(?,?,?)", (digest, page, len(body)))
-                db.execute("INSERT INTO page_text(rowid,body) VALUES(?,?)", (row.lastrowid, body))
+                for page, body in batch:
+                    row = db.execute("INSERT INTO pages(sha256,pdf_page,characters) VALUES(?,?,?)",
+                                     (digest, page, len(body)))
+                    db.execute("INSERT INTO page_text(rowid,body) VALUES(?,?)", (row.lastrowid, body))
+                if stamp(path) != original:
+                    raise OSError("Bestand gewijzigd tijdens extractie")
         minimum = db.execute("SELECT min(characters) FROM pages WHERE sha256=?", (digest,)).fetchone()[0]
         with db:
             db.execute("UPDATE documents SET state=? WHERE sha256=?",

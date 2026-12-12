@@ -30,7 +30,7 @@ De besloten sessiegegevens bevatten de huidige queue, privedossiers, de geïndex
 
 ## Fase 03 · Corpus en bewijsbasis
 
-**Basis** 771e4f03054bb3c41ba54472bead592fdbeda717. De bestaande index is via SQLite-back-up overgenomen. De import hervat vanaf reeds gecommitteerde pagina’s en isoleert beschadigde paginabomen. Een ontbrekende fysieke pagina wordt niet als blanco tekst opgeslagen. De nieuwe kwaliteitsdiagnose en bibliografische kandidaten zijn lokaal zichtbaar. De reproduceerbare bestanden `manifest.json`, `dekking.json` en `register.json` horen bij dezelfde privé-index. Kijk voor exacte aantallen en open Drive-items in het bijbehorende fasecheckpoint.
+**Basis** 771e4f03054bb3c41ba54472bead592fdbeda717. De bestaande index is via SQLite-back-up overgenomen. De import hervat vanaf reeds gecommitteerde groepen van maximaal 32 pagina’s en isoleert beschadigde paginabomen. Een ontbrekende fysieke pagina wordt niet als blanco tekst opgeslagen. De nieuwe kwaliteitsdiagnose en bibliografische kandidaten zijn lokaal zichtbaar. De reproduceerbare bestanden `manifest.json`, `dekking.json` en `register.json` horen bij dezelfde privé-index. Kijk voor exacte aantallen en open Drive-items in het bijbehorende fasecheckpoint.
 
 De Romeinse proef bevat nu geanalyseerde kenniscomponenten en gecontroleerde hoofdstukbereiken uit meerdere publicaties. Vergelijk Wetgeving en *auspicia* bij Wiseman met Brennan en de uitgeversbereiken van North en Yakobson. De lokale Blackwell-pdf is herverpakt. Gebruik de PDF-pagina en sectie als navigatie en het uitgeversbereik voor de bibliografie. De afzonderlijke uitgeversgegevens en afwijkende jaaraanduidingen blijven in het privédossier. Er is nog geen les gegenereerd.
 
