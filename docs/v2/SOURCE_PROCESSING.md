@@ -82,3 +82,19 @@ python3 scripts/v2/register.py "$work" build
 ```
 
 Gebruik `--method mupdf` voor de alternatieve parser. Controleer het resultaat tegen de PDF. De vervangende tekstlaag blijft als aandachtspunt zichtbaar. Controle van werkelijk ontbrekende bladen vereist vergelijking met de gebruikte editie en de fysieke of gedrukte paginavolgorde.
+
+## Diagnose en hervatten per fase
+
+Het nieuwe `dekking.json` is de volledige uitvoer van de strikte dekkingsmatrix. `register.json` biedt de lokale weergave. `edities.json` blijft de redactionele bron. De permanente hoofdsleutel blijft de SHA-256 van het oorspronkelijke pdf-bestand. Gecontroleerde hoofdstukbereiken en individuele boekpaginering zijn afzonderlijke bewijzen. Bij herverpakte pdf’s kunnen alleen de uitgeversgrenzen op hoofdstukniveau verifieerbaar zijn.
+
+```bash
+python3 scripts/v2/register.py "$work" import "$sources" --skip-failed
+python3 scripts/v2/quality.py "$work"
+python3 scripts/v2/register.py "$work" build
+```
+
+Imports uit een offline Drive-map lezen bestanden rechtstreeks vanaf schijf, ongeacht de downloadgrens van de Drive-koppeling. Er is geen uploadstap. Bij een beschadigde pagina blijft de eerder opgebouwde index beschikbaar. De werkmap geeft de fout en het ontbrekende bereik weer. Zonder `--skip-failed` probeert de import de mislukte versie opnieuw. Laat bij voorkeur slechts één schrijfproces tegelijk werken.
+
+De diagnose gebruikt de oorspronkelijke PDF, een tweede parser en een kleine grijstintenweergave. Visueel blanco, figuur of tabel, afbeelding zonder tekstlaag en afwijkend resultaat van een parser zijn technische categorieën. Een afbeelding zonder tekst kan zowel een geïllustreerde kaft als een scan van een tekstpagina zijn. Een historische taal vergt de juiste OCR-taaldata en controle van de zichtbare tekst. `tekstkwaliteit.json` bewaart de metingen per versie en PDF-pagina. Herbereken de momentopname na nieuwe verwerking. OCR en handmatig gecontroleerde Unicode-omzettingen bewaren de eerdere tekst in `alternative_text`.
+
+Voor een gecontroleerde omzetting kan `quality.py --approved-map /privépad/tekens.json` een aan een SHA-256 gebonden mapping laden. Iedere regel heeft `reviewer`, `evidence` en `characters` met enkel één PUA-teken naar één ASCII-letter of cijfer. Controleer het glyph in de zichtbare pdf en bewaar de notities naast de index. Correcties blijven zichtbaar en vragen inhoudelijke controle. De scanner leest daarnaast ISBN-kandidaten uit het voorwerk en valideert het controlecijfer. Samenvallende nummers dienen als controlelijst voor versies. Controleer titelblad, editie en fysieke volledigheid vóór samenvoegen.

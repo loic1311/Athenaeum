@@ -54,6 +54,24 @@ class LibraryTest(unittest.TestCase):
             self.assertEqual(lib.scan(self.db,self.src,True),1)
         self.assertEqual({d["state"] for d in lib.manifest(self.db)},{"pending","failed"})
 
+    def test_missing_physical_page_isolated_and_not_indexed_as_blank(self):
+        other = self.src / "valid.pdf"
+        shutil.copyfile(self.pdf, other)
+        self.pdf.write_bytes(b"corrupt")
+        def fake_extract(*args):
+            if args[0] == "pdfinfo":
+                return "Pages: 2"
+            if str(other) in args:
+                return "First healthy page of the fixture.\fSecond healthy page of the fixture.\f"
+            if args[args.index("-f")+1] == "1" and args[args.index("-l")+1] == "1":
+                return "Readable first page.\f"
+            return ""
+        with patch.object(lib,"poppler",side_effect=fake_extract), patch.object(lib,"alternate_batch",side_effect=ValueError), patch("sys.stderr"):
+            self.assertEqual(lib.scan(self.db,self.src,True),1)
+            self.assertEqual(lib.scan(self.db,self.src,True,skip_failed=True),0)
+        states = {d["state"]:d["indexedPages"] for d in lib.manifest(self.db)}
+        self.assertEqual(states,{"failed":1,"extracted":2})
+
     def test_no_index_in_repository_or_symlink_import(self):
         with self.assertRaises(ValueError):
             lib.connect(lib.REPO/"unsafe.sqlite")

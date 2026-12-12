@@ -39,6 +39,19 @@ function details(entry) {
     ].filter(Boolean));
     list(body,'Gecontroleerde paginering',(entry.pagination ?? []).map(x => x.note));
     list(body,'Problemen',entry.problems);
+    const diagnostics = {};
+    for (const page of entry.shortPages ?? []) {
+      const category = page.diagnostic?.category;
+      if (category) diagnostics[category] = (diagnostics[category] ?? 0) + 1;
+    }
+    const names = {'visually-blank':'Visueel blanco', 'figure-or-table':'Figuur of tabel',
+      'image-without-text':'Afbeelding zonder tekstlaag', 'parser-difference':'Verschil tussen parsers',
+      'short-text-or-incomplete':'Korte of onvolledige tekstlaag', 'pdf-required':'Lokale PDF nodig'};
+    list(body,'Tekstdiagnose',Object.entries(diagnostics).map(([category,count]) => (names[category] ?? category) + ' · ' + count));
+    list(body,'ISBN-aanwijzingen uit voorwerk',entry.isbnCandidates ?? []);
+    if (entry.editionCandidates?.length) body.append(element('p',
+      entry.editionCandidates.length + ' andere bestandsversie(s) met een gedeeld ISBN. Vergelijk inhoud en volledigheid.'));
+
     list(body,'Geregistreerde hoofdstukken',(entry.chapters ?? []).map(c =>
       [c.title,c.author,c.printedPages && 'boek pp. '+c.printedPages,'PDF p. '+c.pdfPage,c.pilot && 'Romeinse pilot'].filter(Boolean).join(' · ')));
     list(body,'PDF-inhoudsopgave · automatisch gelezen',(entry.contents ?? []).map(c => 'PDF p. '+c.pdfPage+' · '+c.title));

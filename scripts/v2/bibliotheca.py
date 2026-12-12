@@ -86,15 +86,33 @@ def page_batches(path, count, done, batch_size):
             bodies = [(page, pages[page - first].strip()) for page in pending]
         except (ValueError, subprocess.SubprocessError):
             try:
-                import fitz
-            except ImportError:
-                bodies = [(page, read(page, page).strip()) for page in pending]
-            else:
-                with fitz.open(path) as pdf:
-                    if len(pdf) != count:
-                        raise ValueError("Extractiemethoden geven verschillend paginatal")
-                    bodies = [(page, pdf[page - 1].get_text(sort=True).strip()) for page in pending]
+                bodies = alternate_batch(path, pending, count)
+            except ValueError:
+                bodies = []
+                for page in pending:
+                    raw = read(page, page)
+                    if raw.count("\f") != 1 or not raw.endswith("\f"):
+                        # Commit readable pages first so a malformed page does not erase
+                        # the progress in this batch.
+                        yield from bodies
+                        raise ValueError(f"Ongeldige fysieke PDF-pagina {page}")
+                    bodies.append((page, raw[:-1].strip()))
         yield from bodies
+
+
+def alternate_batch(path, pending, count):
+    try:
+        import fitz
+    except ImportError as exc:
+        raise ValueError("PyMuPDF ontbreekt") from exc
+    format_error = getattr(getattr(fitz, "mupdf", None), "FzErrorBase", RuntimeError)
+    try:
+        with fitz.open(path) as pdf:
+            if len(pdf) != count:
+                raise ValueError("Extractiemethoden geven verschillend paginatal")
+            return [(page, pdf[page-1].get_text(sort=True).strip()) for page in pending]
+    except (RuntimeError, format_error) as exc:
+        raise ValueError("PyMuPDF kan de paginaboom niet lezen") from exc
 
 
 def extract(db, path, digest, batch_size=1):
@@ -130,7 +148,7 @@ def extract(db, path, digest, batch_size=1):
         raise
 
 
-def scan(db, root, extract_text=False, verify=False):
+def scan(db, root, extract_text=False, verify=False, skip_failed=False):
     root = root.resolve(strict=True)
     if not root.is_dir() or root.is_relative_to(REPO):
         raise ValueError("Kies een privémap buiten de repository")
@@ -149,7 +167,9 @@ def scan(db, root, extract_text=False, verify=False):
                 continue
             try:
                 digest = register(db, path, verify)
-                if extract_text:
+                failed = skip_failed and db.execute(
+                    "SELECT state FROM documents WHERE sha256=?", (digest,)).fetchone()[0] == "failed"
+                if extract_text and not failed:
                     extract(db, path, digest, batch_size=32)
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 inaccessible(f"{path}: {exc}")
@@ -242,6 +262,7 @@ def main():
     job.add_argument("directory", type=Path)
     job.add_argument("--extract", action='store_true')
     job.add_argument("--verify", action='store_true')
+    job.add_argument("--skip-failed", action='store_true', help="Laat eerder mislukte versies staan voor gerichte hercontrole")
     check = sub.add_parser("accept-page", help="Bevestig een handmatig nagekeken korte pagina")
     check.add_argument("sha256")
     check.add_argument("page", type=int)
@@ -258,7 +279,7 @@ def main():
     args = parser.parse_args()
     with closing(connect(args.database)) as db:
         if args.action == "scan":
-            return int(bool(scan(db, args.directory, args.extract, args.verify)))
+            return int(bool(scan(db, args.directory, args.extract, args.verify,args.skip_failed)))
         if args.action == "retry-page":
             retry_page(db,args.file,args.page,args.method,args.language)
         elif args.action == "accept-page":

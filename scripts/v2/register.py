@@ -12,6 +12,7 @@ from urllib.parse import parse_qs, urlsplit
 import bibliotheca as lib
 
 WEB = lib.REPO / "v2" / "bibliotheca"
+PRIVATE = re.compile(r"[\ue000-\uf8ff\U000f0000-\U000ffffd\U00100000-\U0010fffd]")
 WORD = re.compile(r"[^\W_]+(?:[’'-][^\W_]+)*", re.UNICODE)
 
 
@@ -30,6 +31,7 @@ def supplement(db, folder):
         import fitz
     except ImportError:
         return
+    format_error = getattr(getattr(fitz, "mupdf", None), "FzErrorBase", RuntimeError)
     path = folder / "pdf-structuur.json"
     structures = read(path, {})
     for row in db.execute("SELECT path,sha256,stamp FROM locations"):
@@ -52,9 +54,31 @@ def supplement(db, folder):
                 }
             if lib.stamp(source) == row["stamp"]:
                 structures[row["sha256"]] = structure
-        except (OSError, RuntimeError, ValueError):
+        except (OSError, RuntimeError, ValueError, format_error):
             continue
     save(path, structures)
+
+
+ISBN = re.compile(r"\bISBN(?:-1[03])?\s*:?\s*((?:97[89][ -]?)?(?:[0-9][ -]?){9}[0-9Xx])\b",re.I)
+
+
+def isbn_candidates(text):
+    for match in ISBN.finditer(text):
+        value = re.sub(r"[ -]", "", match[1]).upper()
+        if len(value) == 13:
+            valid = value.isdecimal() and sum(int(c) * (1 if i % 2 == 0 else 3)
+                                              for i,c in enumerate(value)) % 10 == 0
+            stem = value
+        elif len(value) == 10:
+            valid = sum((10-i) * (10 if c == "X" else int(c))
+                        for i,c in enumerate(value)) % 11 == 0
+            stem = "978" + value[:9]
+            check = -sum(int(c) * (1 if i % 2 == 0 else 3) for i,c in enumerate(stem)) % 10
+            stem += str(check)
+        else:
+            continue
+        if valid:
+            yield stem
 
 
 def build(db, folder):
@@ -63,6 +87,11 @@ def build(db, folder):
     duplicates = read(folder / "dubbels.json", [])
     drive_hashes = {file_id: group["sha256"] for group in duplicates for file_id in group["ids"]}
     structure = read(folder / "pdf-structuur.json", {})
+    quality = read(folder / "tekstkwaliteit.json", {}).get("shortPages", {})
+    isbn_by_hash = defaultdict(set)
+    for row in db.execute("""SELECT p.sha256,t.body FROM pages p JOIN page_text t ON p.id=t.rowid
+                             WHERE p.pdf_page <= 12"""):
+        isbn_by_hash[row["sha256"]].update(isbn_candidates(row["body"]))
     documents = lib.manifest(db)
     known = {doc["sha256"]: doc for doc in documents}
     inferred = defaultdict(list)
@@ -102,7 +131,7 @@ def build(db, folder):
     for row in db.execute("SELECT p.sha256,t.body FROM pages p JOIN page_text t ON p.id=t.rowid"):
         body = row["body"]
         counts[row["sha256"]].update(words=sum(1 for _ in WORD.finditer(body)),
-                                     characters=len(body), replacement=body.count("\ufffd"), private_chars=sum("\ue000" <= char <= "\uf8ff" for char in body))
+                                     characters=len(body), replacement=body.count("\ufffd"), private_chars=len(PRIVATE.findall(body)))
     chapters = []
     for doc in documents:
         digest = doc["sha256"]
@@ -127,6 +156,7 @@ def build(db, folder):
     matrix = json.loads(subprocess.run(
         ["node", str(lib.REPO / "scripts/v2/audit.mjs"), str(folder / "manifest.json"),
          str(folder / "hoofdstukken.json")], check=True, stdout=subprocess.PIPE).stdout)
+    save(folder / "dekking.json", matrix)
     matrix_rows = defaultdict(list)
     for row in matrix["rows"]:
         matrix_rows[row["sha256"]].append(row)
@@ -137,7 +167,8 @@ def build(db, folder):
         files = [inventory[id_] for id_ in by_hash[digest]]
         embedded = structure.get(digest, {})
         metrics = counts[digest]
-        short = flags[digest]
+        short = [{**page, "diagnostic":quality.get(digest,{}).get(str(page["pdf_page"]))}
+                 for page in flags[digest]]
         problems = []
         if short:
             problems.append(f"{len(short)} korte of lege pagina’s. Controleer op scans, platen of blanco pagina’s.")
@@ -169,6 +200,7 @@ def build(db, folder):
                          "title":metadata.get("title") or (files[0]["title"] if files else sorted(local_titles[digest] or {digest})[0]),
                          "words":metrics["words"], "tokens":(metrics["characters"] + 3)//4,
                          "shortPages":short, "problems":problems, "milestones":milestones,
+                         "isbnCandidates":sorted(isbn_by_hash[digest]),
                          "coverage":linked, "exactCopies":max(doc["knownPaths"],len(files))-1})
     confirmed = {item["id"] for item in queue if item["sha256"]}
     for item in queue:
@@ -183,6 +215,13 @@ def build(db, folder):
     for entry in register:
         normalized = " ".join(WORD.findall(entry["title"].casefold().split(" (z-library")[0].removesuffix(".pdf")))
         entry["possibleDuplicates"] = max(0, len(names[normalized])-1)
+    identifiers = defaultdict(set)
+    for entry in register:
+        for isbn in entry.get("isbnCandidates",[]):
+            identifiers[isbn].add(entry["sha256"])
+    for entry in register:
+        entry["editionCandidates"] = sorted({other for isbn in entry.get("isbnCandidates",[])
+                                             for other in identifiers[isbn] if other != entry["sha256"]})
     result = {"entries":register, "queue":queue, "pilot":matrix["pilot"]}
     save(folder / "register.json", result)
     return result
@@ -236,13 +275,14 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     job = sub.add_parser("import")
     job.add_argument("folder", type=Path)
+    job.add_argument("--skip-failed", action="store_true")
     sub.add_parser("build")
     sub.add_parser("serve").add_argument("--port", type=int, default=8765)
     args = parser.parse_args()
     folder = args.work.resolve()
     with closing(lib.connect(folder / "index.sqlite")) as db:
         if args.action == "import":
-            failures = lib.scan(db, args.folder, extract_text=True)
+            failures = lib.scan(db, args.folder, extract_text=True, skip_failed=args.skip_failed)
             supplement(db, folder)
             build(db, folder)
             return int(bool(failures))
