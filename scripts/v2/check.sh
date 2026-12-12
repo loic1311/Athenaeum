@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Run from any directory. Never connect to a production service.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+node --test scripts/verify-{stability,academic,daily}.mjs scripts/v2/verify.mjs
+python3 scripts/v2/test_bibliotheca.py
+node scripts/v2/audit.mjs >/dev/null

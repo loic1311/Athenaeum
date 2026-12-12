@@ -1,0 +1,37 @@
+# Gegevensstromen en migratie
+
+## Bestaande toestand
+
+De browser laadt index.html, shared/store.js en shared/sync.js, gevolgd door academy/app.js met hashrouter, weergaven en dynamische lespakketten. De serviceworker gebruikt sw-assets.js. Scriptorium 8.1 heeft een eigen omgeving, serviceworker en profielgebonden IndexedDB. academy/scriptorium.js verzorgt de overdracht.
+
+academy/storage.js gebruikt IndexedDB athenaeum_learning versie 1, store records met sleutel [profile,id]. Lokale wijzigingen blijven pending tot bevestiging. De client controleert de actieve account bij synchronisatie en verzendt batches via athenaeum_save_learning. Het resetpad is afzonderlijk. Back-ups van deze module sluiten importrecords uit. Een back-up van alleen deze store dekt Scriptorium en de bronbestanden dus onvolledig.
+
+| Publieke tabel, voorvoegsel athenaeum_ | Sleutel | Migratieafspraak |
+|---|---|---|
+| state | user_id, profile_key | Behoud oude voorkeuren en profielen |
+| learning | user_id, record_id | Behoud record_id, kind, changed_ms en payload |
+| scriptorium_works | user_id, work_id | Geen bronbestanden toevoegen |
+| scriptorium_settings | user_id, setting_key | Behoud profielkeuzes |
+| scriptorium_shared_catalog | owner_id, item_id | Geauthenticeerde gebruikers kunnen gedeelde metadata lezen. Ongeschikt voor privédossiers |
+| telegram_pairing | id | Bestaande koppelingen ongemoeid laten |
+| webpush_devices | endpoint | Behoud lokale tijd en meldingsschema |
+| ai_usage | user_id, usage_date | Bestaand gebruik apart houden. Geen nieuwe aanroepen |
+
+RLS staat op alle acht tabellen aan. De controle van beleidsregels en sleutels is geen volledige autorisatieproef. Supabase gebruikt PostgreSQL 17. Edge Functions voor AI-coach, push en Telegram bestaan al. Behandel hun instellingen onafhankelijk van de nieuwe leermotor.
+
+De laatste migratie uncap_learning_history draagt in Git een andere tijdstempel dan in Supabase. Het functielichaam van academy_private.save_learning(jsonb) kwam bij de controle overeen. Dat bewijst geen volledige schemagelijkheid. Vergelijk grants, policies, functies en migratiehistoriek vóór elke nieuwe migratie. Pas de bestaande migratie nooit blind opnieuw toe.
+
+## Bouwstenen en contracten
+
+1. De huidige catalogus levert ID’s en volgorde via v2/catalog.mjs. De leesprojectie ontvangt alleen lokaal gelezen records met profielveld. Exports zonder profiel moeten eerst expliciet aan de juiste eigenaar worden verbonden.
+2. scripts/v2/bibliotheca.py beheert een zelfstandige lokale database. Uitgaande gegevens zijn een technisch manifest zonder tekst of paden en een afzonderlijk redactioneel bestand. Beide blijven privé.
+3. v2/coverage.mjs controleert hoofdstukken, argumenten en les- en vraagkoppelingen. scripts/v2/audit.mjs levert een reproduceerbare momentopname voor redactie.
+4. Ontworpen voor later zijn een privé-opslaglaag per eigenaar, Praeceptor als pure selectie- en scoringsfuncties en verwisselbare 2D- en 3D-weergaven. De leermotor moet zonder netwerk werken.
+
+## Volgorde voor migratie
+
+- Maak eerst een herstelbare export van elk profiel, alle IndexedDB-stores, voorkeuren, eigen decks, Scriptorium, geplande toetsen en lokale analyses. Registreer schema, tellingen en hashes apart. Test herstel met fictieve gegevens.
+- Begin met een leesadapter. Vergelijk per sleutel het resultaat voor een gast, twee accounts en offline wijzigingen. Leg ontbrekende of dubbele sleutels ter beoordeling voor.
+- Voeg indien nodig een geversioneerde schaduwopslag toe. Gebruik een deterministische mapping, per profiel een checkpoint en herhaalbare transacties. Bij volle opslag of netwerkuitval blijft de bron intact. Toon openstaande synchronisatie.
+- Test herhaalde migratie, onderbreking, conflicten, verwijdermarkeringen, accountwissel en back-upherstel. Voor cloudopslag moeten eigenaar, tweede gebruiker en anonieme toegang apart getest worden. Beperk grants, gebruik RLS en servercontrole per aanvraag. Beheerbevoegdheden blijven van de client af.
+- Schakel pas daarna per profiel om. Houd 1.x beschikbaar tot proefherstel en reconciliatie van nieuwe wijzigingen zijn geslaagd. Bij afwijkingen schrijfverkeer pauzeren, verschillen exporteren en terugschakelen. Geen automatische verwijdering van oude data.

@@ -1,0 +1,13 @@
+# Besluiten van 13 december 2026
+
+| Besluit | Reden en consequentie | Herzien wanneer |
+|---|---|---|
+| 01 · Uitbreiding naast 1.6.1 | De bestaande PWA werkt zonder bundler. Nieuwe ES-modules en lokale scripts blijven buiten de opstartketen en offlinecache. | Een afgeschermde proef slaagt voor offlinegebruik, upgrade en terugkeer. |
+| 02 · Twee gescheiden Git-geschiedenissen | GitHub en Pages zijn openbaar. Een besloten, zelfstandige Git-bundel bewaart het oorspronkelijke protocol en de Drive-inventaris. Open die alleen buiten de webroot. | De eigenaar een privéremote kiest. |
+| 03 · Document per SHA-256 | Verschillende namen kunnen dezelfde bytes bevatten. Een nieuwe versie krijgt een nieuwe hash. Bestaande aantekeningen blijven aan de oude versie gekoppeld. | Een editie meerdere fysieke bestanden omvat. Voeg dan een editielaag toe. |
+| 04 · Lokale verwerking | Poppler en SQLite FTS5 vereisen geen AI-sleutels. De bron blijft in Drive. | OCR, offline synchronisatie of een semantische index op een gemeten behoefte stuit. |
+| 05 · Geen automatische inhoudelijke goedkeuring | Een geslaagde extractie bewijst alleen dat de technische stappen zijn uitgevoerd. Controle geldt per koppeling. | Bij overgang naar formele review met versiegebonden ondertekening. |
+| 06 · Bestaande leesreeks als proef | Negen lessen verbinden de politieke afspraak met haar nasleep. Referenties uit 1.x moeten opnieuw worden gecontroleerd. | Bij redactionele splitsing met expliciete ID-mapping. |
+| 07 · Tijd | Recent betekent minder dan 30 × 24 uur. Activiteit volgt de lokale kalenderdag. | Een vaste accounttijdzone of een andere grens wordt gekozen. |
+
+Geen release, live migratie, schemawijziging, nieuwe dienst of betaalde verwerking in deze fase.

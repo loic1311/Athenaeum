@@ -1,0 +1,207 @@
+"""Private, restartable offline PDF index. Requires Python 3.11+, SQLite FTS5 and Poppler."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+import subprocess
+import sys
+from contextlib import closing
+
+REPO = Path(__file__).resolve().parents[2]
+
+
+def connect(path):
+    path = path.resolve()
+    if path.is_relative_to(REPO):
+        raise ValueError("Bewaar de index buiten de repository")
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    db = sqlite3.connect(path)
+    db.row_factory = sqlite3.Row
+    db.executescript("""
+        PRAGMA foreign_keys=ON;
+        CREATE TABLE IF NOT EXISTS documents(
+          sha256 TEXT PRIMARY KEY, bytes INTEGER NOT NULL, pages INTEGER,
+          state TEXT NOT NULL DEFAULT 'pending', error TEXT);
+        CREATE TABLE IF NOT EXISTS locations(
+          path TEXT PRIMARY KEY, stamp TEXT NOT NULL, sha256 TEXT REFERENCES documents);
+        CREATE INDEX IF NOT EXISTS by_hash ON locations(sha256);
+        CREATE TABLE IF NOT EXISTS pages(
+          id INTEGER PRIMARY KEY, sha256 TEXT REFERENCES documents, pdf_page INTEGER, characters INTEGER,
+          UNIQUE(sha256, pdf_page));
+        CREATE TABLE IF NOT EXISTS page_checks(
+          page_id INTEGER PRIMARY KEY REFERENCES pages(id), reviewer TEXT NOT NULL,
+          reason TEXT NOT NULL, checked_at TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE VIRTUAL TABLE IF NOT EXISTS page_text USING fts5(body);
+    """)
+    return db
+
+
+def stamp(path):
+    s = path.stat()
+    return f"{s.st_dev}/{s.st_ino}/{s.st_size}/{s.st_mtime_ns}/{s.st_ctime_ns}"
+
+
+def register(db, path, verify=False):
+    key, before = str(path), stamp(path)
+    known = db.execute("SELECT sha256 FROM locations WHERE path=? AND stamp=?", (key, before)).fetchone()
+    if known and not verify:
+        return known[0]
+    with path.open('rb') as source:
+        digest = hashlib.file_digest(source, 'sha256').hexdigest()
+    if stamp(path) != before:
+        raise OSError("Bestand gewijzigd tijdens hashcontrole")
+    with db:
+        db.execute("INSERT OR IGNORE INTO documents(sha256,bytes) VALUES(?,?)",
+                   (digest, path.stat().st_size))
+        db.execute("INSERT OR REPLACE INTO locations VALUES(?,?,?)", (key, before, digest))
+    return digest
+
+
+def poppler(*args):
+    return subprocess.run(args, capture_output=True, check=True, timeout=180,
+                          env={**os.environ, "LC_ALL": "C"}).stdout.decode("utf-8", "replace")
+
+
+def extract(db, path, digest):
+    doc = db.execute("SELECT * FROM documents WHERE sha256=?", (digest,)).fetchone()
+    if doc['state'] in ('extracted', 'check'):
+        return
+    original = db.execute("SELECT stamp FROM locations WHERE path=? AND sha256=?",
+                          (str(path), digest)).fetchone()[0]
+    try:
+        count = doc['pages']
+        if not count:
+            match = re.search(r"^Pages:\s+(\d+)", poppler("pdfinfo", str(path)), re.M)
+            if not match or not (count := int(match[1])):
+                raise ValueError("Geen paginatal")
+        with db:
+            db.execute("UPDATE documents SET pages=?,state='partial',error=NULL WHERE sha256=?",
+                       (count, digest))
+        done = {r[0] for r in db.execute("SELECT pdf_page FROM pages WHERE sha256=?", (digest,))}
+        for page in range(1, count + 1):
+            if page in done:
+                continue
+            body = poppler("pdftotext", "-enc", "UTF-8", "-f", str(page), "-l", str(page),
+                           str(path), "-").strip()
+            if stamp(path) != original:
+                raise OSError("Bestand gewijzigd tijdens extractie")
+            with db:
+                row = db.execute("INSERT INTO pages(sha256,pdf_page,characters) VALUES(?,?,?)", (digest, page, len(body)))
+                db.execute("INSERT INTO page_text(rowid,body) VALUES(?,?)", (row.lastrowid, body))
+        minimum = db.execute("SELECT min(characters) FROM pages WHERE sha256=?", (digest,)).fetchone()[0]
+        with db:
+            db.execute("UPDATE documents SET state=? WHERE sha256=?",
+                       ("check" if minimum < 30 else "extracted", digest))
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        with db:
+            db.execute("UPDATE documents SET state='failed',error=? WHERE sha256=?",
+                       (type(exc).__name__, digest))
+        raise
+
+
+def scan(db, root, extract_text=False, verify=False):
+    root = root.resolve(strict=True)
+    if not root.is_dir() or root.is_relative_to(REPO):
+        raise ValueError("Kies een privémap buiten de repository")
+    failures = 0
+
+    def inaccessible(exc):
+        nonlocal failures
+        print(exc, file=sys.stderr)
+        failures += 1
+
+    for folder, dirs, names in os.walk(root, onerror=inaccessible):
+        dirs[:] = [d for d in dirs if (Path(folder) / d).resolve() != REPO]
+        for name in sorted(names):
+            path = Path(folder) / name
+            if path.suffix.lower() != '.pdf' or path.is_symlink() or not path.is_file():
+                continue
+            try:
+                digest = register(db, path, verify)
+                if extract_text:
+                    extract(db, path, digest)
+            except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                inaccessible(f"{path}: {exc}")
+    return failures
+
+
+def flagged(db, digest):
+    return [dict(row) for row in db.execute("""
+        SELECT p.pdf_page,p.characters FROM pages p LEFT JOIN page_checks c ON c.page_id=p.id
+        WHERE p.sha256=? AND p.characters<30 AND c.page_id IS NULL ORDER BY p.pdf_page
+    """, (digest,))]
+
+
+def accept_page(db, digest, page, reviewer, reason):
+    if not reviewer.strip() or not reason.strip():
+        raise ValueError("Vermeld controleur en motivering")
+    with db:
+        result = db.execute("""
+            INSERT INTO page_checks(page_id,reviewer,reason)
+            SELECT p.id,?,? FROM pages p JOIN documents d USING(sha256)
+            WHERE p.sha256=? AND p.pdf_page=? AND p.characters<30 AND d.state='check'
+        """, (reviewer, reason, digest, page))
+        if result.rowcount != 1:
+            raise ValueError("Geen te controleren pagina")
+        if not flagged(db, digest):
+            db.execute("UPDATE documents SET state='extracted' WHERE sha256=?", (digest,))
+
+
+def manifest(db):
+    return [dict(row) for row in db.execute("""
+        SELECT d.*, (SELECT count(*) FROM locations l WHERE l.sha256=d.sha256) AS knownPaths,
+        (SELECT count(*) FROM pages p WHERE p.sha256=d.sha256) AS indexedPages
+        FROM documents d ORDER BY d.sha256
+    """)]
+
+
+def search(db, query):
+    if not query.strip():
+        raise ValueError("Zoekterm ontbreekt")
+    phrase = '"' + query.replace('"', '""') + '"'
+    for row in db.execute("""
+        SELECT p.sha256,p.pdf_page,snippet(page_text,0,'[',']',' … ',18) AS fragment
+        FROM page_text JOIN pages p ON p.rowid=page_text.rowid
+        WHERE page_text MATCH ? ORDER BY rank
+    """, (phrase,)):
+        yield dict(row)
+
+
+def main():
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("database", type=Path)
+    sub = parser.add_subparsers(dest="action", required=True)
+    job = sub.add_parser("scan")
+    job.add_argument("directory", type=Path)
+    job.add_argument("--extract", action='store_true')
+    job.add_argument("--verify", action='store_true')
+    check = sub.add_parser("accept-page", help="Bevestig een handmatig nagekeken korte pagina")
+    check.add_argument("sha256")
+    check.add_argument("page", type=int)
+    check.add_argument("reviewer")
+    check.add_argument("reason")
+    sub.add_parser("flagged").add_argument("sha256")
+    sub.add_parser("manifest")
+    sub.add_parser("search").add_argument("phrase")
+    args = parser.parse_args()
+    with closing(connect(args.database)) as db:
+        if args.action == "scan":
+            return int(bool(scan(db, args.directory, args.extract, args.verify)))
+        if args.action == "accept-page":
+            accept_page(db, args.sha256, args.page, args.reviewer, args.reason)
+        elif args.action == "flagged":
+            print(json.dumps(flagged(db, args.sha256)))
+        elif args.action == "search":
+            for hit in search(db, args.phrase):
+                print(json.dumps(hit, ensure_ascii=False))
+        else:
+            print(json.dumps(manifest(db), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
