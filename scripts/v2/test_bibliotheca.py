@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import bibliotheca as lib
+import parts
 
 
 class LibraryTest(unittest.TestCase):
@@ -18,6 +19,36 @@ class LibraryTest(unittest.TestCase):
         shutil.copyfile(lib.REPO / "docs/ATHENAEUM_INSTALLATIE_GIDS.pdf", self.pdf)
         self.db = lib.connect(self.root / "data.sqlite")
         self.addCleanup(self.db.close)
+
+    def test_binary_parts_validate_before_install(self):
+        try:
+            import fitz
+        except ImportError:
+            self.skipTest("PyMuPDF is optioneel")
+        source=self.pdf.read_bytes()
+        transfer=self.root/"parts"
+        dest=self.root/"received"
+        info=parts.split(self.pdf,transfer,6000)
+        manifest=transfer/(info["sha256"]+".json")
+        self.assertEqual(info["pageRanges"],[[1,2]])
+        self.assertGreater(len(info["parts"]),1)
+        with self.assertRaises(ValueError):
+            parts.join(manifest,dest,{})
+        expected={"one":info["sha256"]}
+        first=transfer/info["parts"][0]["file"]
+        raw=first.read_bytes()
+        first.write_bytes(b"bad")
+        with self.assertRaises(ValueError):
+            parts.join(manifest,dest,expected)
+        self.assertFalse(list(dest.iterdir()))
+        first.write_bytes(raw)
+        self.assertEqual(parts.join(manifest,dest,expected).read_bytes(),source)
+        self.assertEqual(parts.join(manifest,dest,expected).read_bytes(),source)
+        record=parts.pages(self.pdf,transfer)
+        self.assertEqual(record["sha256"],info["sha256"])
+        block=record["pageRanges"][0]
+        self.assertEqual((block["first"],block["last"]),(1,2))
+        self.assertEqual(parts.digest(transfer/block["file"]),block["sha256"])
 
     def test_duplicates_and_cache(self):
         shutil.copyfile(self.pdf, self.src / "tweede.PDF")

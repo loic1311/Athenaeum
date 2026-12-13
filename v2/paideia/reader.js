@@ -122,6 +122,10 @@ function study(u) {
   const i=units.indexOf(u), next=units[i+1];
   main.append(kicker(course.period+'   /   '+number(i)+' van '+units.length),el('h1',u.title),
     p(u.objective,'lead'),p(u.status,'small'));
+  if(u.components?.length) main.append(fold('Leerdoelen en vraagdekking',...u.components.map(c=>{
+    const qs=questions.filter(q=>q.component===c.id);
+    return p(c.objective+' · '+qs.filter(q=>!q.exam).length+' oefen- en '+qs.filter(q=>q.exam).length+' toetsvragen');
+  })));
   for(const block of u.paragraphs) main.append(p(block.text,'prose'),citations(block.refs));
   main.append(p(u.summary,'summary'),el('h2','Pas toe'));
   const practiceBox=el('section');
@@ -138,6 +142,8 @@ function exercise(box,q,advance,session=null) {
   const state=pending[key];
   const open=!q.options && !q.sequence;
   box.replaceChildren(kicker(roman[q.level-1]+' · '+levels[q.level-1]+'   /   '+q.type),p(q.prompt,'lead'));
+  const target=units.find(u=>u.id===q.unit)?.components?.find(c=>c.id===q.component);
+  if(target && !session) box.append(p(target.objective,'small'));
   const form=el('form');
   let input;
   if(open){

@@ -18,6 +18,52 @@ function promptTerms(prompt) {
 
 // Use a prefix of each distinct bigram set to find candidate pairs at 75% Jaccard.
 // This avoids comparing every pair of prompts across the curriculum.
+// Editorial meaning tags group paraphrases even when no words overlap.
+// A repeated reasoning task warrants review, not automatic deletion.
+function inspectObjectives(units, bank, add) {
+  const rows = new Map(), intentions = new Map();
+  for (const [unit,u] of units) {
+    if (!list(u.components).length) add('error','missing-objectives',unit,'Geen toetsbare leerdoelen');
+    for (const c of list(u.components)) {
+      if (!text(c?.id) || !code.test(c.id) || rows.has(c.id) || !text(c.objective)) {
+        add('error','bad-objective',unit,'Ongeldig of dubbel leerdoel');
+        continue;
+      }
+      const paragraphs = list(c.paragraphs);
+      if (!paragraphs.length || paragraphs.some(n=>!Number.isInteger(n) || !u.paragraphs?.[n-1])) {
+        add('error','objective-evidence',c.id,'Ongeldige alinea bij dit leerdoel');
+      }
+      const refs = [...new Set(paragraphs.flatMap(n=>list(u.paragraphs?.[n-1]?.refs)))];
+      if (c.validated || c.stage==='validated' || c.status==='validated')
+        add('error','unsupported-validation',c.id,'Geen zelfstandig validatielabel op leerdoel');
+      rows.set(c.id,{id:c.id,unit,objective:c.objective,paragraphs,refs,questions:[]});
+    }
+  }
+  for (const [id,q] of bank) {
+    const row = rows.get(q.component);
+    if (!row || row.unit!==q.unit || !text(q.operation) || !code.test(q.operation)) {
+      add('error','question-objective',id,'Vraag mist een geldig leerdoel of redeneertaak');
+      continue;
+    }
+    if (!list(q.refs).some(r=>row.refs.includes(r)))
+      add('error','question-evidence',id,'Geen gedeelde bron met de onderwezen alinea’s');
+    const key=JSON.stringify([q.component,q.operation]);
+    if (intentions.has(key)) add('warning','semantic-overlap',id,'Zelfde leerdoel en bewerking. Vergelijk ook de antwoordmodellen',{other:intentions.get(key)});
+    else intentions.set(key,id);
+    row.questions.push({id,exam:q.exam,level:q.level,operation:q.operation,refs:q.refs});
+  }
+  for (const row of rows.values()) {
+    const questions=row.questions;
+    row.practice=questions.filter(q=>!q.exam).length;
+    row.exam=questions.length-row.practice;
+    row.levels=[...new Set(questions.map(q=>q.level))].sort();
+    if (row.practice<1 || row.exam<1 || row.levels.length<2 || new Set(questions.map(q=>q.operation)).size<2)
+      add('error','objective-coverage',row.id,'Oefening, toets of variatie in niveau en bewerking ontbreekt');
+    if (row.exam<2) add('warning','single-exam',row.id,'Slechts één toetsvariant voor dit doel');
+  }
+  return [...rows.values()];
+}
+
 function inspectOverlap(questions, add) {
   const prompts = new Map(), frequency = new Map(), index = new Map();
   const candidates = [];
@@ -124,6 +170,7 @@ export function inspectLesson(data, chapters, {lesson, matrix} = {}) {
     components.push({id,title:u.title,goal:u.goal,levels,practice:[...practice].length,exam:exam.length,questions:qs.map(q=>q.id)});
   }
   inspectOverlap([...bank.values()],add);
+  const objectives=data.schemaVersion>=2 ? inspectObjectives(units,bank,add) : [];
   const usesBySource = new Map();
   for (const row of evidence.values()) {
     if (!usesBySource.has(row.source)) usesBySource.set(row.source,[]);
@@ -242,5 +289,5 @@ export function inspectLesson(data, chapters, {lesson, matrix} = {}) {
     counts:{components:units.size,questions:bank.size,sources:sources.size,paragraphs:support.length,sourceLinks:evidence.size,
       corpusClaims:claimRows.length,integratedClaims:claimRows.filter(c=>c.status==='integrated').length,
       errors:findings.filter(f=>f.severity==='error').length,warnings:findings.filter(f=>f.severity==='warning').length},
-    findings,components,bibliography,claims:claimRows,paragraphs:support};
+    findings,objectives,components,bibliography,claims:claimRows,paragraphs:support};
 }

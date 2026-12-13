@@ -71,3 +71,20 @@ test('Normalisatie detecteert duplicaten en sterke woordoverlap zonder gelijkwaa
   assert(report.findings.some(f=>f.code==='overlapping-question' && f.other==='a'));
   assert(report.findings.some(f=>f.code==='insufficient-variants'));
 });
+
+test('Schema 2 controleert per leerdoel de bewerking, het bewijs en de variatie',()=>{
+  const {data,chapters}=fixture();
+  data.schemaVersion=2;
+  const u=data.units[0];
+  u.components=[{id:'one',objective:'Begrip toepassen',paragraphs:[1]}];
+  for (const q of data.questions) Object.assign(q,{component:'one',operation:q.id});
+  const audit=()=>inspectLesson(data,chapters);
+  assert.equal(audit().counts.errors,0);
+  assert.equal(audit().objectives[0].practice,2);
+  data.questions[1].operation='a';
+  data.questions[2].component='unknown';
+  u.components.push({id:'two',objective:'Tweede',paragraphs:[99],validated:true});
+  const codes=audit().findings.map(f=>f.code);
+  for (const code of ['unsupported-validation','semantic-overlap','question-objective','objective-coverage','objective-evidence'])
+    assert.ok(codes.includes(code),code);
+});

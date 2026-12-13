@@ -61,12 +61,22 @@ export function score(q, answer, ratings) {
   return ratings.reduce((n,x)=>n+x,0);
 }
 export function select(bank, history) {
-  const attempts = q => history.filter(a=>a.question===q.id && a.version===q.version);
-  const recent = history.filter(a=>bank.some(q=>q.unit===a.unit)).at(-1);
+  const byVersion = new Map(), seen = new Set(bank.map(q=>q.unit));
+  let recent;
+  const key=q=>JSON.stringify([q.id,q.version]);
+  const lookup = new Map(bank.map(q=>[key(q),{count:0,time:0}]));
+  for (const a of history) {
+    if (seen.has(a.unit)) recent=a;
+    const record=lookup.get(JSON.stringify([a.question,a.version]));
+    if (record) { record.count++; record.time=a.time||0; }
+  }
+  for (const q of bank) byVersion.set(q,lookup.get(key(q)));
   const target = recent ? recent.level + (recent.earned===recent.max ? 1 : -1) : 1;
-  return [...bank].sort((a,b)=> attempts(a).length-attempts(b).length ||
-    Math.abs(a.level-target)-Math.abs(b.level-target) ||
-    (attempts(a).at(-1)?.time||0)-(attempts(b).at(-1)?.time||0))[0];
+  let best;
+  const compare=(a,b)=>byVersion.get(a).count-byVersion.get(b).count ||
+    Math.abs(a.level-target)-Math.abs(b.level-target) || byVersion.get(a).time-byVersion.get(b).time;
+  for (const q of bank) if (!best || compare(q,best)<0) best=q;
+  return best;
 }
 export function nextReview(history, unit) {
   const log = history.filter(a=>a.unit===unit && a.question);
