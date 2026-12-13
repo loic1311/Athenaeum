@@ -24,7 +24,11 @@ export function reviewRevision(chapter, claim, link, segment) {
 export function coverage(catalogue, documents, chapters, {strict = false} = {}) {
   const lessons = new Map(catalogue.map(x => [x.id,x]));
   unique(catalogue.map(x => x.id), 'les');
-  const questions = new Map(catalogue.map(x => [x.id, unique(x.questions.map(q => q.id), 'vraag')]));
+  const questions = new Map(catalogue.map(lesson => {
+    unique(lesson.questions.map(q=>q.id), 'vraag');
+    return [lesson.id,new Map(lesson.questions.map(q=>[q.id,q]))];
+  }));
+  const segments = new Map(catalogue.map(lesson=>[lesson.id,new Map((lesson.segments ?? []).map(s=>[s.id,s]))]));
   unique(documents.map(x => x.sha256), 'document');
   const sources = new Map(documents.map(doc => {
     requireValue(/^[a-f0-9]{64}$/.test(doc.sha256), 'Ongeldige SHA-256');
@@ -59,11 +63,11 @@ export function coverage(catalogue, documents, chapters, {strict = false} = {}) 
       for (const link of claim.links) {
         const ids = questions.get(link.lesson);
         const lesson = lessons.get(link.lesson);
-        const segment = lesson?.segments?.find(x => x.id === link.segment);
+        const segment = segments.get(lesson?.id)?.get(link.segment);
         if (strict) {
           requireValue(segment && lesson.goals.includes(link.goal), 'Onbekend segment of leerdoel');
           for (const id of link.questions) {
-            const question = lesson.questions.find(q => q.id === id);
+            const question = ids?.get(id);
             requireValue(question?.goal === link.goal && (!question?.segment || question.segment===link.segment),
               'Vraag hoort niet bij dit doel of segment');
           }

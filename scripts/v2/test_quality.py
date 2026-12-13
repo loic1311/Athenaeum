@@ -33,6 +33,20 @@ class QualityTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 quality.translate_map({"α":"a"})
 
+    def test_text_diagnostics_preserve_input_and_report_control_codes(self):
+        with tempfile.TemporaryDirectory() as work, closing(lib.connect(Path(work)/"index.sqlite")) as db:
+            sha = "a"*64
+            body = "Tekst \x00 \ufffd \uf731"
+            with db:
+                db.execute("INSERT INTO documents VALUES (?,10,1,'check',NULL)", (sha,))
+                cur = db.execute("INSERT INTO pages(sha256,pdf_page,characters) VALUES(?,1,?)",(sha,len(body)))
+                db.execute("INSERT INTO page_text(rowid,body) VALUES(?,?)",(cur.lastrowid,body))
+            report=quality.build_report(db, Path(work))
+            self.assertEqual(report["summary"],{"pdf-required":1})
+            self.assertEqual(report["encoding"][sha]["pages"][1],
+                             {"privateUse":1,"replacement":1,"controls":1,"originalPrivateUse":0,"greek":0})
+            self.assertEqual(db.execute("SELECT body FROM page_text").fetchone()[0],body)
+
     def test_isbn_candidates_require_checksum(self):
         self.assertEqual(list(register.isbn_candidates("ISBN 0-521-25603-8; ISBN 9780521256032")),
                          ["9780521256032","9780521256032"])

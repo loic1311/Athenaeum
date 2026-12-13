@@ -11,6 +11,7 @@ import register
 
 
 PRIVATE = register.PRIVATE
+CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
 GREEK = re.compile(r"[\u0370-\u03ff\u1f00-\u1fff]")
 
 
@@ -69,7 +70,8 @@ def build_report(db, folder):
         paths[row["sha256"]].append((Path(row["path"]),row["stamp"]))
     for digest, samples in selected.items():
         previous = reports.setdefault(digest,{})
-        pending = {n:s for n,s in samples.items() if str(n) not in previous}
+        pending = {n:s for n,s in samples.items()
+                   if previous.get(str(n), {}).get("category", "pdf-required") in {"pdf-required","render-failed"}}
         if not pending:
             continue
         for path, stamp in paths[digest]:
@@ -88,14 +90,17 @@ def build_report(db, folder):
         pua = PRIVATE.findall(row["body"])
         prior = PRIVATE.findall(row["original"] or "")
         replacement = row["body"].count("\ufffd")
-        if not (pua or replacement or prior):
+        controls = CONTROL.findall(row["body"])
+        if not (pua or replacement or prior or controls):
             continue
         doc = text_report.setdefault(row["sha256"],{"pages":{},"characters":Counter()})
-        doc["pages"][row["pdf_page"]] = {"privateUse":len(pua),"replacement":replacement,
+        doc["pages"][row["pdf_page"]] = {"privateUse":len(pua),"replacement":replacement,"controls":len(controls),
                                       "originalPrivateUse":len(prior),"greek":len(GREEK.findall(row["body"]))}
         doc["characters"].update(f"U+{ord(char):04X}" for char in pua)
+    reviewed = db.execute("""SELECT count(*) FROM page_checks c JOIN pages p ON p.id=c.page_id
+                              WHERE p.characters < 30""").fetchone()[0]
     summary = Counter(info["category"] for pages in short_report.values() for info in pages.values())
-    result = {"shortPages":short_report,"encoding":text_report,"summary":summary}
+    result = {"shortPages":short_report,"encoding":text_report,"summary":summary,"reviewedShortPages":reviewed}
     register.save(folder / "tekstkwaliteit.json",result)
     return result
 

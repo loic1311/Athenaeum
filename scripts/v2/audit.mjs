@@ -1,3 +1,4 @@
+import { inspectLesson } from '../../v2/paideia/quality.mjs';
 import { integrate } from '../../v2/paideia/integrate.mjs';
 import { readFile } from 'node:fs/promises';
 import { catalogPacks } from '../../academy/catalog-packs.js';
@@ -20,8 +21,14 @@ const byId = new Map(catalogue.map(l => [l.id,l]));
 const legacy = legacyCatalogue();
 if (byId.size !== legacy.length || legacy.some(l => !byId.has(l.id))) throw Error('Catalogus wijkt af');
 const chapters = analysis ? await read(analysis) : [];
-const evidence = course ? integrate(catalogue,chapters,await read(course)) : [];
+const data = course ? await read(course) : null;
+const evidence = data ? integrate(catalogue,chapters,data) : [];
 const matrix = coverage(catalogue, manifest ? await read(manifest) : [], chapters, {strict:true});
+if (data) {
+  const { findings } = inspectLesson(data,chapters,{lesson:byId.get(data.id),matrix});
+  const errors = findings.filter(f=>f.severity==='error');
+  if (errors.length) throw Error(errors.map(f=>f.code+' · '+f.target+' · '+f.detail).join('\n'));
+}
 console.log(JSON.stringify({
   lessons:catalogue.length, questions:catalogue.reduce((n,l) => n + l.questions.length, 0),
   pilot:romanPilot().map(l => {

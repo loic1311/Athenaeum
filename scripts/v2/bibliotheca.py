@@ -69,36 +69,41 @@ def poppler(*args):
 
 
 def page_batches(path, count, done, batch_size):
-    for first in range(1, count + 1, batch_size):
-        last = min(first + batch_size - 1, count)
-        pending = [page for page in range(first, last + 1) if page not in done]
-        if not pending:
+    def read(start, end):
+        raw = poppler("pdftotext", "-enc", "UTF-8", "-f", str(start), "-l", str(end), str(path), "-")
+        pages = raw.split("\f")
+        if len(pages) != end - start + 2 or pages[-1]:
+            raise ValueError(f"Ongeldige PDF-paginagrenzen {start}–{end}")
+        return pages[:-1]
+
+    missing = []
+    first = 1
+    while first <= count:
+        if first in done:
+            first += 1
             continue
-        def read(start, end):
-            return poppler("pdftotext", "-enc", "UTF-8", "-f", str(start), "-l", str(end), str(path), "-")
-        if batch_size == 1:
-            yield [(first, read(first, first).strip())]
-            continue
+        last = first
+        while last < count and last - first + 1 < batch_size and last + 1 not in done:
+            last += 1
+        pending = range(first, last + 1)
         try:
-            pages = read(first, last).split("\f")
-            if len(pages) != last - first + 2 or pages[-1]:
-                raise ValueError("Onverwachte paginagrenzen")
-            bodies = [(page, pages[page - first].strip()) for page in pending]
+            yield [(page, body.strip()) for page, body in zip(pending, read(first, last), strict=True)]
         except (ValueError, subprocess.SubprocessError):
             try:
-                bodies = alternate_batch(path, pending, count)
+                yield alternate_batch(path, pending, count)
             except ValueError:
                 bodies = []
                 for page in pending:
-                    raw = read(page, page)
-                    if raw.count("\f") != 1 or not raw.endswith("\f"):
-                        # Commit readable pages first so a malformed page does not erase
-                        # the progress in this batch.
-                        if bodies:
-                            yield bodies
-                        raise ValueError(f"Ongeldige fysieke PDF-pagina {page}")
-                    bodies.append((page, raw[:-1].strip()))
-        yield bodies
+                    try:
+                        bodies.append((page, read(page, page)[0].strip()))
+                    except (ValueError, subprocess.SubprocessError):
+                        missing.append(page)
+                if bodies:
+                    yield bodies
+        first = last + 1
+    if missing:
+        detail = ", ".join(map(str, missing[:12]))
+        raise ValueError(f"{len(missing)} fysieke PDF-pagina's niet leesbaar: {detail}")
 
 
 def alternate_batch(path, pending, count):
@@ -154,9 +159,11 @@ def extract(db, path, digest, batch_size=1):
 
 
 def scan(db, root, extract_text=False, verify=False, skip_failed=False):
+    if root.is_symlink():
+        raise ValueError("Kies een echt bestand of echte map")
     root = root.resolve(strict=True)
-    if not root.is_dir() or root.is_relative_to(REPO):
-        raise ValueError("Kies een privémap buiten de repository")
+    if root.is_relative_to(REPO) or not (root.is_dir() or root.is_file() and root.suffix.lower() == ".pdf"):
+        raise ValueError("Kies een privémap of PDF buiten de repository")
     failures = 0
 
     def inaccessible(exc):
@@ -164,20 +171,25 @@ def scan(db, root, extract_text=False, verify=False, skip_failed=False):
         print(exc, file=sys.stderr)
         failures += 1
 
-    for folder, dirs, names in os.walk(root, onerror=inaccessible):
-        dirs[:] = [d for d in dirs if (Path(folder) / d).resolve() != REPO]
-        for name in sorted(names):
-            path = Path(folder) / name
-            if path.suffix.lower() != '.pdf' or path.is_symlink() or not path.is_file():
-                continue
-            try:
-                digest = register(db, path, verify)
-                failed = skip_failed and db.execute(
-                    "SELECT state FROM documents WHERE sha256=?", (digest,)).fetchone()[0] == "failed"
-                if extract_text and not failed:
-                    extract(db, path, digest, batch_size=32)
-            except (OSError, ValueError, subprocess.SubprocessError) as exc:
-                inaccessible(f"{path}: {exc}")
+    def ingest(path):
+        try:
+            digest = register(db, path, verify)
+            failed = skip_failed and db.execute(
+                "SELECT state FROM documents WHERE sha256=?", (digest,)).fetchone()[0] == "failed"
+            if extract_text and not failed:
+                extract(db, path, digest, batch_size=32)
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            inaccessible(f"{path}: {exc}")
+
+    if root.is_file():
+        ingest(root)
+    else:
+        for folder, dirs, names in os.walk(root, onerror=inaccessible):
+            dirs[:] = [d for d in dirs if (Path(folder) / d).resolve() != REPO]
+            for name in sorted(names):
+                path = Path(folder) / name
+                if path.suffix.lower() == '.pdf' and not path.is_symlink() and path.is_file():
+                    ingest(path)
     return failures
 
 
@@ -246,15 +258,15 @@ def manifest(db):
     """)]
 
 
-def search(db, query):
+def search(db, query, limit=None):
     if not query.strip():
         raise ValueError("Zoekterm ontbreekt")
     phrase = '"' + query.replace('"', '""') + '"'
     for row in db.execute("""
         SELECT p.sha256,p.pdf_page,snippet(page_text,0,'[',']',' … ',18) AS fragment
         FROM page_text JOIN pages p ON p.rowid=page_text.rowid
-        WHERE page_text MATCH ? ORDER BY rank
-    """, (phrase,)):
+        WHERE page_text MATCH ? ORDER BY rank LIMIT ?
+    """, (phrase, -1 if limit is None else limit)):
         yield dict(row)
 
 

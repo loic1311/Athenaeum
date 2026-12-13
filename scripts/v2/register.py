@@ -248,8 +248,7 @@ def serve(db, folder, port):
                 mime = "text/html"
             elif url.path == "/zoeken":
                 query = parse_qs(url.query).get("q", [""])[0].strip()
-                from itertools import islice
-                hits = list(islice(lib.search(db, query), 60)) if query else []
+                hits = list(lib.search(db, query, limit=60)) if query else []
                 body = json.dumps(hits, ensure_ascii=False).encode("utf-8")
                 mime = "application/json"
             elif url.path in {"/", "/register.js", "/register.css", "/athenaeum.css"}:
@@ -286,7 +285,9 @@ def main():
     parser.add_argument("work", type=Path)
     sub = parser.add_subparsers(dest="action", required=True)
     job = sub.add_parser("import")
-    job.add_argument("folder", type=Path)
+    job.add_argument("source", type=Path, help="Lokale PDF of map met offline PDF-bestanden")
+    job.add_argument("--defer-register", action="store_true", help="Werk alleen SQLite bij. Voer nadien build uit.")
+    job.add_argument("--verify", action="store_true", help="Herbereken ook hashes van bekende bestanden")
     job.add_argument("--skip-failed", action="store_true")
     sub.add_parser("build")
     sub.add_parser("serve").add_argument("--port", type=int, default=8765)
@@ -294,9 +295,10 @@ def main():
     folder = args.work.resolve()
     with closing(lib.connect(folder / "index.sqlite")) as db:
         if args.action == "import":
-            failures = lib.scan(db, args.folder, extract_text=True, skip_failed=args.skip_failed)
-            supplement(db, folder)
-            build(db, folder)
+            failures = lib.scan(db, args.source, extract_text=True, verify=args.verify, skip_failed=args.skip_failed)
+            if not args.defer_register:
+                supplement(db, folder)
+                build(db, folder)
             return int(bool(failures))
         if args.action == "build":
             supplement(db, folder)
