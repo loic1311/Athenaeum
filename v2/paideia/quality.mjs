@@ -290,11 +290,19 @@ export function inspectLesson(data, chapters, {lesson, matrix} = {}) {
     }
   }
   const didactics=data.schemaVersion>=3 ? checkKnowledge(data,chapters,findings.some(x=>x.severity==='error')) : undefined;
-  if(didactics) findings.push(...didactics.findings);
+  if(didactics) {
+    findings.push(...didactics.findings);
+    if(matrix && matrix.didactics?.[data.id] && matrix.didactics[data.id].revision!==didactics.revision)
+      add('error','stale-didactics',data.id,'Herbouw de didactische matrix na revisie');
+    if(didactics.complete && (!matrix || matrixRows.some(r=>r.stage!=='validated'))){
+      didactics.complete=false;
+      add('error','incomplete-human-evidence',data.id,'Onafhankelijke controle van de leskoppelingen ontbreekt');
+    }
+  }
   return {didactics,lesson:data.id,version:data.version,lessonSha256:digest(data),
     limits:'Technische controle op records en koppelingen. Iedere inhoudelijke stelling, onafhankelijkheid van bronnen en semantische overlap vereist redactionele controle.',
     counts:{components:units.size,questions:bank.size,sources:sources.size,paragraphs:support.length,sourceLinks:evidence.size,
       corpusClaims:claimRows.length,integratedClaims:claimRows.filter(c=>c.status==='integrated').length,
-      errors:findings.filter(f=>f.severity==='error').length,warnings:findings.filter(f=>f.severity==='warning').length},
+      errors:findings.filter(f=>f.severity==='error').length,warnings:findings.filter(f=>f.severity==='warning').length,gaps:findings.filter(f=>f.severity==='gap').length},
     findings,objectives,components,bibliography,claims:claimRows,paragraphs:support};
 }

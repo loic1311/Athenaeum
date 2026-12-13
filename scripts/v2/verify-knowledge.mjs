@@ -18,11 +18,11 @@ function fixture(){
 test('Eén vraag telt eenmaal in de bank en bij elk getoetst concept',()=>{
   const {data,chapters}=fixture();
   const report=checkKnowledge(data,chapters);
-  assert.deepEqual(report.findings.map(f=>f.code),['missing-levels']);
-  assert.equal(report.didactic,true);
+  assert.deepEqual(report.findings.map(f=>f.code),['toepassing','toepassing','missing-levels']);
+  assert.equal(report.didactic,false);
   assert.equal(report.complete,false);
   assert.deepEqual(report.rows.map(r=>r.unique),[4,4]);
-  assert.deepEqual(checkCollection([data]),{conceptVersions:2,questions:4});
+  assert.deepEqual(checkCollection([data]),{conceptVersions:2,questions:4,variants:4});
   const other=structuredClone(data);
   other.id='other'; other.knowledge[0].description='Veranderd';
   assert.throws(()=>checkCollection([data,other]),/definitie/);
@@ -88,4 +88,46 @@ test('Spreadcontrole detecteert een ontbrekend blad en een verschoven pdf-anker'
   assert(failures().includes('folio-map'));
   chapter.missingPrintedPages=[4];
   assert(failures().includes('missing-folio'));
+});
+test('Ontbrekende alinea- en leerdoelrelaties leveren meldingen zonder stilzwijgende goedkeuring',()=>{
+  const {data,chapters}=fixture();
+  data.units[0].components=undefined;
+  const r=checkKnowledge(data,chapters);
+  assert(!r.technical && !r.complete);
+  assert(r.findings.some(f=>f.code==='unrelated-goal'));
+});
+test('Volledige dekking vereist ook een toepassing buiten de toets en kan geen menselijke review simuleren',()=>{
+  const {data,chapters}=fixture();
+  const q=data.questions[2];
+  data.questions.push({...q,id:'e',level:3,prompt:'e',variant:'e',exam:false},
+    {...q,id:'f',level:5,prompt:'f',variant:'f',criteria:['a','b','c']});
+  const result=checkKnowledge(data,chapters);
+  assert(result.didactic && !result.complete && !result.human);
+  data.complete=true;
+  assert(checkKnowledge(data,chapters).findings.some(x=>x.code==='premature-completion'));
+});
+
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {fileURLToPath} from 'node:url';
+test('Een les buiten de oude catalogus kan zelfstandig een gecontroleerde matrix opbouwen',()=>{
+  const {data,chapters}=fixture();
+  const {documents}=sampleLesson();
+  data.native={goals:['g']};
+  data.units[0].components[0].objective='Luister en onderscheid';
+  Object.assign(data.sources[1],{author:'F',year:2026,pages:'5'});
+  data.questions.forEach(q=>q.operation=q.id);
+  const dir=mkdtempSync(join(tmpdir(),'native-'));
+  try{
+    const files=[documents,chapters,data].map((obj,i)=>{
+      const file=join(dir,i+'.json');writeFileSync(file,JSON.stringify(obj));return file;
+    });
+    const output=execFileSync(process.execPath,[fileURLToPath(new URL('./audit.mjs',import.meta.url)),...files],{maxBuffer:5000000});
+    const result=JSON.parse(output);
+    assert(result.didactics.lesson.technical);
+    assert.equal(result.totals.questions,4);
+    assert(!result.didactics.lesson.complete);
+  }finally{rmSync(dir,{recursive:true,force:true});}
 });

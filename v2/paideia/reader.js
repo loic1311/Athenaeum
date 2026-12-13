@@ -66,6 +66,11 @@ function fold(title,...body) {
 function description(s) {
   const a=el('section');
   a.append(kicker(s.kind),p(s.entry),p(s.note,'small'));
+  if(s.chapter && location.hostname==='127.0.0.1'){
+    const link=el('a','Open het dossier in Bibliotheca');
+    link.href=$('back').href+'#'+encodeURIComponent(s.chapter);
+    a.append(link,el('br'));
+  }
   if (s.url) {
     const link=el('a','Open de geraadpleegde tekst ↗');
     link.href=s.url;link.target='_blank';link.rel='noopener noreferrer';
@@ -351,7 +356,7 @@ function exportProgress(){
 function historyView(start){
   page('Resultaten');
   const list=events.filter(a=>a.question && (!start || a.exam===start));
-  main.append(kicker('Lokaal studieprofiel · '+activeDays(events)+' studiedagen'),el('h1',start?'Toetsverslag':'Resultaten'),
+  main.append(kicker('Studieprofiel '+profile+' · '+activeDays(events)+' studiedagen'),el('h1',start?'Toetsverslag':'Resultaten'),
     p('Gelezen blijft 30 dagen recent. Alle pogingen blijven bewaard in deze browser op dit adres. Bij een los HTML-bestand kan de opslag per browser verschillen.','small'));
   for(const self of [false,true]){
     const part=list.filter(a=>a.self===self);
@@ -402,4 +407,6 @@ $('home').onclick=overview;
 $('jump').onchange=e=>e.target.value?study(unit(e.target.value)):overview();
 $('back').hidden=location.hostname!=='127.0.0.1';
 document.title=course.title+' · Athenaeum';
-overview();
+if(profile!=='lokaal')$('back').href='/?profiel='+encodeURIComponent(profile);
+const initialUnit=unit(location.hash.slice(1));
+if(initialUnit)study(initialUnit);else overview();

@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const chip = {
   identified:'Geïdentificeerd', extracted:'Technisch geëxtraheerd', bibliography:'Bibliografisch gecontroleerd',
-  analysed:'Geanalyseerde passages', integrated:'Geïntegreerde passages', validated:'Academisch gevalideerde passages',
+  consulted:'Inhoudelijk geraadpleegd', analysed:'Geanalyseerde passages', integrated:'Geïntegreerde passages', validated:'Academisch gevalideerde passages',
 };
 const states = {pending:'Wacht op verwerking', partial:'Onderbroken', failed:'Extractiefout',
   check:'Leesbaarheid controleren', extracted:'Tekstlaag geïndexeerd'};
@@ -18,6 +18,7 @@ function list(parent, heading, items) {
   for (const item of items) ul.append(element('li', item));
   parent.append(element('h3',heading),ul);
 }
+const courseRoutes=new Map();
 function details(entry) {
   const wrapper = element('details');
   const summary = element('summary',entry.title);
@@ -58,10 +59,28 @@ function details(entry) {
         'ontbrekende boekpagina’s '+c.missingPrintedPages.join(', ') : '';
       return [c.title,c.author,c.printedPages && 'boek pp. '+c.printedPages,location,gaps,c.pilot && 'Romeinse pilot'].filter(Boolean).join(' · ');
     }));
+    for(const c of entry.chapters??[])if(c.reading){
+      const r=c.reading;
+      const reading=element('details');
+      reading.append(element('summary',c.title+' · '+(r.scope==='chapter'?'Hoofdstuk gelezen':'Selectie gelezen')),
+        ...[r.extent,r.argument,r.method,r.comparison,r.limit].map(t=>element('p',t)));
+      body.append(reading);
+    }
     list(body,'PDF-inhoudsopgave · automatisch gelezen',(entry.contents ?? []).map(c => 'PDF p. '+c.pdfPage+' · '+c.title));
     list(body,'Inhoudelijke dekking',entry.coverage.filter(c=>c.chapter).map(c =>
       [c.chapter,c.concept,c.printedPages && 'boek p. '+c.printedPages,c.lesson,
         c.questions?.join(', '),stages[c.stage]].filter(Boolean).join(' · ')));
+    const opened=new Set();
+    for(const c of entry.coverage){
+      const route=courseRoutes.get(c.lesson);
+      if(!route||!c.segment?.startsWith('v2/'))continue;
+      const href=route.url+'#'+encodeURIComponent(c.segment.slice(3));
+      if(opened.has(href))continue;
+      opened.add(href);
+      const a=element('a','Naar '+route.title+' · '+c.segment.slice(3));
+      a.href=href;
+      body.append(a,document.createElement('br'));
+    }
     wrapper.append(body);
   });
   return wrapper;
@@ -75,6 +94,13 @@ async function load() {
     for(const c of courses){
       const link=element('a','Paideia · '+c.title);
       link.href='/paideia'+(c.slug?'?les='+encodeURIComponent(c.slug):'');
+      const profile=new URLSearchParams(location.search).get('profiel');
+      if(profile){
+        const url=new URL(link.href);
+        url.searchParams.set('profiel',profile);
+        link.href=url;
+      }
+      courseRoutes.set(c.id,{url:link.href,title:c.title});
       nav.append(link,document.createElement('br'));
     }
     $('summary').after(nav);
@@ -103,6 +129,15 @@ async function load() {
   for (const id of ['query', ...Object.keys(keys)]) $(id).addEventListener('input',()=>{limit=30;refresh();});
   $('more').addEventListener('click',()=>{limit+=30;refresh();});
   refresh();
+  const chapter=location.hash.slice(1);
+  if(chapter) {
+    const found=entries.find(e=>e.chapters?.some(c=>c.id===chapter));
+    if(found){
+      $('query').value=found.title;refresh();
+      const dossier=[...$('entries').children].find(x=>x.querySelector('summary')?.textContent===found.title);
+      if(dossier){dossier.open=true;dossier.scrollIntoView();}
+    }
+  }
   let active;
   $('fts').addEventListener('submit',async event => {
     event.preventDefault();

@@ -149,6 +149,14 @@ def build(db, folder):
             first, last = chapter["pdfPage"], chapter.get("pdfEnd", chapter["pdfPage"])
             if not evidence or not 1 <= first <= last <= (doc["pages"] or 0):
                 raise ValueError(f"Ongeldig hoofdstukbereik: {chapter['id']}")
+            review = chapter.get("reading")
+            if review is not None:
+                required = ("extent", "argument", "method", "comparison", "limit", "editor", "revision")
+                if (not all(isinstance(review.get(k),str) and review[k].strip() for k in required)
+                        or review.get("scope") not in {"passages", "chapter"}
+                        or (review["scope"]=="chapter" and (chapter.get("missingPrintedPages")
+                            or not all(review.get(k) is True for k in ("notes", "conclusion", "fullText"))))):
+                    raise ValueError(f"Ongeldige leesverantwoording: {chapter['id']}")
             chapters.append({**chapter, "sha256":digest, "edition":data["title"],
                              "year":data["year"], "claims":chapter.get("claims", [])})
     save(folder / "hoofdstukken.json", chapters)
@@ -208,6 +216,8 @@ def build(db, folder):
             milestones.append("extracted")
         if metadata.get("verifiedFrom"):
             milestones.append("bibliography")
+        if any(c.get("reading") for c in metadata.get("chapters", [])):
+            milestones.append("consulted")
         stages = {row["stage"] for row in linked}
         if stages & {"analysed","integrated","validated","revision"}:
             milestones.append("analysed")

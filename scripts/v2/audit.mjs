@@ -23,7 +23,16 @@ const legacy = legacyCatalogue();
 if (byId.size !== legacy.length || legacy.some(l => !byId.has(l.id))) throw Error('Catalogus wijkt af');
 const chapters = analysis ? await read(analysis) : [];
 const lessons=await Promise.all(courses.map(read));
-checkCollection(lessons);
+const totals=checkCollection(lessons);
+for(const data of lessons){
+  if(byId.has(data.id)) continue;
+  if(data.schemaVersion!==3 || !data.native || !/^[a-z0-9][a-z0-9_-]*$/.test(data.id) ||
+      !Array.isArray(data.native.goals) || !data.native.goals.length ||
+      data.native.goals.some(g=>typeof g!=='string'||!g.trim()) ||
+      new Set(data.native.goals).size!==data.native.goals.length)throw Error('Onbekende les');
+  const added={id:data.id,goals:data.native.goals,segments:[],questions:[]};
+  catalogue.push(added);byId.set(data.id,added);
+}
 const evidence=lessons.flatMap(data=>integrate(catalogue,chapters,data));
 const didactics={};
 const matrix = coverage(catalogue, manifest ? await read(manifest) : [], chapters, {strict:true});
@@ -38,5 +47,5 @@ console.log(JSON.stringify({
   pilot:romanPilot().map(l => {
     const {segments, ...details} = byId.get(l.id);
     return {...l,...details,segments:segments.map(({id,heading})=>({id,heading}))};
-  }), evidence, didactics, ...matrix,
+  }), evidence, didactics, totals, ...matrix,
 }, null, 2));

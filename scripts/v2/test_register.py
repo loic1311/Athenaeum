@@ -71,6 +71,19 @@ class RegisterTest(unittest.TestCase):
                 refreshed = register.build(db, directory)
                 self.assertEqual(refreshed["entries"][0]["exactCopies"],1)
                 self.assertEqual(refreshed["entries"][0]["chapters"],entry["chapters"])
+                dossier = register.read(directory / "edities.json", {})
+                chapter = dossier[digest]["chapters"][0]
+                chapter["reading"] = dict.fromkeys(("extent", "argument", "method", "comparison",
+                                                  "limit", "editor", "revision"), "fixture")
+                chapter["reading"]["scope"] = "chapter"
+                register.save(directory / "edities.json", dossier)
+                with self.assertRaises(ValueError):
+                    register.build(db,directory)
+                chapter["reading"]["scope"] = "passages"
+                register.save(directory / "edities.json", dossier)
+                updated = register.build(db,directory)["entries"][0]
+                self.assertIn("consulted", updated["milestones"])
+                self.assertNotIn("analysed", updated["milestones"])
                 # Different bytes under a previously registered name remain a separate version.
                 source.write_bytes(b"second version")
                 self.assertEqual(lib.scan(db, inputs), 0)

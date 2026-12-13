@@ -19,6 +19,7 @@ export function reviewRevision(chapter, claim, link, segment) {
     segment?.heading, segment?.text, segment?.lead, segment?.references];
   if (segment?.bank) values.push(segment.bank, chapter.title, chapter.printedPages);
   if (claim.pdfEnd!=null || claim.pdfAnchor!=null) values.push(claim.pdfEnd,claim.pdfAnchor);
+  if(chapter.folioMap || chapter.missingPrintedPages) values.push(chapter.folioMap,chapter.missingPrintedPages);
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 

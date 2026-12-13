@@ -28,27 +28,27 @@ export function checkKnowledge(data, chapters=[], priorErrors=0) {
     return map;
   };
   const concepts=index(knowledge,'concept'), refs=index(sources,'source');
-  const goals=index(units.flatMap(u=>u.components),'objective');
-  const paragraphs=index(units.flatMap(u=>u.paragraphs),'paragraph');
-  const segments=new Map(units.flatMap(u=>u.paragraphs.map(p=>[p.id,u.id])));
-  const locations=new Map(units.flatMap(u=>u.components.map(c=>[c.id,c.paragraphs.map(n=>u.paragraphs[n-1]?.id)])));
+  const goals=index(units.flatMap(u=>list(u.components)),'objective');
+  const paragraphs=index(units.flatMap(u=>list(u.paragraphs)),'paragraph');
+  const segments=new Map(units.flatMap(u=>list(u.paragraphs).map(p=>[p.id,u.id])));
+  const locations=new Map(units.flatMap(u=>list(u.components).map(c=>[c.id,list(c.paragraphs).map(n=>u.paragraphs?.[n-1]?.id)])));
   const chapterMap=new Map(chapters.map(c=>[c.id,c]));
   const sourceProof=sources.map(s=>{
     if(!s.claim)return s;
     const c=chapterMap.get(s.chapter), claim=c?.claims.find(x=>x.id===s.claim);
     if(!claim) issue('unknown-claim',s.id);
     else if(list(c.missingPrintedPages).some(n=> {
-      const [a,b=a]=claim.printedPages.split(/[–-]/).map(Number);
+      const [a,b=a]=String(claim.printedPages).split(/[–-]/).map(Number);
       return a<=n && n<=b;
     })) issue('missing-folio',s.id);
     if(c?.folioMap && claim){
-      const [a,b=a]=claim.printedPages.split(/[–-]/).map(Number);
+      const [a,b=a]=String(claim.printedPages).split(/[–-]/).map(Number);
       const pages=Object.entries(c.folioMap).filter(([n])=>+n>=a&&+n<=b).sort(([a],[b])=>a-b);
       if(!pages.length || pages.length!==b-a+1 || pages[0][1].pdf!==claim.pdfPage ||
          pages.at(-1)[1].pdf!==(claim.pdfEnd??claim.pdfPage) || pages.some(([,v])=>!has(v.kant)) ||
          pages.some(([,v],i)=>i&&v.pdf<pages[i-1][1].pdf))issue('folio-map',s.id);
     }
-    return [s,c?.folioMap,c?.missingPrintedPages,c?.sha256,c?.title,c?.author,c?.year,c?.edition,c?.printedPages,c?.pdfPage,c?.pdfEnd,
+    return [s,c?.reading,c?.folioMap,c?.missingPrintedPages,c?.sha256,c?.title,c?.author,c?.year,c?.edition,c?.printedPages,c?.pdfPage,c?.pdfEnd,
       claim && {...claim,links:undefined}];
   });
   const facets=disciplines[scope.discipline]??scope.requiredFacets;
@@ -56,6 +56,9 @@ export function checkKnowledge(data, chapters=[], priorErrors=0) {
     !nonempty(facets) || !facets.every(f=>has(scope.facets?.[f]))) issue('scope',data.id);
   if(!concepts.size) issue('missing-knowledge',data.id);
   const {reviews,complete,...body}=data;
+  for(const q of questions){
+    if(q.validated || q.complete || q.status==='validated')issue('self-validation',q.id);
+  }
   const revision=hash([body,sourceProof]);
   const checkReview=(r,kind)=>r?.kind===kind && r.revision===revision && r.accepted===true &&
     has(r.reviewer) && has(r.rationale) && /^\d{4}-\d\d-\d\d$/.test(r.date) &&
@@ -102,27 +105,28 @@ export function checkKnowledge(data, chapters=[], priorErrors=0) {
     const qs=asked.get(id)??[], gaps=[];
     if(!has(k.description)||!has(k.version)||!has(k.kind)||!Array.isArray(k.requires))issue('definition',id);
     if(!nonempty(k.paragraphs)||!nonempty(k.goals))issue('unbound',id);
-    if(!nonempty(k.refs)||list(k.refs).some(s=>!refs.has(s)||!list(k.paragraphs).some(p=>paragraphs.get(p)?.refs.includes(s)))){
+    if(!nonempty(k.refs)||list(k.refs).some(s=>!refs.has(s)||!list(k.paragraphs).some(p=>paragraphs.get(p)?.refs?.includes(s)))){
       issue('unsupported',id);gaps.push('bronbasis');
     }
     for(const p of list(k.paragraphs)){
-      if(!paragraphs.has(p)||!paragraphs.get(p).refs.some(r=>list(k.refs).includes(r)))issue('unsupported-paragraph',p);
+      if(!paragraphs.has(p)||!list(paragraphs.get(p).refs).some(r=>list(k.refs).includes(r)))issue('unsupported-paragraph',p);
       covered.add(p);
     }
     for(const g of list(k.goals)){
       if(!goals.has(g)||!locations.get(g)?.some(p=>list(k.paragraphs).includes(p)))issue('unrelated-goal',g);
       byGoal.add(g);
     }
-    if(k.validated||k.status==='validated')issue('self-validation',id);
+    if(k.validated||k.complete||k.status==='validated')issue('self-validation',id);
     const variants=unique(qs.map(q=>q.variant)), practice=qs.filter(q=>!q.exam), exam=qs.filter(q=>q.exam);
     const levels=unique(qs.map(q=>q.level)).sort();
     const exception=has(k.exception?.reason)&&has(k.exception?.editor)&&k.exception.version===k.version;
     if(!qs.length)gaps.push('onbevraagd');
     if(variants.length<4&&!exception)gaps.push('variatie');
+    if(qs.length>variants.length)issue('same-variant',id,'warning');
     if(k.core&&variants.length<6)issue('core-target',id,'warning');
     if(!practice.some(q=>q.level<=2))gaps.push('basis');
     if(qs.length&&qs.every(recognized))gaps.push('alleen herkenning');
-    if(!levels.includes(3))gaps.push('toepassing');
+    if(!practice.some(q=>q.level===3))gaps.push('toepassing');
     if(!levels.some(n=>n>=4))gaps.push('analyse of synthese');
     if(!exam.length)gaps.push('geen toets');
     if(unique(exam.map(q=>q.variant)).length<2)gaps.push('toetsvariatie');
@@ -140,7 +144,7 @@ export function checkKnowledge(data, chapters=[], priorErrors=0) {
   const present=unique(questions.map(q=>q.level));
   const missingLevels=[1,2,3,4,5].filter(n=>!present.includes(n));
   if(missingLevels.length)issue('missing-levels',data.id,'warning');
-  const didactic=developed&&rows.every(r=>!r.gaps.length);
+  const didactic=developed&&!missingLevels.length&&rows.every(r=>!r.gaps.length);
   for(const row of rows)Object.assign(row,{technical,developed,didactic:developed&&!row.gaps.length});
   if(complete&&!(didactic&&human))issue('premature-completion',data.id);
   return {revision,technical,developed,didactic,ai,human,complete:didactic&&human,missingLevels,rows,findings};
@@ -168,5 +172,5 @@ export function checkCollection(lessons) {
       prompts.set(key,q.id);
     }
   }
-  return {conceptVersions:skills.size,questions:bank.size};
+  return {conceptVersions:skills.size,questions:bank.size,variants:variants.size};
 }
