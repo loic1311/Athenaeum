@@ -195,7 +195,7 @@ function exercise(box,q,advance,session=null) {
     box.append(result);
     function finish(ratings) {
       const earned=score(q,answer,ratings);
-      log({question:q.id,version:q.version,unit:q.unit,level:q.level,answer,ratings,earned,max:points(q),
+      log({question:q.id,version:q.version,component:q.component,unit:q.unit,level:q.level,answer,ratings,earned,max:points(q),
         self:open,exam:session?.start??null});
       delete pending[key];persist('pending',pending);persist(draft,'');
       if(session) {
@@ -299,6 +299,17 @@ function bibliography(){
   };
   filter.oninput();main.append(filter,out);
 }
+function exportProgress(){
+  const drafts={};
+  for (const q of questions) {
+    for (const scope of ['oefen',...(attempt?[attempt.start]:[])]) {
+      const key=scope+'/'+q.id;
+      const value=read('draft/'+key,null);
+      if(value!==null && value!=='') drafts[key]=value;
+    }
+  }
+  download('voortgang.json',JSON.stringify({id:course.id,version:course.version,events,attempt,pending,drafts},null,2),'application/json');
+}
 function historyView(start){
   page('Resultaten');
   const list=events.filter(a=>a.question && (!start || a.exam===start));
@@ -308,8 +319,17 @@ function historyView(start){
     const part=list.filter(a=>a.self===self);
     if(part.length)main.append(p((self?'Zelfbeoordeling':'Automatisch nagekeken')+' · '+part.reduce((s,a)=>s+a.earned,0)+' / '+part.reduce((s,a)=>s+a.max,0),'summary'));
   }
-  main.append(group(btn('Exporteer voortgang',()=>download('voortgang.json',JSON.stringify({id:course.id,version:course.version,events,attempt,pending},null,2),'application/json')),
+  main.append(group(btn('Exporteer voortgang',exportProgress),
     btn('Oefenen',()=>bank(),'primary')));
+  if(course.schemaVersion>=2) {
+    const attempts=new Map();
+    for(const a of list) {
+      if(!attempts.has(a.component)) attempts.set(a.component,new Set());
+      attempts.get(a.component).add(a.question);
+    }
+    main.append(fold('Dekking per leerdoel',p('Aantal verschillende beantwoorde vragen. Dit is geen beheersingsscore.'),
+      ...units.flatMap(u=>u.components.map(c=>p(c.objective+' · '+(attempts.get(c.id)?.size||0)+' / '+questions.filter(q=>q.component===c.id).length)))));
+  }
   for(const u of units){
     const rows=list.filter(a=>a.unit===u.id);
     const review=nextReview(events,u.id);

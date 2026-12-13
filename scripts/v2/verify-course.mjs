@@ -74,3 +74,15 @@ test('Het zelfstandige pakket schermt lesdata af van HTML en bevat geen register
     assert.equal(JSON.parse(html.match(/application\/json">(.+?)<\/script>/)[1]).title,data.title);
   } finally {rmSync(folder,{recursive:true,force:true});}
 });
+
+test('Schema 2 geeft bij een nieuwe toets voorrang aan minder getoetste doelen',()=>{
+  const {data}=sampleLesson();
+  data.schemaVersion=2;
+  data.units[0].components=[{id:'a'},{id:'b'}];
+  for(const q of data.questions) Object.assign(q,{component:'a',operation:'test'});
+  data.questions.push({...data.questions[2],id:'d',component:'b'});
+  const history=[{unit:'u',level:4,component:'a',exam:123,earned:1,max:2}];
+  assert.equal(assessment(validate(data),history)[0].component,'b');
+  data.questions[3].component='orphan';
+  assert.throws(()=>validate(data),/vraagdoel/);
+});

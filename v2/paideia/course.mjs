@@ -13,6 +13,13 @@ export function validate(data) {
   const keys = unique(units.map(u => u.id), 'component');
   const refs = unique(sources.map(s => s.id), 'bron');
   unique(questions.map(q => q.id), 'vraag');
+  if (data.schemaVersion>=2) {
+    check(units.every(u=>Array.isArray(u.components) && u.components.length),'leerdoelen');
+    const objectives=units.flatMap(u=>u.components.map(c=>[c.id,u.id]));
+    unique(objectives.map(([id])=>id),'leerdoel');
+    const target=new Map(objectives);
+    check(questions.every(q=>target.get(q.component)===q.unit && text(q.operation)),'vraagdoel');
+  }
   for (const source of sources) {
     check([source.label,source.entry,source.note,source.kind].every(text),source.id);
     if (source.url) check(new URL(source.url).protocol === 'https:', 'bronlink');
@@ -89,5 +96,14 @@ export function activeDays(events) {
   return new Set(events.map(a=>new Date(a.time).toDateString())).size;
 }
 export function assessment(data, history) {
-  return data.units.map(u=>select(data.questions.filter(q=>q.exam && q.unit===u.id), history));
+  const counts=new Map();
+  for (const a of history) if (a.exam!=null && a.component)
+    counts.set(a.component,(counts.get(a.component)??0)+1);
+  return data.units.map(u=>{
+    const pool=data.questions.filter(q=>q.exam && q.unit===u.id);
+    if (!u.components) return select(pool,history);
+    const count=q=>counts.get(q.component)??0;
+    const min=pool.reduce((v,q)=>Math.min(v,count(q)),Infinity);
+    return select(pool.filter(q=>count(q)===min),history);
+  });
 }

@@ -81,6 +81,8 @@ test('Schema 2 controleert per leerdoel de bewerking, het bewijs en de variatie'
   const audit=()=>inspectLesson(data,chapters);
   assert.equal(audit().counts.errors,0);
   assert.equal(audit().objectives[0].practice,2);
+  data.sources[0].pdfEnd=3;
+  assert.ok(audit().findings.some(f=>f.code==='page-end'));
   data.questions[1].operation='a';
   data.questions[2].component='unknown';
   u.components.push({id:'two',objective:'Tweede',paragraphs:[99],validated:true});

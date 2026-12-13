@@ -15,7 +15,18 @@ test('Strikte dekking bindt goedkeuring aan PDF, pagina, bewering, segment en do
   link.review = {reviewer:'R', accepted:true, date:'2026-12-13', rationale:'Proef',
     revision:reviewRevision(chapter,claim,link,segment)};
   const stage = () => coverage([lesson],[doc],[chapter],{strict:true}).rows[0].stage;
+  assert.equal(stage(),'revision');
+  link.review.kind='human-independent';
   assert.equal(stage(),'validated');
+  claim.pdfEnd=4;
+  assert.equal(stage(),'revision');
+  doc.flaggedPages.push(4);
+  assert.throws(stage,/extractie/);
+  doc.flaggedPages.pop();
+  claim.pdfAnchor=5;
+  assert.throws(stage,/anker/);
+  delete claim.pdfAnchor;
+  delete claim.pdfEnd;
   claim.statement = 'Gewijzigde bewering';
   assert.equal(stage(),'revision');
   claim.statement = 'Proef';

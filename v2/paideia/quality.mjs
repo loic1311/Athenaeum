@@ -208,6 +208,10 @@ export function inspectLesson(data, chapters, {lesson, matrix} = {}) {
           add('error','printed-out-of-range',id,'Gedrukte vindplaats valt buiten het hoofdstuk');
         }
         if (ref && span && span[1]-span[0]===ch.pdfEnd-ch.pdfPage) {
+          const last=ch.pdfPage+ref[1]-span[0];
+          if ((s.pdfEnd!=null && s.pdfEnd!==last) || (claim.pdfEnd!=null && claim.pdfEnd!==last)) {
+            add('error','page-end',id,'Laatste fysieke pagina wijkt af van het gedrukte bereik');
+          }
           if (first!==ch.pdfPage+ref[0]-span[0]) add('error','page-offset',id,'Gedrukte pagina en PDF-pagina verschillen bij lineaire reeks');
         } else {
           add('warning','manual-pagination',id,'Vergelijk niet-lineaire of niet-Arabische paginering met de editie');

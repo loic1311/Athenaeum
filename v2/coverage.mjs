@@ -18,6 +18,7 @@ export function reviewRevision(chapter, claim, link, segment) {
     claim.pdfPage, claim.printedPages, link.lesson, link.segment, link.goal, [...link.questions].sort(),
     segment?.heading, segment?.text, segment?.lead, segment?.references];
   if (segment?.bank) values.push(segment.bank, chapter.title, chapter.printedPages);
+  if (claim.pdfEnd!=null || claim.pdfAnchor!=null) values.push(claim.pdfEnd,claim.pdfAnchor);
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 
@@ -45,8 +46,14 @@ export function coverage(catalogue, documents, chapters, {strict = false} = {}) 
     const base = {sha256:doc.sha256, extraction:doc.state, chapter:chapter.id};
     if (!chapter.claims.length) rows.push({...base, stage:'open'});
     for (const claim of chapter.claims) {
+      const end=claim.pdfEnd ?? claim.pdfPage;
+      const anchor=claim.pdfAnchor ?? claim.pdfPage;
+      if (strict) {
+        requireValue(Number.isSafeInteger(end) && end>=claim.pdfPage && end<=chapter.pdfEnd && end<=doc.pages &&
+          Number.isSafeInteger(anchor) && anchor>=claim.pdfPage && anchor<=end,'Ongeldig fysiek bereik of anker binnen hoofdstuk');
+      }
       const pageReadable = strict && doc.state === 'check' && doc.indexedPages === doc.pages &&
-        Array.isArray(doc.flaggedPages) && !doc.flaggedPages.includes(claim.pdfPage);
+        Array.isArray(doc.flaggedPages) && !doc.flaggedPages.some(n=>n>=claim.pdfPage && n<=end);
       requireValue((doc.state === 'extracted' || pageReadable) && Number.isSafeInteger(doc.pages) && doc.pages > 0,
         'Controleer eerst de technische extractie');
       requireValue([chapter.author, chapter.edition, claim.statement, claim.concept, claim.evidence,
@@ -83,7 +90,7 @@ export function coverage(catalogue, documents, chapters, {strict = false} = {}) 
           requireValue(text(reviewer) && text(rationale) && /^\d{4}-\d{2}-\d{2}$/.test(date)
             && Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10) === date
             && typeof accepted === 'boolean', 'Onvolledige beoordeling');
-          stage = accepted && (!strict || link.review.revision === revision) ? 'validated' : 'revision';
+          stage = accepted && (!strict || (link.review.kind==='human-independent' && link.review.revision === revision)) ? 'validated' : 'revision';
         }
         linked.add(link.lesson);
         rows.push({...row, lesson:link.lesson, segment:link.segment, goal:link.goal, questions:[...link.questions], revision, stage});
