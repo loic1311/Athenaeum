@@ -1,5 +1,22 @@
 # Overdracht · 13 december 2026
 
+## Fase 04 · Actueel checkpoint
+
+Werk op `dev/athenaeum-2.0` vanaf de commit met deze overdracht. Bepaal die met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Basis 4510e9e24ea323949649cb64a2ee1db48aacb905. De code staat in f82bc810648563e0369e6587b92d49f3cb60ce97. De daaropvolgende hoofdstukken over fase 01–03 hieronder zijn historisch.
+
+1. Controleer `git status -sb`, lees AGENTS.md en de v2-standaarden. Neem het besloten gegevenspakket van fase 04 naast het onaangeroerde archief van fase 03. Volg SOURCE_PROCESSING.md. Geen herextractie. Houd zelfs de uitgepakte les en de voortgang buiten de repository.
+2. De proef over de agrarische wetgeving van 59 is gekoppeld aan de bestaande consulaatsles. Eén geïntegreerd thema, tien didactische onderdelen. De bronkaart onderscheidt hoofdstukclaims, aanvullende publicaties en antieke passages. Gebruik de volledige audit met de les als derde argument. De les heeft de status geïntegreerd en wacht op menselijke beoordeling.
+3. **Astra en een onafhankelijke vaklezer** controleren eerst de precieze vergadering, de chronologie van Bibulus, de populaties achter de aantallen en het onderscheid tussen toewijzing en bewoning. Leg ook tegenlezingen vast. Beoordeel twee tegengestelde essayantwoorden per criterium en vergelijk scores. Herzie versies en audit na elke correctie. Ga daarna verder met het debat over de Campaanse grond in 56 en de samenkomst bij Luca. De latere uitkomst mag de verklaring van 59 niet bepalen.
+4. **Sol** kan intussen de overdracht van lokale leergegevens testen met fictieve profielen, dubbele import en ongelijke vraagversies. Ontwerp eerst een expliciete herstelactie. Bewaar de export van de huidige lezer. Vermeng de lokale sessies niet met bestaande accounts.
+
+### Controle en terugweg
+
+`bash scripts/v2/check.sh` slaagde met 44 Node- en 10 Python-tests. De releasevergelijking, 16 lokale browserproeven in Chromium en [de drie CI-jobs](https://github.com/loic1311/Athenaeum/actions/runs/49098669130) met browsercontrole, PostgreSQL en een tijdelijke Supabase-stack slaagden. Besloten proef op vier schermbreedtes, alle 36 opgaven offline, hervatten, export en een volledige formatieve toets in Chromium. De CI gebruikt uitsluitend fictieve lesgegevens. Geen nieuwe migraties, productiewijzigingen of aanpassing van de offlinecatalogus.
+
+Verwijder de parameter `paideia=local` of sluit de lokale lezer voor de gewone route. Oude lessen, antwoorden en profielen blijven beschikbaar. De SQLite-index blijft ongewijzigd. Het herstelpad gebruikt een nieuwe kopie van het oude archief. Bewaar de oorspronkelijke dossiers en exporteer lokale leergegevens vóór het wisselen van lesversie of adres.
+
+## Archief · Fase 01
+
 **Branch** dev/athenaeum-2.0. **Basis** 1fcf2cef69087ddb4649d666d6a9563d395e2661, Athenaeum 1.6.1, Scriptorium 8.1. De commit met deze overdracht is het checkpoint. Gebruik git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md om het op te vragen.
 
 ## Start van de volgende sessie

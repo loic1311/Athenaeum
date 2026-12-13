@@ -4,13 +4,13 @@ Volg deze opdrachten op de ontwikkelbranch. Splits grote taken op in afzonderlij
 
 | ID en eigenaar | Werk | Gereed wanneer |
 |---|---|---|
-| F0 · fundament | Basis, protocollen, bestaande catalogus en lokale index | Uitgevoerd op ontwikkelbranch. Volledige Supabase-stacktest blijft open |
+| F0 · fundament | Basis, protocollen, bestaande catalogus en lokale index | Uitgevoerd op ontwikkelbranch. Tijdelijke PostgreSQL- en Supabase-tests geslaagd |
 | F1 · Sol | Koppel Drive-ID, hash, editie, hoofdstukken en handmatig gecontroleerde boekpaginering. Voeg een versieerbaar register van segmenten en leerdoelen toe | Twee edities of testfixtures blijven na hernoemen, gewijzigde paginering, onderbreking en herimport correct gescheiden. Foute segmenten en verouderde reviews blokkeren validatie |
 | F1 vervolg · Sol | Rond editiecontrole, gecontroleerde paginamapping en de lokale wachtrij af | Volledige metadata per beschikbare editie, inclusief Oxford via lokale import. Controleer de tekstlaag en werk hoofdstukken met fouten af |
 | F2 · Astra | Controleer migratiehistorie, private toegang, restauratie en scheiding van accounts | Geïsoleerde Supabase-test met twee eigenaars, gast en offlineconflict slaagt. Geen onbedoelde gedeelde inhoud |
 | R1 · Sol | Inventariseer voor de eerste les relevante hoofdstukken uit minstens twee onafhankelijke publicaties | Exacte auteurs, edities, gedrukte pagina’s en primaire vindplaatsen zijn gecontroleerd. Registreer ook tegenbewijs en lacunes |
-| R2 · Astra | Schrijf en beoordeel de geïntegreerde proefles met segmentvragen en cumulatieve toets | Ieder doel heeft bewijs, varianten en feedback. Een tweede controle toetst vindplaatsen en rubrics |
-| P1 · Sol | Bouw Praeceptor rond de bestaande poginghistoriek | Gespreide herhaling, foutselectie, 30-dagengrens, leesdagen en weging werken per profiel, ook bij syncherstel |
+| R2 · Astra | De geïntegreerde proefles is beschikbaar. Organiseer onafhankelijke broncontrole en proefcorrectie | Ieder doel heeft bewijs, varianten en feedback. Een tweede controle toetst vindplaatsen en rubrics |
+| P1 · Sol | De lokale lezer bewaart eigen pogingen. Koppel de voortgang veilig aan de bestaande profielen | Gespreide herhaling, foutselectie, 30-dagengrens, leesdagen en weging werken per profiel, ook bij synchronisatie en herstel |
 | U1 · Astra | Ontwikkel één navigatiemodel met 2D-wijk, 3D-laag en kaartovergang | Zeven zichtbare gebouwen, dezelfde routes, kleur én tekst, toetsenbord en verminderde beweging. Geen verlies van deeplinks |
 | U2 · Sol | Sluit het Romeinse pad, Historiai en de privéleeszaal aan | Offline pilot van wijk tot bronverwijzing met herstel bij ontbrekende pakketten |
 | M1 · gezamenlijk | Breid talen, geschiedenis, wetenschappen, Traditio en atelier gefaseerd uit | Per module een behoudstest, broncontrole en werkende toets. Voor besloten extra inhoud eerst serverautorisatie |

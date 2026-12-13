@@ -98,3 +98,21 @@ Imports uit een offline Drive-map lezen bestanden rechtstreeks vanaf schijf, ong
 De diagnose gebruikt de oorspronkelijke PDF, een tweede parser en een kleine grijstintenweergave. Visueel blanco, figuur of tabel, afbeelding zonder tekstlaag en afwijkend resultaat van een parser zijn technische categorieën. Een afbeelding zonder tekst kan zowel een geïllustreerde kaft als een scan van een tekstpagina zijn. Een historische taal vergt de juiste OCR-taaldata en controle van de zichtbare tekst. `tekstkwaliteit.json` bewaart de metingen per versie en PDF-pagina. Herbereken de momentopname na nieuwe verwerking. OCR en handmatig gecontroleerde Unicode-omzettingen bewaren de eerdere tekst in `alternative_text`.
 
 Voor een gecontroleerde omzetting kan `quality.py --approved-map /privépad/tekens.json` een aan een SHA-256 gebonden mapping laden. Iedere regel heeft `reviewer`, `evidence` en `characters` met enkel één PUA-teken naar één ASCII-letter of cijfer. Controleer het glyph in de zichtbare pdf en bewaar de notities naast de index. Correcties blijven zichtbaar en vragen inhoudelijke controle. De scanner leest daarnaast ISBN-kandidaten uit het voorwerk en valideert het controlecijfer. Samenvallende nummers dienen als controlelijst voor versies. Controleer titelblad, editie en fysieke volledigheid vóór samenvoegen.
+
+## Fase 04 · Besloten leespakket
+
+Voor directe zelfstudie volstaat de zelfstandige HTML. Voor de volledige keten pak je fase 03 uit **in een nieuwe privémap buiten de checkout en de webroot**. Leg de bijgewerkte gegevens van fase 04 eroverheen in die kopie. Bewaar de bronarchieven ongewijzigd. De leesomgeving heeft geen internet nodig voor de oefeningen. Bronnen op externe sites vereisen een bewuste klik.
+
+Voer in de checkout de volgende opdrachten uit. Vervang het voorbeeldpad en gebruik de bestaande Python- en Node-omgeving.
+
+```sh
+work=/absoluut/pad/naar/privekopie
+bash scripts/v2/check.sh
+node scripts/v2/audit.mjs "$work/manifest.json" "$work/hoofdstukken.json" "$work/les.private.json" > "$work/hercontrole.json"
+node scripts/v2/package.mjs "$work"
+python3 scripts/v2/register.py "$work" serve
+```
+
+Open http://127.0.0.1:8765/ en kies Paideia. Voor de koppeling vanuit de ontwikkelversie start je in een tweede terminal vanuit dezelfde checkout `python3 -m http.server 8080 --bind 127.0.0.1` en bezoek je http://127.0.0.1:8080/?paideia=local#les/triumviraat-consulaat-59 . Alleen op localhost of 127.0.0.1 verschijnt de extra ingang met die parameter. Gebruik een vertrouwde computer. De lokale server voert geen gebruikersauthenticatie uit.
+
+Na inhoudelijke wijzigingen genereert `python3 scripts/v2/register.py "$work" build` de afgeleide bestanden uit de bestaande index, edities en les. Een nieuwe PDF-import is overbodig. De audit zonder derde argument blijft geschikt voor de oude inventaris maar mist de nieuwe leskoppelingen. De functie `integrate` leidt die bij elke audit opnieuw af. Bewaar zowel de redactionele brondata als de les. De matrix bevat per bron en onderdeel de bijbehorende vraag-ID’s. Een verwijzing bij een alinea hoeft geen zelfstandige examenvraag te dragen.

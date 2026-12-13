@@ -19,3 +19,9 @@ Beoordeel bewijskracht per claim. Een bron kan sterk zijn voor een voorstelling 
 ## Volledigheid
 
 Vergelijk de hoofdstuklijst met het volledige werk inclusief relevante excursen en appendices. Leg per hoofdstuk alle onderzochte argumenten, begrippen, tegenwerpingen, gegevens en open vragen vast. Verantwoord uitgesloten stof. Een werk mag pas als afgerond gelden na expliciete eindcontrole van deze lijst, alle integraties en revisies. Gebruik voor schrijfondersteuning Robinson en Jerskey met Fulwiler, Writing Guide with Handbook, na verificatie van de aanwezige editie en paginering. Er zijn hier geen boekpassages als gelezen gemarkeerd.
+
+## Acceptatie van een geïntegreerd segment
+
+Leg per alinea en opgave de exacte vindplaatsen vast. Controleer bij samengestelde werken auteur, editie, hoofdstuk en oorspronkelijke pagina. Noteer de PDF-pagina afzonderlijk. Verantwoord afwijkende drukken, nummeringen, vertalingen en indirect overgeleverde teksten. Twee weergaven van één tekst hebben één bewijsoorsprong. Registreer een extern gecontroleerde passage apart van het lokale corpus.
+
+Vergelijk de context van hele hoofdstukken met de geciteerde pagina’s. Controleer afzonderlijk de handelende personen, chronologie, gebruikte categorieën en wat de bron niet kan aantonen. Een rekenkundig passend getal kan op een andere populatie slaan. Maak een tegenlezing toetsbaar en formuleer welk bewijs tussen lezingen zou kunnen beslissen. Een technische controle en een tweede AI-lezing laten de status op geïntegreerd. Voor academische validatie zijn onafhankelijke menselijke controle en een herleidbare beoordeling van dezelfde versie vereist.

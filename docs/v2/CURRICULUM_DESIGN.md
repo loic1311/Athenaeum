@@ -20,3 +20,9 @@ Dit zijn onderzoeksvragen. Gebruik pas na bronnencontrole uitgewerkte antwoorden
 Begin met reproductie van eerdere fouten en noodzakelijke voorkennis. Geef per segment uitleg, bewijs, tegenwerping, actieve toepassing en feedback. Sluit af met een toets die alle verplichte doelen raakt. Registreer lezen, hulp, zelfstandige beheersing en zelfbeoordeling afzonderlijk.
 
 Lingua behoudt bestaande Franse, Italiaanse, Latijnse en Griekse paden. Klassieke talen doorlopen vormleer, syntaxis, begeleide lectuur, zelfstandige vertaling en filologische analyse. Moderne talen krijgen A1–C2, met instaptoets voor gevorderd Frans, beginnerscontext voor Italiaans en academisch Engels. Encyclopaedia koppelt begrippen aan experimenten en berekeningen. Traditio onderscheidt tekst, cultuspraktijk, materiële getuigen en regionale varianten.
+
+## Proef over 59 v.Chr.
+
+De proef blijft één segment van de bestaande les over het consulaat. De tien onderdelen werken elk met een leerdoel, een expliciete bewijskwalificatie, een korte kern, onderbouwde alinea’s en oefening. Een didactisch onderdeel kan verschillende claims samenbrengen. Hergebruikte claims tellen één keer in de corpusdekking.
+
+Laat eerst een institutioneel probleem formuleren, dan grondsoort en betalende partij bepalen, vervolgens procedure en sociale gevolgen onderzoeken. Laat als afsluiting twee verklaringen toetsen aan contradictoire getuigenissen. De chronologie, begrippenlijst, aanklikbare verwijzingen en zelftoets blijven apart raadpleegbaar. Een volgend thema vereist opnieuw een toets van de volledige hoofdstukcontext.

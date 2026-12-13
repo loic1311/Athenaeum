@@ -23,3 +23,11 @@ Elke opgave krijgt een vaste ID, versie, doel, segment, niveau, verwachte handel
 ## Voorlopige rubric voor het proefessay
 
 Beoordeel these, brongebruik, institutionele analyse, behandeling van een alternatief en afweging van onzekerheid elk van 0 tot 2. Nul betekent afwezig of onjuist. Eén vraagt een correcte maar onvolledige stap. Twee vergt een beargumenteerde, controleerbare stap met de relevante beperking. Voeg vóór vrijgave per onderwerp concrete voorbeeldantwoorden en grensgevallen toe. Laat een tweede beoordelaar de rubric onafhankelijk toepassen. De verdeling is een ontwerpkeuze en geen empirisch gevalideerde norm.
+
+## Werkende lokale proef
+
+Per onderdeel verlangt de validator minstens twee oefenvarianten en één toetsvariant. De proefbank omvat 23 oefeningen en 13 toetsvarianten. De formatieve toets kiest één vraag per onderdeel. In deze bank liggen alle toetsvarianten op niveau III–V. De selector geeft de minst gebruikte vraagversie voorrang, gebruikt de vorige score om het niveau bij te sturen en weegt daarna het tijdstip. Na een onvolledige score volgt herhaling na één dag. Volledige scores verlengen het interval tot dertig dagen.
+
+Keuze- en ordeningsvragen leveren automatisch nul of één punt op. Een open antwoord geeft pas na indiening toegang tot model, feedback en beoordelingscriteria. Elk criterium krijgt via zelfbeoordeling nul, één of twee punten. Beoordeel alternatieve conclusies op hun onderbouwing. Het puntentotaal is formatief. Controleer vóór summatieve inzet de vergelijkbaarheid van varianten en laat twee beoordelaars hetzelfde antwoord scoren.
+
+Ontwerpuitgangspunten zijn de bespreking van context, tekst en betekenis in de [Oxford Greats Handbook 2023, pp. 16–17](https://www.classics.ox.ac.uk/files/greatshandbook2023v10pdf#page=16) en de zelfstandige voorbereiding en discussie in [Cambridge, Classical Tripos Part II, ongenummerde webpagina](https://www.classics.cam.ac.uk/student-information/undergraduate-students/part-ii-1). Deze vergelijking geeft geen gelijkwaardigheid of externe erkenning aan de eigen beoordeling.

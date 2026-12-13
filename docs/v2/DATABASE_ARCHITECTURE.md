@@ -35,3 +35,9 @@ De laatste migratie uncap_learning_history draagt in Git een andere tijdstempel 
 - Voeg indien nodig een geversioneerde schaduwopslag toe. Gebruik een deterministische mapping, per profiel een checkpoint en herhaalbare transacties. Bij volle opslag of netwerkuitval blijft de bron intact. Toon openstaande synchronisatie.
 - Test herhaalde migratie, onderbreking, conflicten, verwijdermarkeringen, accountwissel en back-upherstel. Voor cloudopslag moeten eigenaar, tweede gebruiker en anonieme toegang apart getest worden. Beperk grants, gebruik RLS en servercontrole per aanvraag. Beheerbevoegdheden blijven van de client af.
 - Schakel pas daarna per profiel om. Houd 1.x beschikbaar tot proefherstel en reconciliatie van nieuwe wijzigingen zijn geslaagd. Bij afwijkingen schrijfverkeer pauzeren, verschillen exporteren en terugschakelen. Geen automatische verwijdering van oude data.
+
+## Gegevens van de lokale lezer
+
+De les en de hoofdstukclaims blijven in afzonderlijke besloten JSON-bestanden. De koppeling in geheugen controleert bereik, beginpagina, auteur, jaar, hoofdstuk en claim voordat de dekkingsmatrix wordt afgeleid. Alleen het lespakket gaat naar de zelfstandige lezer. Geen originele PDF’s, volledige index, sleutels of Drive-inventaris in de webbundel.
+
+De lezer gebruikt `athenaeum/paideia/local/<les>/<versie>/` in lokale browseropslag voor gebeurtenissen, toetspositie, concepten en ingediende open antwoorden. Leesmarkeringen vervallen na dertig dagen. De gebeurtenissen blijven bestaan zolang de browser ze bewaart. Bij opslagproblemen waarschuwt de lezer en werkt hij tijdelijk in geheugen. De export bevat persoonlijke antwoorden. Gebruik een privéprofiel, een vast adres en een afzonderlijke back-up. De ontwikkelversie ondersteunt nog geen terugimport, accountisolatie binnen hetzelfde browserprofiel of synchronisatie met Supabase. Het aantal actieve dagen is geen aaneengesloten studiereeks.
