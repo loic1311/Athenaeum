@@ -1,6 +1,15 @@
 # Overdracht · 13 december 2026
 
-## Fase 04B · Actueel checkpoint
+## Fase 05 · Actueel checkpoint
+
+Werk op `dev/athenaeum-2.0`. Basis `82b6c86b4860c51ba86c48b3990071cca16bd997`. Tussencommits `dd42f2a` en `3b0382b`. Bepaal de afsluitende commit met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Lees het [lesprotocol](LESSON_PROTOCOL.md) en het besloten fase 05-pakket.
+
+- Schema 2, versie 1.1. De besloten pilot telt 53 alinea’s, 46 bronrecords en 84 vragen voor 20 doelen. De oude 44 alinea’s zijn in de privécontrole opgesplitst in 107 beoordelingen. De audit geeft 131 koppelingen en 22 geïntegreerde corpusclaims uit 36. Geen fouten of waarschuwingen. Alleen AI-review.
+- De werkindex behield 265 van 274 items en 256 volledige unieke hashes. De zeven grote items vergen zes oorspronkelijke bestanden. Controleer in de volgende sessie hun beschikbaarheid en gebruik SOURCE_PROCESSING. Twee andere werken vereisen een complete vervanging. Het pakket bevat de wijzigingen voor een werkkopie van de oude index. Bewaar de oude index, de bronbestanden en de vorige lezer voor herstel.
+- 49 Node- en 14 Python-tests geslaagd. Catalogus, offlinebouw en releasevergelijking geslaagd. De privéproef controleerde alle vragen lokaal in Chromium, koppelingen met beide ingangen, onderbreken, vier schermbreedtes, export en opslaguitval. [CI op de codecommit](https://github.com/loic1311/Athenaeum/actions/runs/49136028795) met tijdelijke databases en fictieve lezer. Geen migratie, dienstactivering of productiepublicatie. De privélezer synchroniseert niet met Supabase.
+- Sol kan de wachtrij vervolgen of, zonder bronbestanden, een versiegebonden lokale import van voortgang voorbereiden met twee testprofielen. Astra controleert de genummerde tekstplaatsen en de aanvullende literatuur uit het dossier. Brede uitrol en de tweede inhoudelijke proef wachten op afbakening en kalibratie.
+
+## Fase 04B · Archief
 
 Werk op `dev/athenaeum-2.0` vanaf de commit met deze overdracht. Bepaal die met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Basis 39fd26e759b163edd77f2397e062b68ef86273a2. Eerste tussentijdse checkpoint a5f1a80b1a8ee972a6caa6ea12d6310d4000ded3.
 

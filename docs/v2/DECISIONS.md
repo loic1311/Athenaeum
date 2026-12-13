@@ -11,3 +11,7 @@
 | 07 · Tijd | Recent betekent minder dan 30 × 24 uur. Activiteit volgt de lokale kalenderdag. | Een vaste accounttijdzone of een andere grens wordt gekozen. |
 
 Geen release, live migratie, schemawijziging, nieuwe dienst of betaalde verwerking in deze fase.
+
+## Fase 05
+
+Schema 2 behoudt bestaande sleutels en voegt toetsdoelen, bewerkingscodes en preciezere paginering toe. Een expliciete identificatie van de menselijke beoordeling is noodzakelijk voor strikte validatie. Een bestaande onvolledig gedocumenteerde beoordeling blijft bewaard voor hercontrole. Transportdelen worden uitsluitend als geheel teruggezet na hashvergelijking. Paginadelen dienen voor inspectie. Afzonderlijke privéversies blijven gescheiden om een lopende toets niet stilzwijgend te veranderen.

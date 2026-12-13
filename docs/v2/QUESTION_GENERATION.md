@@ -31,3 +31,7 @@ Per onderdeel verlangt de validator minstens twee oefenvarianten en één toetsv
 Keuze- en ordeningsvragen leveren automatisch nul of één punt op. Een open antwoord geeft pas na indiening toegang tot model, feedback en beoordelingscriteria. Elk criterium krijgt via zelfbeoordeling nul, één of twee punten. Beoordeel alternatieve conclusies op hun onderbouwing. Het puntentotaal is formatief. Controleer vóór summatieve inzet de vergelijkbaarheid van varianten en laat twee beoordelaars hetzelfde antwoord scoren.
 
 Ontwerpuitgangspunten zijn de bespreking van context, tekst en betekenis in de [Oxford Greats Handbook 2023, pp. 16–17](https://www.classics.ox.ac.uk/files/greatshandbook2023v10pdf#page=16) en de zelfstandige voorbereiding en discussie in [Cambridge, Classical Tripos Part II, ongenummerde webpagina](https://www.classics.cam.ac.uk/student-information/undergraduate-students/part-ii-1). Deze vergelijking geeft geen gelijkwaardigheid of externe erkenning aan de eigen beoordeling.
+
+## Fase 05
+
+Actuele bank in het besloten pakket 1.1 met 42 oefeningen en 42 toetsvarianten. Elk van de twintig doelen heeft minstens twee van elk. De toets roteert doelen binnen een onderdeel op basis van eerdere toetsafnames. Een afname bestrijkt tien onderdelen en tien primaire doelen. Gerichte oefening van toetsvragen geldt als oefening. Zie [Lesprotocol](LESSON_PROTOCOL.md) voor equivalentie, kalibratie en het gebruik van bewerkingscodes. Een voorbeeldscore is een redactionele proef en heeft geen psychometrische geldigheid.

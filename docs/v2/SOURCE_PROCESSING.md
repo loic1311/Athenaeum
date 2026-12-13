@@ -131,3 +131,22 @@ De index schrijft transacties van maximaal 32 pagina’s. Bij een defecte pagina
 Een optioneel privaat `drive-checksums.json` koppelt Drive-ID’s aan bevestigde SHA-256-hashes. Deze hashes hebben voorrang op naam en omvang en herkennen een hernoemde of byte-identieke kopie. Behoud beide Drive-ID’s voor een exact duplicaat. Werk onzekere edities pas na controle van titelblad, volledig paginabereik en exemplaarherkomst bij.
 
 Probeer bij defecte pdf’s eerst op afzonderlijke kopieën de bestaande Poppler- en MuPDF-extractie. Een herschrijving met Ghostscript kan ook pagina’s overslaan en objecten vervangen. Meet het fysieke paginatal, controleer tekstlagen en vergelijk een reeks begin-, midden- en eindpagina’s met een betrouwbaar exemplaar vóór koppeling aan de redactionele index. Noteer bron- en afgeleide hash en bewaar ieder origineel. Zet OCR en alternatieve tekstlagen alleen na inhoudelijke controle in de hoofdindex. De kwaliteitsdiagnose onderscheidt onder meer afbeelding, blanco pagina, parserafwijking en renderfout. Een beeld zonder tekstlaag kan een kaart of een scan zijn. Voer `python3 scripts/v2/quality.py "$work"` uit om de metingen zonder tekstvervanging te vernieuwen.
+
+## Fase 05
+
+Bij een toegankelijke offline map blijft rechtstreekse import de eerste keuze. Voor transport in kleinere stukken gebruik je Python 3.11+ met PyMuPDF en een lege privémap per bron buiten de repository. De overdracht verandert de brondrager niet.
+
+```bash
+python3 scripts/v2/parts.py split "$pdf" "$transport"
+python3 scripts/v2/parts.py join "$transport/$sha.json" "$hersteld" "$work/drive-checksums.json"
+python3 scripts/v2/register.py "$work" import "$hersteld" --skip-failed --defer-register
+python3 scripts/v2/register.py "$work" build
+python3 scripts/v2/quality.py "$work"
+node scripts/v2/quality-check.mjs "$work/les.private.json" "$work/hoofdstukken.json" "$work/dekking.json"
+```
+
+Gebruik voor `sha` de door split gemelde hash. Geef het JSON-manifest en alle genummerde ZIP-delen door. Bewaar de bevestigde Drive-hashes onafhankelijk. De blokken zijn 192 MiB of kleiner. De ontvanger controleert volgorde, blok-, ZIP- en eindhash en publiceert lokaal via een harde link op hetzelfde bestandssysteem. Bij onvoldoende ruimte, ontbrekende hardlinkondersteuning of een afwijking blijft de bron behouden. Gebruik in dat geval de rechtstreekse offline import. Een binair blok heeft geen betrouwbaar paginabereik.
+
+Voor inspectie van een selectie maakt `python3 scripts/v2/parts.py pages "$pdf" "$pagina_map"` aanvullende pdf’s zonder rasterisatie. Het bijbehorende manifest bevat origineel, labels, fysieke bereiken vanaf 1 en hashes per afgeleide. Een enkelvoudige te grote pagina vereist binair transport. Houd afgeleiden buiten de invoermap. Ze kunnen documentstructuur verliezen. Registreer geen deelbestand als nieuwe publicatie.
+
+Bij een geverifieerde lineaire reeks is `pdfPage` de eerste fysieke pagina, `pdfEnd` de laatste en `pdfAnchor` de oorspronkelijke kernpagina binnen de reeks. Neem voor een niet-lineaire reeks geen vaste offset aan. Een inhoudelijk gewijzigde claim vraagt nieuwe controle. Zie [Lesprotocol](LESSON_PROTOCOL.md).

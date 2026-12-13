@@ -26,3 +26,7 @@ Lingua behoudt bestaande Franse, Italiaanse, Latijnse en Griekse paden. Klassiek
 De proef blijft één segment van de bestaande les over het consulaat. De tien onderdelen werken elk met een leerdoel, een expliciete bewijskwalificatie, een korte kern, onderbouwde alinea’s en oefening. Een didactisch onderdeel kan verschillende claims samenbrengen. Hergebruikte claims tellen één keer in de corpusdekking.
 
 Laat eerst een institutioneel probleem formuleren, dan grondsoort en betalende partij bepalen, vervolgens procedure en sociale gevolgen onderzoeken. Laat als afsluiting twee verklaringen toetsen aan contradictoire getuigenissen. De chronologie, begrippenlijst, aanklikbare verwijzingen en zelftoets blijven apart raadpleegbaar. Een volgend thema vereist opnieuw een toets van de volledige hoofdstukcontext.
+
+## Fase 05
+
+De eerste proef heeft tien onderdelen en twintig primaire toetsdoelen. De kernvraag en de oorspronkelijke les-ID blijven bewaard. Een doel kan meer dan één alinea vereisen. Zie [Lesprotocol](LESSON_PROTOCOL.md) voor de scheiding tussen doel, deelclaim, bron en variant. Een nieuw onderwerp start met een overlapcontrole op argument, bronnen en vereiste denkhandeling.
