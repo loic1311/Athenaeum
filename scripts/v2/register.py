@@ -22,7 +22,10 @@ def read(path, default):
 
 def save(path, data):
     temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    # Some malformed PDF bookmarks contain lone UTF-16 surrogate code units.
+    # Escape only those units and retain readable Unicode elsewhere in the JSON.
+    temporary.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                         encoding="utf-8", errors="backslashreplace")
     temporary.replace(path)
 
 

@@ -9,6 +9,14 @@ import register
 
 
 class RegisterTest(unittest.TestCase):
+    def test_bookmark_with_unpaired_surrogate_roundtrips(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "meta.json"
+            record = {"title":"Grieks α en beschadigd \ud800"}
+            register.save(path,record)
+            self.assertEqual(register.read(path,{}),record)
+            self.assertIn("α",path.read_text(encoding="utf-8"))
+
     def test_import_register_search_and_reimport(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
