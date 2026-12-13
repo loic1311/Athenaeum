@@ -45,3 +45,14 @@ De lezer gebruikt `athenaeum/paideia/local/<les>/<versie>/` in lokale browserops
 ## Fase 05
 
 Geen nieuwe migratie. De strikte matrix controleert elke gemarkeerde pagina in een expliciet bereik. Een afgeleid einde of kernanker maakt deel uit van de correctierevisie. Een ontbrekend soort beoordelaar levert in strikte modus geen menselijke geldigverklaring op. Het besloten pakket blijft per oorsprong, les en versie in de browser. Onderbroken antwoorden staan ook in de lokale voortgangsexport. Verbind geen gedeeld browserprofiel met een account zonder een afzonderlijk geteste toewijzing en conflictafhandeling.
+
+## Fase 05B · Lokale revisies en vraagselectie
+
+De afgeleide vragen.sqlite bevat release (les, versie en SHA-256), item (globaal uniek ID, versie, les, toetsvlag, niveau, familie en JSON) en binding (component en vraag). Eén synchronisatie verwerkt een volledige actieve set lesbestanden in een transactie. Ongewijzigde digests blijven staan. Gewijzigde lessen worden per les vervangen. Niet langer opgenomen lessen verdwijnen alleen uit deze afgeleide index. Sleutelconflicten draaien de transactie terug. Bewaar dus altijd de oorspronkelijke lesversies. Selectie gebruikt de index op les, toetsvlag en ID met een optioneel componentfilter.
+
+```bash
+python3 scripts/v2/bank.py "$work" "$lesson" --skill "$component" --size 20
+python3 scripts/v2/bank.py "$work" "$lesson" --exam --after "$last_id" --size 20
+```
+
+Voortgang staat los van deze index. De parameter `profiel` in de lokale URL scheidt testprofielen en biedt geen toegangscontrole. Gebruik in de oude lezer de export en in de nieuwe Resultaten → Voortgang overnemen. Controleer profiel, les en revisie vóór bevestiging. Alleen afgeronde gebeurtenissen voor toegestane ongewijzigde vraagversies worden herberekend en ontdubbeld. Behoud een oude revisie voor conceptantwoorden en lopende toetsen. Opslag bij een lokaal bestand verschilt per browser en pad. Bij uitval blijft oefenen mogelijk met waarschuwing. Er is geen automatische overdracht naar Supabase.

@@ -152,3 +152,7 @@ Voor inspectie van een selectie maakt `python3 scripts/v2/parts.py pages "$pdf" 
 Bij een geverifieerde lineaire reeks is `pdfPage` de eerste fysieke pagina, `pdfEnd` de laatste en `pdfAnchor` de oorspronkelijke kernpagina binnen de reeks. Neem voor een niet-lineaire reeks geen vaste offset aan. Een inhoudelijk gewijzigde claim vraagt nieuwe controle. Zie [Lesprotocol](LESSON_PROTOCOL.md).
 
 Bij een scan met spreads vermeldt de paginakaart per gedrukte pagina de fysieke pdf-pagina en de kant van de spread. Opeenvolgende hoofdstukken kunnen op dezelfde fysieke pagina eindigen en beginnen. Leg aantoonbaar ontbrekende gedrukte pagina’s binnen een hoofdstuk vast in `missingPrintedPages`. Vergelijk hoofdstukopeningen en overgangen met de gedrukte inhoudsopgave en paginabeelden. Een volledig geïndexeerde pdf kan een onvolledige boekscan zijn.
+
+## Fase 05B · Hoofdstukdossiers
+
+Leg bij gemengde scans de ontbrekende gedrukte folia expliciet vast in missingPrintedPages. Controleer per aangehaalde spread beide kanten. Registreer een afzonderlijke vindplaats bij een omgezette tekst. De handmatige controle blijft herkenbaar in de audit. Bewaar bij reading de reikwijdte en beperkingen volgens [de kennisarchitectuur](KNOWLEDGE_ARCHITECTURE.md). Gebruik build bij gewijzigde les- of editiegegevens. Een reeds geïndexeerde pdf hoeft daarvoor niet opnieuw te worden geëxtraheerd. De privéserver levert de geselecteerde lezer via /paideia of /paideia?les=code. Controleer de terugkoppeling vanaf het hoofdstuk.

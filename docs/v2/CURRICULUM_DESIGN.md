@@ -30,3 +30,7 @@ Laat eerst een institutioneel probleem formuleren, dan grondsoort en betalende p
 ## Fase 05
 
 De eerste proef heeft tien onderdelen en twintig primaire toetsdoelen. De kernvraag en de oorspronkelijke les-ID blijven bewaard. Een doel kan meer dan één alinea vereisen. Zie [Lesprotocol](LESSON_PROTOCOL.md) voor de scheiding tussen doel, deelclaim, bron en variant. Een nieuw onderwerp start met een overlapcontrole op argument, bronnen en vereiste denkhandeling.
+
+## Fase 05B · Productie per onderzoeksvraag
+
+Registreer in de besloten curriculummatrix per kandidaat de afbakening, periode, voorkennis, hoofdstukken met oorspronkelijke pagina’s, kandidaatcomponenten, observeerbare prestaties, vraagfamilies, overlap en status. Maak een afzonderlijke les als een tweede verklaringsprobleem nieuw bewijs of nieuwe vaardigheden vereist. Hergebruik deelvaardigheden onder dezelfde ID. Een onderzoeksagenda telt niet mee als ontwikkelde les. Volg [de procedure voor fase 13](KNOWLEDGE_ARCHITECTURE.md).

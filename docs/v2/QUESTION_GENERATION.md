@@ -35,3 +35,7 @@ Ontwerpuitgangspunten zijn de bespreking van context, tekst en betekenis in de [
 ## Fase 05
 
 Actuele bank in het besloten pakket 1.1 met 42 oefeningen en 42 toetsvarianten. Elk van de twintig doelen heeft minstens twee van elk. De toets roteert doelen binnen een onderdeel op basis van eerdere toetsafnames. Een afname bestrijkt tien onderdelen en tien primaire doelen. Gerichte oefening van toetsvragen geldt als oefening. Zie [Lesprotocol](LESSON_PROTOCOL.md) voor equivalentie, kalibratie en het gebruik van bewerkingscodes. Een voorbeeldscore is een redactionele proef en heeft geen psychometrische geldigheid.
+
+## Fase 05B · Varianten en dekking
+
+Pas de [dekkingsregels](KNOWLEDGE_ARCHITECTURE.md) toe. Ken dezelfde variant toe aan loutere herformuleringen. Controleer de feitelijk verwachte denkstap naast niveau en vraagtype. Vergelijk ook vragen met verschillende woorden en eenzelfde oplossing. Geautomatiseerde gelijkenis is een aanwijzing voor herlezing. Een korte productieopdracht is geen herkenningsvraag. Beoordeel open antwoorden per criterium met voorbeelden van aanvaardbare afwijkende conclusies. Vergelijk bij ijking minstens twee tegengestelde uitwerkingen en een ontoereikend antwoord. Bewaar de proefcorrectie apart van leerlingresultaten.

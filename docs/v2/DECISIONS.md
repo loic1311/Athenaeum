@@ -15,3 +15,7 @@ Geen release, live migratie, schemawijziging, nieuwe dienst of betaalde verwerki
 ## Fase 05
 
 Schema 2 behoudt bestaande sleutels en voegt toetsdoelen, bewerkingscodes en preciezere paginering toe. Een expliciete identificatie van de menselijke beoordeling is noodzakelijk voor strikte validatie. Een bestaande onvolledig gedocumenteerde beoordeling blijft bewaard voor hercontrole. Transportdelen worden uitsluitend als geheel teruggezet na hashvergelijking. Paginadelen dienen voor inspectie. Afzonderlijke privéversies blijven gescheiden om een lopende toets niet stilzwijgend te veranderen.
+
+## Fase 05B · 13 december 2026
+
+Behoud de oude doel-ID’s en voeg een eigen laag voor gedeelde kenniscomponenten toe. Sleutel broncodes samen met de les-ID. Scheid een vraagrecord van de inhoudelijke variant. Versieer de beoordeling met de bewijsbasis. Gebruik een vervangbare lokale SQLite-index naast de besloten lesbestanden en een expliciete lokale voortgangsoverdracht. Stel online synchronisatie, adaptieve planning en afgeschermde toetsafname uit tot de daarvoor bestemde fasen. Zie [kennisarchitectuur](KNOWLEDGE_ARCHITECTURE.md) en [overdracht](SESSION_HANDOFF.md).

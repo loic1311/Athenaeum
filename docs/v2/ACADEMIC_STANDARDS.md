@@ -37,3 +37,7 @@ Een status `validated` voor een geïntegreerde koppeling vereist een actueel rev
 ## Fase 05
 
 Volg [Lesprotocol 1.0](LESSON_PROTOCOL.md). Registreer voor de controle van bestaande lessen per afzonderlijke deelclaim de oude formulering, vindplaats, classificatie, argument en revisie. Behoud hypothesen als hypothesen. Een lezing in een vertaling en de bijbehorende brontekst tellen samen als één getuigenis. De onafhankelijke review staat apart van de AI-controle.
+
+## Fase 05B · Reikwijdte van een beoordeling
+
+Scheid een gelezen passage, een volledig geanalyseerd hoofdstuk en een gevalideerde bewijsrelatie. Toets afhankelijkheid van getuigen, datering, terminologie en de relatie tussen norm, motief en praktijk. Label indirect bekende literatuur. Een argument waarvan de oorspronkelijke pagina niet vaststaat kan als onderzoeksspoor blijven staan. Maak er geen formele bewijsplaats van. Leg precies vast wie welke revisie beoordeelde en wat de beoordeling uitsluit. [Controleprotocol](KNOWLEDGE_ARCHITECTURE.md).

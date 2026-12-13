@@ -28,3 +28,15 @@ De lescontrole verwerkte 2.000 kleine proeflessen en 30.000 vragen in een proces
 ## Fase 05
 
 Lokale steekproef van 31 selecties uit 10.000 synthetische vragen met 9.000 pogingen gaf een mediaan van circa 8,2 ms op de ontwikkelmachine. De selector indexeert pogingen eenmaal en loopt daarna over de kandidaten. Het register en de les blijven afzonderlijke lokale bestanden. De vier geteste schermbreedtes zeggen niets over geheugenverbruik op oudere telefoons. Meet voor brede uitrol de kosten van een lange geschiedenis, DOM-opbouw, export en bijvoorbeeld 1.000 afzonderlijk geladen lessen.
+
+## Fase 05B · Lokale meting van de vraagindex
+
+Reproduceer met `python3 scripts/v2/benchmark.py` op Linux. Per omvang een nieuw proces en tijdelijke database, 100 synthetische vragen per les, twee relaties per vraag, 300 selecties van 20 met JSON-decodering. Eerste selectie inclusief heropenen, zonder forceren van een lege bestandscache.
+
+| Records | Bytes | Bouw s | Eerste ms | Mediaan ms | p95 ms | Piek proces KiB |
+|---:|---:|---:|---:|---:|---:|---:|
+| 10.000 | 8.663.040 | 0,120 | 0,369 | 0,079 | 0,104 | 14.592 |
+| 100.000 | 87.044.096 | 1,560 | 0,645 | 0,085 | 0,172 | 14.412 |
+| 1.000.000 | 876.883.968 | 13,684 | 0,561 | 0,144 | 0,197 | 14.576 |
+
+De test meet geïndexeerde selectie per les en toetsvlag, geen volledige redactionele audit of mobiele laadtijd. De echte bronindex meet 865.136.640 bytes. De besloten vraagindex meet 409.600 bytes. Leespakketten van 290.286 en 167.227 bytes laden elk één volledige les en pagineren de oefenlijst. Test vóór massaproductie ook lange essays, zeldzame filters, concurrerende lezers, omvangrijke afzonderlijke lessen en incrementele audits. De controle over lessen heen leest nog meerdere lessen in geheugen.

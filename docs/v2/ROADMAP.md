@@ -1,5 +1,19 @@
 # Roadmap
 
+## Fase 05B · Actuele volgorde vanaf 13 december 2026
+
+| Fase | Opdracht | Bewijs voor overgang |
+|---|---|---|
+| 05B | Kenniscomponenten, twee lessen en lokale vraagindex | Geïmplementeerd en getest. De menselijke broncontrole en ijking van essaybeoordelingen staan open. Zie [overdracht](SESSION_HANDOFF.md) |
+| 06 · Astra | Werk [het ontwerp](DESIGN_SYSTEM.md) uit met zeven gebouwen, gedeelde focus en camerapositie voor 3D en 2D, lazy loading en selectie op de kaart | Mobiele en desktoproute wijk → kaart → tijdsbalk → les → bron → terug met een fictieve bron. Controleer toetsenbord, uitval van WebGL en offlineherstel |
+| 07 · Sol | Koppel individuele, versiegebonden beheersing aan herhaling en studieritme | Afzonderlijke profielen, bewaarde historiek, foutgericht herhalen, verval na dertig dagen en conflictproeven |
+| 08 | Bouw examenselectie en weging boven de gescheiden toetsbank | Herhaalbare toetsblauwdruk, meerdere onafhankelijke correctoren en controle op uitlekken van toetsvarianten |
+| 13 | Schaal de academische productie op volgens [de vaste procedure](KNOWLEDGE_ARCHITECTURE.md) | Volledige hoofdstuklezing aantoonbaar per dossier, tegenbewijs, gecontroleerde inhoud, versiegebonden matrices, overdracht en validatie per les |
+
+De oudere werkcodes hieronder blijven traceerbaar. De zes grote boeken en de tweede les zijn inmiddels beschikbaar. De twee beschadigde bestanden blijven in de wachtrij.
+
+## Eerdere werkpakketten
+
 Volg deze opdrachten op de ontwikkelbranch. Splits grote taken op in afzonderlijk geteste commits. Elke taak eindigt met een overdracht, open vragen en bewijs.
 
 | ID en eigenaar | Werk | Gereed wanneer |

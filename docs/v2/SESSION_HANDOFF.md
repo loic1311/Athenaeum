@@ -1,5 +1,16 @@
 # Overdracht · 13 december 2026
 
+## Fase 05B · Kennisarchitectuur en twee besloten lessen
+
+Werk op `dev/athenaeum-2.0`. Basis na de import `fbd449d86c744f39f72d21dd03f08aee03774ac5`. Volgorde van codewijzigingen `686048a`, `864ac37`, `872a741`. Zoek de afsluitende documentatiecommit met `git log -1 --format=%H -- docs/v2/KNOWLEDGE_ARCHITECTURE.md` of in het private rapport. Oudere opdrachten hieronder beschrijven de toenmalige stand.
+
+- Lees [de productiestandaard](KNOWLEDGE_ARCHITECTURE.md) en het besloten 05B-pakket. Bouw uitsluitend in een nieuwe map met de herstelprocedure uit het pakket en de bestaande werkmap na de aanvullende import. Geen pdf opnieuw importeren. Beide eerdere archieven, de oude lezers, de bronindex en exports van profielen bewaren. Bij terugkeer naar de eerdere revisie de bijbehorende map en versie van de lezer heropenen.
+- Controle op 272 van 274 geregistreerde Drive-items en 184.922 geïndexeerde pdf-pagina’s. De twee verwijzingen naar hetzelfde softwarehandboek zijn behouden. De 23 ontbrekende gedrukte pagina’s in de gemengde scan zijn expliciet geregistreerd. De twee beschadigde exemplaren en de controle van onregelmatige paginering blijven open.
+- Twee lespakketten met 83 alinea’s, 32 doelen, 68 unieke kenniscomponenten en 278 vragen, waaronder 81 voorbehouden toetsvragen. De twee lessen delen twee componenten. Beide slagen voor de gemodelleerde dekkingscriteria. Vijf waarschuwingen bij afwijkende paginering. De AI-review geldt uitsluitend voor de geteste revisies. Geen onafhankelijke menselijke validatie of volledige hoofdstukdekking.
+- 58 Node- en 17 Python-tests geslaagd, inclusief oudere schema’s. Catalogus, offlinebouw en releasevergelijking geslaagd. [CI op de laatste codecommit](https://github.com/loic1311/Athenaeum/actions/runs/49169505437) geslaagd. Besloten controle met 1.027 scoregevallen, alle toetsvarianten, Chromium op 320, 390, 820 en 1440 px, lokaal profielherstel, uitval van opslag, terugkoppeling naar dossiers en herbouw van vier byte-identieke bestanden. Zie [metingen](PERFORMANCE_BUDGET.md).
+- Geen cloudmigratie, automatische externe diensten of productievrijgave. De profielcode is alleen een lokale scheiding. Gebruik fictieve profielen voor proeven. Openstaande academische kwesties, passages, concurrerende antwoorden en het curriculum zijn privé gedocumenteerd.
+- Volgende opdracht voor Astra in fase 06. Bouw eerst één verticale doorsnede met zeven bereikbare gebouwen, de 2D-weergave en een optioneel geladen 3D-laag. Test de beweging via Paideia naar de kaart, het pad, een fictieve les en terug. Controleer toetsenbord, verminderde beweging, ontbrekende assets en verlies van de grafische context. Behoud deep links en terugkeerpositie. Houd de echte lessen buiten de distributie.
+
 ## Fase 05 · Aanvulling corpusimport
 
 Basis `f41f1cd4f2806cc5c5262ad0c80da76ce4f3f4a8`. De zes aangeleverde pdf’s stemmen overeen met de Drive-hashes. De private Bibliotheca telt nu 272 technisch geïndexeerde Drive-items uit 274. Twee Drive-ID’s verwijzen naar hetzelfde exemplaar van het softwarehandboek. De aanvulling bevat 6.111 pdf-pagina’s, 179 hoofdstukrecords en 14 geanalyseerde passages. De bestaande leskoppelingen blijven raadpleegbaar.
