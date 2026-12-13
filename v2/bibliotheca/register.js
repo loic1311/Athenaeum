@@ -1,7 +1,7 @@
 const $ = id => document.getElementById(id);
 const chip = {
   identified:'Geïdentificeerd', extracted:'Technisch geëxtraheerd', bibliography:'Bibliografisch gecontroleerd',
-  analysed:'Wetenschappelijk geanalyseerd', integrated:'Geïntegreerd', validated:'Academisch gevalideerd',
+  analysed:'Geanalyseerde passages', integrated:'Geïntegreerde passages', validated:'Academisch gevalideerde passages',
 };
 const states = {pending:'Wacht op verwerking', partial:'Onderbroken', failed:'Extractiefout',
   check:'Leesbaarheid controleren', extracted:'Tekstlaag geïndexeerd'};
@@ -34,7 +34,7 @@ function details(entry) {
     if (entry.verifiedFrom || entry.bibliographicSource) body.append(element('p',entry.verifiedFrom || entry.bibliographicSource));
     list(body,'Identificatie',[
       ...entry.driveIds.map(id => 'Drive-ID ' + id), entry.sha256 && 'SHA-256 '+entry.sha256,
-      entry.exactCopies && entry.exactCopies+' extra identieke lokale kopieën',
+      entry.exactCopies && entry.exactCopies+' extra verwijzing(en) naar identieke bytes',
       entry.possibleDuplicates && entry.possibleDuplicates+' mogelijke dubbels op titel',
     ].filter(Boolean));
     list(body,'Gecontroleerde paginering',(entry.pagination ?? []).map(x => x.note));
@@ -52,8 +52,12 @@ function details(entry) {
     if (entry.editionCandidates?.length) body.append(element('p',
       entry.editionCandidates.length + ' andere bestandsversie(s) met een gedeeld ISBN. Vergelijk inhoud en volledigheid.'));
 
-    list(body,'Geregistreerde hoofdstukken',(entry.chapters ?? []).map(c =>
-      [c.title,c.author,c.printedPages && 'boek pp. '+c.printedPages,'PDF p. '+c.pdfPage,c.pilot && 'Romeinse pilot'].filter(Boolean).join(' · ')));
+    list(body,'Geregistreerde hoofdstukken',(entry.chapters ?? []).map(c => {
+      const location = c.pdfEnd > c.pdfPage ? 'PDF pp. '+c.pdfPage+'–'+c.pdfEnd : 'PDF p. '+c.pdfPage;
+      const gaps = c.missingPrintedPages?.length ?
+        'ontbrekende boekpagina’s '+c.missingPrintedPages.join(', ') : '';
+      return [c.title,c.author,c.printedPages && 'boek pp. '+c.printedPages,location,gaps,c.pilot && 'Romeinse pilot'].filter(Boolean).join(' · ');
+    }));
     list(body,'PDF-inhoudsopgave · automatisch gelezen',(entry.contents ?? []).map(c => 'PDF p. '+c.pdfPage+' · '+c.title));
     list(body,'Inhoudelijke dekking',entry.coverage.filter(c=>c.chapter).map(c =>
       [c.chapter,c.concept,c.printedPages && 'boek p. '+c.printedPages,c.lesson,

@@ -1,6 +1,15 @@
 # Overdracht · 13 december 2026
 
-## Fase 05 · Actueel checkpoint
+## Fase 05 · Aanvulling corpusimport
+
+Basis `f41f1cd4f2806cc5c5262ad0c80da76ce4f3f4a8`. De zes aangeleverde pdf’s stemmen overeen met de Drive-hashes. De private Bibliotheca telt nu 272 technisch geïndexeerde Drive-items uit 274. Twee Drive-ID’s verwijzen naar hetzelfde exemplaar van het softwarehandboek. De aanvulling bevat 6.111 pdf-pagina’s, 179 hoofdstukrecords en 14 geanalyseerde passages. De bestaande leskoppelingen blijven raadpleegbaar.
+
+- Raadpleeg het besloten corpusimportcheckpoint met paginakaart, editiegegevens en indexaanvulling. Pas de aanvulling toe op een kopie van de fase 05-werkmap. De index blijft buiten repository en webroot.
+- De scan van het Oxford-handboek gebruikt enkele bladen en spreads. Er ontbreken 23 gedrukte pagina’s binnen hoofdstukbereiken en er is geen gedrukte index. Citeer een aanwezige boekpagina met fysieke pdf-pagina en, bij een spread, de juiste kant. Boekstatus geeft alleen technische dekking van de aangeleverde pdf weer.
+- Twee beschadigde bestanden blijven in de wachtrij voor vervanging. Volg SOURCE_PROCESSING voor controle en behoud van hun bestaande fragmenten.
+- De privécontrole omvat alle zes dossiers, zoekproeven, de bestaande pilot, indexintegriteit en herstel uit de indexaanvulling. Draai `bash scripts/v2/check.sh` opnieuw bij codewijzigingen. De volgende inhoudelijke sessie kan de geanalyseerde passages en resterende lacunes raadplegen vóór gebruik in lessen.
+
+## Fase 05 · Academische pilot
 
 Werk op `dev/athenaeum-2.0`. Basis `82b6c86b4860c51ba86c48b3990071cca16bd997`. Tussencommits `dd42f2a` en `3b0382b`. Bepaal de afsluitende commit met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Lees het [lesprotocol](LESSON_PROTOCOL.md) en het besloten fase 05-pakket.
 
