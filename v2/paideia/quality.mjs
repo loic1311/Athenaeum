@@ -1,3 +1,4 @@
+import { checkKnowledge } from './knowledge.mjs';
 import { createHash } from 'node:crypto';
 import { reviewRevision } from '../coverage.mjs';
 
@@ -288,7 +289,9 @@ export function inspectLesson(data, chapters, {lesson, matrix} = {}) {
       add('error','unsupported-validation',item.id,'Los validatielabel zonder revisiegebonden review');
     }
   }
-  return {lesson:data.id,version:data.version,lessonSha256:digest(data),
+  const didactics=data.schemaVersion>=3 ? checkKnowledge(data,chapters,findings.some(x=>x.severity==='error')) : undefined;
+  if(didactics) findings.push(...didactics.findings);
+  return {didactics,lesson:data.id,version:data.version,lessonSha256:digest(data),
     limits:'Technische controle op records en koppelingen. Iedere inhoudelijke stelling, onafhankelijkheid van bronnen en semantische overlap vereist redactionele controle.',
     counts:{components:units.size,questions:bank.size,sources:sources.size,paragraphs:support.length,sourceLinks:evidence.size,
       corpusClaims:claimRows.length,integratedClaims:claimRows.filter(c=>c.status==='integrated').length,

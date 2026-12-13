@@ -161,9 +161,19 @@ def build(db, folder):
         doc["flaggedPages"] = [page["pdf_page"] for page in flags[digest] + alternatives[digest]]
     save(folder / "manifest.json", documents)
     course = folder / "les.private.json"
+    files = [course] if course.is_file() else []
+    routes = []
+    for path in [*files, *sorted(folder.glob("les-*.private.json"))]:
+        slug = path.name[4:-13] if path != course else ""
+        if path != course:
+            if not re.fullmatch("[a-z0-9][a-z0-9_-]*", slug):
+                raise ValueError("Ongeldige lescode")
+            files.append(path)
+        lesson = read(path, {})
+        routes.append({"id":lesson["id"], "slug":slug, "title":lesson["title"]})
     matrix = json.loads(subprocess.run(
         ["node", str(lib.REPO / "scripts/v2/audit.mjs"), str(folder / "manifest.json"),
-         str(folder / "hoofdstukken.json"), *([str(course)] if course.is_file() else [])], check=True, stdout=subprocess.PIPE).stdout)
+         str(folder / "hoofdstukken.json"), *map(str, files)], check=True, stdout=subprocess.PIPE).stdout)
     save(folder / "dekking.json", matrix)
     matrix_rows = defaultdict(list)
     for row in matrix["rows"]:
@@ -231,13 +241,15 @@ def build(db, folder):
         entry["editionCandidates"] = sorted({other for isbn in entry.get("isbnCandidates",[])
                                              for other in identifiers[isbn] if other != entry["sha256"]})
     result = {"entries":register, "queue":queue, "pilot":matrix["pilot"], "course":bool(matrix["evidence"])}
-    if result["course"]:
-        subprocess.run(["node", str(lib.REPO / "scripts/v2/package.mjs"), str(folder)], check=True)
+    result["courses"] = routes
+    for route in routes:
+        subprocess.run(["node", str(lib.REPO / "scripts/v2/package.mjs"), str(folder), route["slug"]], check=True)
     save(folder / "register.json", result)
     return result
 
 
 def serve(db, folder, port):
+    routes = {r["slug"] for r in read(folder / "register.json", {}).get("courses", [])}
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
             if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
@@ -247,8 +259,16 @@ def serve(db, folder, port):
             if url.path == "/register.json":
                 body = (folder / "register.json").read_bytes()
                 mime = "application/json"
-            elif url.path == "/paideia" and (folder / "paideia.private.html").is_file():
-                body = (folder / "paideia.private.html").read_bytes()
+            elif url.path == "/paideia":
+                slug = parse_qs(url.query).get("les", [""])[0]
+                if slug and (not re.fullmatch("[a-z0-9][a-z0-9_-]*", slug) or slug not in routes):
+                    self.send_error(404)
+                    return
+                path = folder / ("paideia" + ("-" + slug if slug else "") + ".private.html")
+                if not path.is_file() or path.is_symlink():
+                    self.send_error(404)
+                    return
+                body = path.read_bytes()
                 mime = "text/html"
             elif url.path == "/zoeken":
                 query = parse_qs(url.query).get("q", [""])[0].strip()

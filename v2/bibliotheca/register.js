@@ -69,8 +69,16 @@ function details(entry) {
 async function load() {
   const response = await fetch('/register.json');
   if (!response.ok) throw Error('Register onbeschikbaar');
-  const {entries,queue,course} = await response.json();
-  if (course) {
+  const {entries,queue,course,courses} = await response.json();
+  if(courses?.length){
+    const nav=element('nav','');
+    for(const c of courses){
+      const link=element('a','Paideia · '+c.title);
+      link.href='/paideia'+(c.slug?'?les='+encodeURIComponent(c.slug):'');
+      nav.append(link,document.createElement('br'));
+    }
+    $('summary').after(nav);
+  }else if (course) {
     const link = element('a','Paideia · Open de studieles en toets');
     link.href='/paideia';
     $('summary').after(link);
