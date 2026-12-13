@@ -18,3 +18,9 @@ Bij dreigende overschrijding pauzeert later de overdracht van nieuwe bijlagen. L
 - Supabase, [Pricing](https://supabase.com/pricing), Free, en [Billing](https://supabase.com/docs/guides/platform/billing-on-supabase), inbegrepen gebruik.
 
 Geraadpleegd op 13 december 2026. Deze webpagina’s hebben geen vaste paginering. Controleer actuele waarden vóór infrastructuurbeslissingen. Het werkelijke maandverkeer is in deze sessie niet vastgesteld.
+
+## Metingen fase 04B
+
+De index beslaat 833.523.712 bytes. De afgeleide register-JSON beslaat 6.566.779 bytes. De lesdata en zelfstandige lezer beslaan respectievelijk 101.060 en 115.347 bytes. Een synthetische pdf van 480.038.905 bytes met 257 lichte tekstpagina’s doorliep de eerste import in 0,91 s, de ongewijzigde herimport in 0,08 s en de herimport met expliciete hashcontrole in 0,42 s op de testsessie. De synthetische bijlage gebruikt een sparse bestand. Zware beeldcompressie, OCR en Drive-cache krijgen een afzonderlijke praktijkmeting.
+
+De lescontrole verwerkte 2.000 kleine proeflessen en 30.000 vragen in een proces in circa 0,30 s, met ongeveer 58 MiB RSS. Dit meet de controlefunctie op kleine lessen. De volledige audit laadt de cataloguspakketten nog samen in het geheugen. Voor groei zijn afzonderlijke lespakketten, incrementele audits met revisiehashes en gescheiden zoekresultaten per vakgebied de eerstvolgende meetpunten. De lokale HTTP-zoekopdracht begrenst nu ook op SQL-niveau tot 60 resultaten.

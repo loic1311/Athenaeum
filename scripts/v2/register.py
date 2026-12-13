@@ -89,6 +89,10 @@ def build(db, folder):
     dossier = read(folder / "edities.json", {})
     duplicates = read(folder / "dubbels.json", [])
     drive_hashes = {file_id: group["sha256"] for group in duplicates for file_id in group["ids"]}
+    for file_id, checksum in read(folder / "drive-checksums.json", {}).items():
+        if file_id not in inventory or not re.fullmatch(r"[a-f0-9]{64}", checksum):
+            raise ValueError("Drive-hash zonder bekend inventarisitem of geldige SHA-256")
+        drive_hashes[file_id] = checksum
     structure = read(folder / "pdf-structuur.json", {})
     quality = read(folder / "tekstkwaliteit.json", {}).get("shortPages", {})
     isbn_by_hash = defaultdict(set)
@@ -128,7 +132,7 @@ def build(db, folder):
         queue.append({**item, "sha256":hashes[0] if len(hashes) == 1 else None,
                       "driveSha256":drive_hashes.get(item["id"]),
                       "state":known[hashes[0]]["state"] if len(hashes) == 1 else "pending",
-                      "match":"id-of-naam-en-omvang" if len(hashes) == 1 else
+                      "match":("drive-sha256" if item["id"] in drive_hashes else "id-of-naam-en-omvang") if len(hashes) == 1 else
                               "ambigu" if hashes else "wacht-op-lokaal-bestand"})
     counts = defaultdict(Counter)
     for row in db.execute("SELECT p.sha256,t.body FROM pages p JOIN page_text t ON p.id=t.rowid"):

@@ -1,6 +1,17 @@
 # Overdracht · 13 december 2026
 
-## Fase 04 · Actueel checkpoint
+## Fase 04B · Actueel checkpoint
+
+Werk op `dev/athenaeum-2.0` vanaf de commit met deze overdracht. Bepaal die met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Basis 39fd26e759b163edd77f2397e062b68ef86273a2. Eerste tussentijdse checkpoint a5f1a80b1a8ee972a6caa6ea12d6310d4000ded3.
+
+- Lees het besloten fase 04B-dossier naast het lespakket van fase 04 en de SQLite-index van fase 03. Gebruik de daarin beschreven herstelstappen. Technische diagnose, passages en provider-hashes blijven privaat.
+- De werkelijke pilot leverde 10 componenten, 44 alinea’s, 36 vragen, 40 bronvermeldingen en 114 bronkoppelingen op. De structurele audit vond nul fouten en 66 waarschuwingen. Deze betreffen afzonderlijke metadatavelden van 22 externe bronrecords. De inhoud staat in bestaande bronbeschrijvingen maar is daar nog niet afzonderlijk gecodeerd. De les en dekkingsmatrix bleven inhoudelijk gelijk.
+- De zeven resterende Drive-items vertegenwoordigen zes verschillende SHA-256-hashes. Ze overschrijden de connectorgrens. Importeer offline zoals beschreven in SOURCE_PROCESSING.md. De twee beschadigde originelen zijn op hash herkend. Beide herstelproeven leverden bruikbare fragmenten maar geen aantoonbaar betrouwbare volledige edities. Bewaar kandidaten apart en gebruik voor betrouwbare boekpaginering een gecontroleerd vervangend exemplaar.
+- `bash scripts/v2/check.sh` controleert de nieuwe diagnostiek en gerichte herimport. Catalogus, offlinebestanden, releasevergelijking, lusbeveiliging van de lokale lezer, herbouw met de bestaande index en regressies zitten in de verificatie. De index van fase 03 is de terugweg. Lesdata en voortgang hebben geen overgang nodig.
+- **Astra · fase 05.** Gebruik het JSON-overzicht om per alinea en claim de argumentatie te controleren. Begin bij stemeenheid en locatie van de stemming, de chronologie van Bibulus, begunstigden en uitvoering. Beoordeel daarna alternatieve essayantwoorden en de spreiding van redeneringen. Maak de externe bronmetadata afzonderlijk expliciet vóór toepassing van schema 2. De status blijft geïntegreerd totdat een onafhankelijke vaklezer de relevante revisies heeft beoordeeld.
+- **Astra · fase 06.** DESIGN_SYSTEM.md bevat de eerste technische route voor wijk, camera en toegankelijke 2D-weergave. De renderer is nog niet gebouwd.
+
+## Fase 04 · Afgerond
 
 Werk op `dev/athenaeum-2.0` vanaf de commit met deze overdracht. Bepaal die met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Basis 4510e9e24ea323949649cb64a2ee1db48aacb905. De code staat in f82bc810648563e0369e6587b92d49f3cb60ce97. De daaropvolgende hoofdstukken over fase 01–03 hieronder zijn historisch.
 

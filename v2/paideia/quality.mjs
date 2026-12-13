@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { reviewRevision } from '../coverage.mjs';
 
 const text = value => typeof value === 'string' && value.trim().length > 0;
 const year = value => Number.isSafeInteger(value) && value > 0;
@@ -174,6 +175,8 @@ export function inspectLesson(data, chapters, {lesson, matrix} = {}) {
       sourcesByClaim.get(key).push(record);
     }
   }
+  const byComponent = new Map(components.map(c=>[c.id,new Set()]));
+  for (const row of evidence.values()) byComponent.get(row.component)?.add(row.source);
   const claimRows = [];
   const matrixRows = list(matrix?.rows).filter(r=>r.lesson===data.id);
   const links = new Map(matrixRows.map(r=>[JSON.stringify([r.chapter,r.claim,r.segment]),r]));
@@ -207,7 +210,16 @@ export function inspectLesson(data, chapters, {lesson, matrix} = {}) {
     for (const link of list(c.links)) {
       if (link.lesson!==data.id || !link.review?.accepted) continue;
       const row = matrixRows.find(r=>r.chapter===ch.id && r.claim===c.id && r.segment===link.segment);
-      if (link.review.kind!=='human-independent' || !row?.revision || row.revision!==link.review.revision || row.stage!=='validated') {
+      const component = link.segment?.replace(/^v2\//,'');
+      const u = units.get(component);
+      const review = link.review;
+      const segment = u && {heading:u.title,text:u,lead:[data.title,data.version,data.lead],
+        references:[...sources.values()].filter(s=>byComponent.get(component)?.has(s.id)),bank:questionIds.get(component) ?? []};
+      const current = segment && Array.isArray(link.questions) && reviewRevision(ch,c,link,segment);
+      const date = Date.parse(review.date);
+      if (review.kind!=='human-independent' || review.accepted!==true || !text(review.reviewer) ||
+          !text(review.rationale) || !Number.isFinite(date) || new Date(date).toISOString().slice(0,10)!==review.date ||
+          !current || current!==review.revision || row?.revision!==current || row.stage!=='validated') {
         add('error','unverified-review',c.id,'Geaccepteerde beoordeling heeft geen onafhankelijke menselijke herkomst of actuele bewijsrevisie',{segment:link.segment});
       }
     }

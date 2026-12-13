@@ -17,6 +17,23 @@ class RegisterTest(unittest.TestCase):
             self.assertEqual(register.read(path,{}),record)
             self.assertIn("α",path.read_text(encoding="utf-8"))
 
+    def test_drive_sha_matches_renamed_copy_and_rejects_same_size_wrong_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            source = work / "renamed.pdf"
+            source.write_bytes(b"fixture")
+            register.save(work / "drive-inventaris.json", [
+                {"id":"id1","title":"different.pdf","bytes":7},
+                {"id":"id2","title":source.name,"bytes":7},
+            ])
+            with lib.closing(lib.connect(work / "index.sqlite")) as db:
+                lib.scan(db, source)
+                digest = lib.manifest(db)[0]["sha256"]
+                register.save(work / "drive-checksums.json", {"id1":digest, "id2":"f"*64})
+                matched, rejected = register.build(db,work)["queue"]
+                self.assertEqual((matched["match"],matched["sha256"]),("drive-sha256",digest))
+                self.assertEqual((rejected["state"],rejected["sha256"]),("pending",None))
+
     def test_import_register_search_and_reimport(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)

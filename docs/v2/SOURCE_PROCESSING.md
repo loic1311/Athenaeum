@@ -116,3 +116,18 @@ python3 scripts/v2/register.py "$work" serve
 Open http://127.0.0.1:8765/ en kies Paideia. Voor de koppeling vanuit de ontwikkelversie start je in een tweede terminal vanuit dezelfde checkout `python3 -m http.server 8080 --bind 127.0.0.1` en bezoek je http://127.0.0.1:8080/?paideia=local#les/triumviraat-consulaat-59 . Alleen op localhost of 127.0.0.1 verschijnt de extra ingang met die parameter. Gebruik een vertrouwde computer. De lokale server voert geen gebruikersauthenticatie uit.
 
 Na inhoudelijke wijzigingen genereert `python3 scripts/v2/register.py "$work" build` de afgeleide bestanden uit de bestaande index, edities en les. Een nieuwe PDF-import is overbodig. De audit zonder derde argument blijft geschikt voor de oude inventaris maar mist de nieuwe leskoppelingen. De functie `integrate` leidt die bij elke audit opnieuw af. Bewaar zowel de redactionele brondata als de les. De matrix bevat per bron en onderdeel de bijbehorende vraag-ID’s. Een verwijzing bij een alinea hoeft geen zelfstandige examenvraag te dragen.
+
+## Grote of beschadigde publicaties
+
+Maak de map met ontbrekende bestanden offline beschikbaar in Drive voor desktop. Gebruik een privémap met voldoende vrije schijfruimte voor de lokale bestanden en SQLite. De import accepteert een afzonderlijke pdf of een map. Voor een grote reeks kan de index eerst worden opgebouwd en het register daarna één keer.
+
+```sh
+python3 scripts/v2/register.py "$work" import "$offline_pdf_or_directory" --skip-failed --defer-register
+python3 scripts/v2/register.py "$work" build
+```
+
+De index schrijft transacties van maximaal 32 pagina’s. Bij een defecte paginaboom geeft hij afzonderlijk leesbare pagina’s voor en na de fout door. Bij herstart probeert hij alleen ontbrekende fysieke pagina’s. Laat voor een gerichte nieuwe poging op een eerder mislukte versie `--skip-failed` weg. Gebruik `--verify` om hashes ook bij ongewijzigde bestandskenmerken opnieuw te berekenen. `--defer-register` laat de bestaande registerprojectie staan tot `build` die bijwerkt.
+
+Een optioneel privaat `drive-checksums.json` koppelt Drive-ID’s aan bevestigde SHA-256-hashes. Deze hashes hebben voorrang op naam en omvang en herkennen een hernoemde of byte-identieke kopie. Behoud beide Drive-ID’s voor een exact duplicaat. Werk onzekere edities pas na controle van titelblad, volledig paginabereik en exemplaarherkomst bij.
+
+Probeer bij defecte pdf’s eerst op afzonderlijke kopieën de bestaande Poppler- en MuPDF-extractie. Een herschrijving met Ghostscript kan ook pagina’s overslaan en objecten vervangen. Meet het fysieke paginatal, controleer tekstlagen en vergelijk een reeks begin-, midden- en eindpagina’s met een betrouwbaar exemplaar vóór koppeling aan de redactionele index. Noteer bron- en afgeleide hash en bewaar ieder origineel. Zet OCR en alternatieve tekstlagen alleen na inhoudelijke controle in de hoofdindex. De kwaliteitsdiagnose onderscheidt onder meer afbeelding, blanco pagina, parserafwijking en renderfout. Een beeld zonder tekstlaag kan een kaart of een scan zijn. Voer `python3 scripts/v2/quality.py "$work"` uit om de metingen zonder tekstvervanging te vernieuwen.
