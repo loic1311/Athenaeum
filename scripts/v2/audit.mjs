@@ -1,3 +1,4 @@
+import { integrate } from '../../v2/paideia/integrate.mjs';
 import { readFile } from 'node:fs/promises';
 import { catalogPacks } from '../../academy/catalog-packs.js';
 import { makePool } from '../../academy/learning.js';
@@ -5,7 +6,7 @@ import { legacyCatalogue, romanPilot } from '../../v2/catalog.mjs';
 import { coverage } from '../../v2/coverage.mjs';
 
 const read = async file => JSON.parse(await readFile(file, 'utf8'));
-const [manifest, analysis] = process.argv.slice(2);
+const [manifest, analysis, course] = process.argv.slice(2);
 const catalogue = [];
 for (const pack of catalogPacks) {
   for (const lesson of pack.url ? await read(pack.url) : await pack.load()) {
@@ -18,11 +19,13 @@ for (const pack of catalogPacks) {
 const byId = new Map(catalogue.map(l => [l.id,l]));
 const legacy = legacyCatalogue();
 if (byId.size !== legacy.length || legacy.some(l => !byId.has(l.id))) throw Error('Catalogus wijkt af');
-const matrix = coverage(catalogue, manifest ? await read(manifest) : [], analysis ? await read(analysis) : [], {strict:true});
+const chapters = analysis ? await read(analysis) : [];
+const evidence = course ? integrate(catalogue,chapters,await read(course)) : [];
+const matrix = coverage(catalogue, manifest ? await read(manifest) : [], chapters, {strict:true});
 console.log(JSON.stringify({
   lessons:catalogue.length, questions:catalogue.reduce((n,l) => n + l.questions.length, 0),
   pilot:romanPilot().map(l => {
     const {segments, ...details} = byId.get(l.id);
     return {...l,...details,segments:segments.map(({id,heading})=>({id,heading}))};
-  }), ...matrix,
+  }), evidence, ...matrix,
 }, null, 2));

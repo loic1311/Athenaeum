@@ -603,3 +603,51 @@ test('Een academisch examen gebruikt de gewone toetsroute en toont de rubric na 
     await context.close();
   }
 });
+
+test('Een lokale les behoudt de oude route en werkt zelfstandig met feedback en hervatten', {timeout:30000}, async()=>{
+  const {mkdtemp, writeFile, rm}=await import('node:fs/promises');
+  const {execFileSync}=await import('node:child_process');
+  const {tmpdir}=await import('node:os');
+  const {pathToFileURL}=await import('node:url');
+  const {sampleLesson}=await import('./v2/sample-course.mjs');
+  const folder=await mkdtemp(join(tmpdir(),'paideia-'));
+  const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+  try {
+    const page=await context.newPage();
+    page.setDefaultTimeout(4500);
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    const route='#les/triumviraat-consulaat-59';
+    const local=page.locator('a[href="http://127.0.0.1:8765/paideia"]');
+    await page.goto(baseURL+route);
+    await page.locator('.lesson-practice').waitFor();
+    assert.equal(await local.count(),0);
+    await page.goto(baseURL+'?paideia=local'+route);
+    await local.waitFor();
+    await writeFile(join(folder,'les.private.json'),JSON.stringify(sampleLesson().data));
+    execFileSync(process.execPath,[join(root,'scripts/v2/package.mjs'),folder]);
+    await page.goto(pathToFileURL(join(folder,'paideia.private.html')).href);
+    await page.getByText('Start de les',{exact:false}).click();
+    await page.locator('.ref').first().click();
+    await page.locator('dialog[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('input[type=radio]').first().check();
+    await page.locator('form .primary').click();
+    await page.getByRole('heading',{name:'Juist'}).waitFor();
+    await page.getByText('Gelezen · naar de toets',{exact:false}).click();
+    await page.getByText('Start de toets').click();
+    assert.equal(await page.locator('.model').count(),0);
+    await page.locator('textarea').fill('Mijn antwoord');
+    await page.locator('form .primary').click();
+    await page.reload();
+    await page.locator('#tabs button').filter({hasText:'Toets'}).click();
+    await page.locator('.model').waitFor();
+    assert.equal(await page.locator('textarea').inputValue(),'Mijn antwoord');
+    for (const select of await page.locator('.rubric select').all()) await select.selectOption('2');
+    await page.getByText('Bewaar zelfbeoordeling').click();
+    await page.getByText('Verder  →').click();
+    await page.getByText('Zelfbeoordeling · 4 / 4').waitFor();
+    await noOverflow(page,'Paideia');
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();await rm(folder,{recursive:true,force:true});}
+});

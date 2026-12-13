@@ -65,7 +65,12 @@ function details(entry) {
 async function load() {
   const response = await fetch('/register.json');
   if (!response.ok) throw Error('Register onbeschikbaar');
-  const {entries,queue} = await response.json();
+  const {entries,queue,course} = await response.json();
+  if (course) {
+    const link = element('a','Paideia · Open de studieles en toets');
+    link.href='/paideia';
+    $('summary').after(link);
+  }
   const byHash = new Map(entries.filter(e=>e.sha256).map(e=>[e.sha256,e]));
   const keys = {author:'authors',field:'fields',module:'modules',stage:'milestones'};
   for (const [select,key] of Object.entries(keys)) {

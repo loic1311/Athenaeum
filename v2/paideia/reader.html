@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Paideia · Athenaeum</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<a class="skip" href="#content">Naar de les</a>
+<header><div class="top">
+<button id="home"><svg width="30" height="32" viewBox="0 0 30 32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M1 10L15 3L29 10H1M3 13H27M5 15V25M11 15V25M19 15V25M25 15V25M3 27H27M1 30H29"/></svg>Athenaeum</button>
+<nav id="tabs" aria-label="Studieomgeving"></nav>
+<span id="counter"></span>
+</div></header>
+<p id="alert" role="alert" hidden></p>
+<div id="layout">
+<aside><div class="kicker">Paideia &nbsp; / &nbsp; Inhoud</div>
+<progress id="progress" aria-label="Leesvoortgang" value="0"></progress>
+<nav id="toc" aria-label="Lesonderdelen"></nav>
+<label id="jumpLabel">Ga naar <select id="jump"></select></label>
+<a id="back" href="/" hidden>← Bibliotheca</a>
+</aside>
+<main id="content" tabindex="-1"></main>
+</div>
+<dialog id="detail" aria-labelledby="dtitle"><form method="dialog"><button class="outline">Sluiten ×</button></form><div id="dinner"></div></dialog>
+<template id="land">
+<svg viewBox="0 0 850 248" class="land" role="img" aria-label="Gestileerd Italiaans akkerland met cipressen en een landhuis">
+<defs>
+<pattern id="hatch" width="4" height="4" patternTransform="rotate(32)" patternUnits="userSpaceOnUse"><path d="M0 0V4" stroke="#ffe2a3" opacity=".27"/></pattern>
+<pattern id="strokes" width="8" height="4" patternUnits="userSpaceOnUse"><path d="M0 0H8" stroke="#722731" opacity=".48"/></pattern>
+<g id="tree"><path d="M0 0V-16" stroke="#302325" stroke-width="3"/><path d="M0 -98Q-14 -42 -8 -20Q-5 -7 0 -12Q10 -15 7 -44Z" fill="#283733"/><path d="M0 -90Q-9 -44 -4 -21L-1 -28Z" fill="#71806b"/></g>
+</defs>
+<rect width="850" height="248" fill="#f3d9ac"/>
+<circle cx="605" cy="93" r="67" fill="#d8794d"/>
+<path d="M0 86Q65 42 129 68T288 81Q377 42 480 92L598 106L722 62L850 50V180H0" fill="#c59079"/>
+<path d="M0 73L100 82L210 121L331 94L429 106L533 73L643 103L731 86L850 103V182H0Z" fill="#9a5c50"/>
+<path d="M0 73L100 82L210 121L331 94L429 106L533 73L643 103L731 86L850 103V182H0Z" fill="url(#hatch)"/>
+<path d="M0 103Q170 130 315 112Q505 86 673 117L850 97V210H0" fill="#777958"/>
+<path d="M0 103Q170 130 315 112Q505 86 673 117L850 97V210H0" fill="url(#hatch)"/>
+<g fill="#f8dfa7" stroke="#66332b" stroke-width="2"><path d="M153 125V95H274V128ZM193 117V88L213 75L235 88V119Z"/><path fill="#943f30" d="M143 97L168 82H257L281 97H230L213 79L196 97Z"/><path fill="#483532" d="M174 108H181V125H174ZM205 123V104Q213 94 221 104V123ZM250 106H255V116H250Z"/></g>
+<use href="#tree" x="133" y="130"/><use href="#tree" transform="translate(113 132) scale(.7)"/><use href="#tree" transform="translate(292 126) scale(.85)"/>
+<path d="M0 147Q300 86 542 143L850 143V248H0Z" fill="#ce9848"/>
+<path d="M0 235Q436 133 850 108V248H0Z" fill="#a24b35"/>
+<path d="M0 135Q204 115 358 146L0 216Z" fill="#e1ae62"/>
+<path d="M0 135Q204 115 358 146L0 216Z" fill="url(#strokes)"/>
+<g stroke="#f0bd71" fill="none" stroke-width="3"><path d="M20 250L577 133M106 252L594 132M198 252L609 130M295 252L626 128M399 252L646 128M508 252L663 126M630 252L680 125M730 252L695 124"/></g>
+<path d="M0 248Q480 170 850 150V248" fill="#545d43"/><path d="M0 248Q480 170 850 150V248" fill="url(#hatch)"/>
+<path d="M227 248Q440 214 512 198T666 177Q440 210 416 248Z" fill="#f1ca83"/>
+<use href="#tree" transform="translate(742 200) scale(1.7)"/><use href="#tree" transform="translate(779 208) scale(1.35)"/><use href="#tree" transform="translate(695 199) scale(1.08)"/>
+<path d="M515 45q6 -5 11 0q5 -8 12 -6M551 32q5 -3 8 0q3 -6 9 -5" fill="none" stroke="#553634" stroke-width="2"/>
+</svg>
+</template>
+<script id="data" type="application/json">/*DATA*/</script>
+<script type="module">/*SCRIPT*/</script>
+</body></html>

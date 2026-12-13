@@ -1,0 +1,83 @@
+// Pure, browser-safe. A private lesson extends an existing course anchor.
+export const levels = ['Fundamenta','Comprehensio','Applicatio','Analysis','Synthesis'];
+export const day = 86400000;
+function check(ok, label) { if (!ok) throw Error('Ongeldige les · ' + label); }
+const text = s => typeof s === 'string' && s.trim();
+function unique(items, label) {
+  check(Array.isArray(items) && items.length && items.every(text) && new Set(items).size === items.length, label);
+  return new Set(items);
+}
+export function validate(data) {
+  const {id,version,units,sources,questions} = data;
+  check([id,version,data.title,data.lead].every(text), 'titel of versie');
+  const keys = unique(units.map(u => u.id), 'component');
+  const refs = unique(sources.map(s => s.id), 'bron');
+  unique(questions.map(q => q.id), 'vraag');
+  for (const source of sources) {
+    check([source.label,source.entry,source.note,source.kind].every(text),source.id);
+    if (source.url) check(new URL(source.url).protocol === 'https:', 'bronlink');
+    if (source.claim) check(source.chapter && text(source.pages) && Number.isInteger(source.pdf), 'paginering');
+  }
+  for (const u of units) {
+    check([u.title,u.goal,u.objective,u.status,u.summary].every(text) && u.paragraphs.length, u.id);
+    for (const p of u.paragraphs) {
+      check(text(p.text) && [...unique(p.refs,'verwijzingen')].every(r=>refs.has(r)), 'verwijzing ' + u.id);
+    }
+    const bank = questions.filter(q=>q.unit===u.id);
+    check(bank.filter(q=>!q.exam).length >= 2 && bank.some(q=>q.exam),'variatie of eindtoets ' + u.id);
+  }
+  for (const q of questions) {
+    check(keys.has(q.unit) && [q.type,q.prompt,q.model,q.feedback,q.version].every(text)
+      && Number.isInteger(q.level) && levels[q.level-1] && typeof q.exam==='boolean','vraag ' + q.id);
+    check([...unique(q.refs,'vraagbronnen')].every(r=>refs.has(r)), 'bron ' + q.id);
+    if (q.sequence) {
+      unique(q.sequence,'volgorde');
+      check(q.sequence.length>1 && !q.options, 'ordening');
+    } else if (q.options) {
+      unique(q.options,'opties');
+      check(q.options.length > 1 && Number.isInteger(q.answer) && text(q.options[q.answer]),'antwoord ' + q.id);
+      check(q.explain?.length===q.options.length && q.explain.every(text),'afleiders');
+    } else {
+      unique(q.criteria,'rubriek ' + q.id);
+    }
+  }
+  for (const [year,caption,ref] of data.timeline??[]) check(text(year) && text(caption) && refs.has(ref),'tijdlijn');
+  check(data.anchors?.length===3 && data.anchors.every(text),'scoreankers');
+  return data;
+}
+export function points(q) { return q.options || q.sequence ? 1 : 2*q.criteria.length; }
+export function score(q, answer, ratings) {
+  if (q.sequence) {
+    check(Array.isArray(answer) && answer.length===q.sequence.length &&
+      new Set(answer).size===answer.length && answer.every(x=>q.sequence.includes(x)), 'volgorde');
+    return Number(answer.every((x,i)=>x===q.sequence[i]));
+  }
+  if (q.options) {
+    check(Number.isInteger(answer) && text(q.options[answer]),'keuze');
+    return Number(answer===q.answer);
+  }
+  check(text(answer) && ratings?.length===q.criteria.length
+    && ratings.every(n=>[0,1,2].includes(n)), 'zelfevaluatie');
+  return ratings.reduce((n,x)=>n+x,0);
+}
+export function select(bank, history) {
+  const attempts = q => history.filter(a=>a.question===q.id && a.version===q.version);
+  const recent = history.filter(a=>bank.some(q=>q.unit===a.unit)).at(-1);
+  const target = recent ? recent.level + (recent.earned===recent.max ? 1 : -1) : 1;
+  return [...bank].sort((a,b)=> attempts(a).length-attempts(b).length ||
+    Math.abs(a.level-target)-Math.abs(b.level-target) ||
+    (attempts(a).at(-1)?.time||0)-(attempts(b).at(-1)?.time||0))[0];
+}
+export function nextReview(history, unit) {
+  const log = history.filter(a=>a.unit===unit && a.question);
+  if (!log.length) return 0;
+  let gap = 1;
+  for (const a of log) gap = a.earned < a.max ? 1 : Math.min(30,gap*2);
+  return log.at(-1).time+gap*day;
+}
+export function activeDays(events) {
+  return new Set(events.map(a=>new Date(a.time).toDateString())).size;
+}
+export function assessment(data, history) {
+  return data.units.map(u=>select(data.questions.filter(q=>q.exam && q.unit===u.id), history));
+}

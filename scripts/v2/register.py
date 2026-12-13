@@ -156,9 +156,10 @@ def build(db, folder):
         digest = doc["sha256"]
         doc["flaggedPages"] = [page["pdf_page"] for page in flags[digest] + alternatives[digest]]
     save(folder / "manifest.json", documents)
+    course = folder / "les.private.json"
     matrix = json.loads(subprocess.run(
         ["node", str(lib.REPO / "scripts/v2/audit.mjs"), str(folder / "manifest.json"),
-         str(folder / "hoofdstukken.json")], check=True, stdout=subprocess.PIPE).stdout)
+         str(folder / "hoofdstukken.json"), *([str(course)] if course.is_file() else [])], check=True, stdout=subprocess.PIPE).stdout)
     save(folder / "dekking.json", matrix)
     matrix_rows = defaultdict(list)
     for row in matrix["rows"]:
@@ -225,7 +226,9 @@ def build(db, folder):
     for entry in register:
         entry["editionCandidates"] = sorted({other for isbn in entry.get("isbnCandidates",[])
                                              for other in identifiers[isbn] if other != entry["sha256"]})
-    result = {"entries":register, "queue":queue, "pilot":matrix["pilot"]}
+    result = {"entries":register, "queue":queue, "pilot":matrix["pilot"], "course":bool(matrix["evidence"])}
+    if result["course"]:
+        subprocess.run(["node", str(lib.REPO / "scripts/v2/package.mjs"), str(folder)], check=True)
     save(folder / "register.json", result)
     return result
 
@@ -240,6 +243,9 @@ def serve(db, folder, port):
             if url.path == "/register.json":
                 body = (folder / "register.json").read_bytes()
                 mime = "application/json"
+            elif url.path == "/paideia" and (folder / "paideia.private.html").is_file():
+                body = (folder / "paideia.private.html").read_bytes()
+                mime = "text/html"
             elif url.path == "/zoeken":
                 query = parse_qs(url.query).get("q", [""])[0].strip()
                 from itertools import islice
@@ -258,7 +264,10 @@ def serve(db, folder, port):
             self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+            if url.path == "/paideia":
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            else:
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)

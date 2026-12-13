@@ -17,6 +17,7 @@ export function reviewRevision(chapter, claim, link, segment) {
     chapter.pdfPage, chapter.pdfEnd, claim.id, claim.statement, claim.concept, claim.evidence,
     claim.pdfPage, claim.printedPages, link.lesson, link.segment, link.goal, [...link.questions].sort(),
     segment?.heading, segment?.text, segment?.lead, segment?.references];
+  if (segment?.bank) values.push(segment.bank, chapter.title, chapter.printedPages);
   return createHash('sha256').update(JSON.stringify(values)).digest('hex');
 }
 
@@ -62,7 +63,9 @@ export function coverage(catalogue, documents, chapters, {strict = false} = {}) 
         if (strict) {
           requireValue(segment && lesson.goals.includes(link.goal), 'Onbekend segment of leerdoel');
           for (const id of link.questions) {
-            requireValue(lesson.questions.find(q => q.id === id)?.goal === link.goal, 'Vraag hoort niet bij dit doel');
+            const question = lesson.questions.find(q => q.id === id);
+            requireValue(question?.goal === link.goal && (!question?.segment || question.segment===link.segment),
+              'Vraag hoort niet bij dit doel of segment');
           }
         }
         const revision = strict ? reviewRevision(chapter,claim,link,segment) : undefined;
