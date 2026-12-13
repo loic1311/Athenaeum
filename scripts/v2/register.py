@@ -10,6 +10,7 @@ import subprocess
 from urllib.parse import parse_qs, urlsplit
 
 import bibliotheca as lib
+import bank
 
 WEB = lib.REPO / "v2" / "bibliotheca"
 PRIVATE = re.compile(r"[\ue000-\uf8ff\U000f0000-\U000ffffd\U00100000-\U0010fffd]")
@@ -161,19 +162,19 @@ def build(db, folder):
         doc["flaggedPages"] = [page["pdf_page"] for page in flags[digest] + alternatives[digest]]
     save(folder / "manifest.json", documents)
     course = folder / "les.private.json"
-    files = [course] if course.is_file() else []
+    lesson_files = [course] if course.is_file() else []
     routes = []
-    for path in [*files, *sorted(folder.glob("les-*.private.json"))]:
+    for path in [*lesson_files, *sorted(folder.glob("les-*.private.json"))]:
         slug = path.name[4:-13] if path != course else ""
         if path != course:
             if not re.fullmatch("[a-z0-9][a-z0-9_-]*", slug):
                 raise ValueError("Ongeldige lescode")
-            files.append(path)
+            lesson_files.append(path)
         lesson = read(path, {})
         routes.append({"id":lesson["id"], "slug":slug, "title":lesson["title"]})
     matrix = json.loads(subprocess.run(
         ["node", str(lib.REPO / "scripts/v2/audit.mjs"), str(folder / "manifest.json"),
-         str(folder / "hoofdstukken.json"), *map(str, files)], check=True, stdout=subprocess.PIPE).stdout)
+         str(folder / "hoofdstukken.json"), *map(str, lesson_files)], check=True, stdout=subprocess.PIPE).stdout)
     save(folder / "dekking.json", matrix)
     matrix_rows = defaultdict(list)
     for row in matrix["rows"]:
@@ -242,6 +243,9 @@ def build(db, folder):
                                              for other in identifiers[isbn] if other != entry["sha256"]})
     result = {"entries":register, "queue":queue, "pilot":matrix["pilot"], "course":bool(matrix["evidence"])}
     result["courses"] = routes
+    if lesson_files or (folder / 'vragen.sqlite').exists():
+        with closing(bank.connect(folder / "vragen.sqlite")) as questions_db:
+            bank.sync(questions_db, lesson_files)
     for route in routes:
         subprocess.run(["node", str(lib.REPO / "scripts/v2/package.mjs"), str(folder), route["slug"]], check=True)
     save(folder / "register.json", result)

@@ -38,10 +38,17 @@ export function checkKnowledge(data, chapters=[], priorErrors=0) {
     const c=chapterMap.get(s.chapter), claim=c?.claims.find(x=>x.id===s.claim);
     if(!claim) issue('unknown-claim',s.id);
     else if(list(c.missingPrintedPages).some(n=> {
-      const [a,b=a]=s.pages.split(/[–-]/).map(Number);
+      const [a,b=a]=claim.printedPages.split(/[–-]/).map(Number);
       return a<=n && n<=b;
     })) issue('missing-folio',s.id);
-    return [s,c?.sha256,c?.title,c?.author,c?.year,c?.edition,c?.printedPages,c?.pdfPage,c?.pdfEnd,
+    if(c?.folioMap && claim){
+      const [a,b=a]=claim.printedPages.split(/[–-]/).map(Number);
+      const pages=Object.entries(c.folioMap).filter(([n])=>+n>=a&&+n<=b).sort(([a],[b])=>a-b);
+      if(!pages.length || pages.length!==b-a+1 || pages[0][1].pdf!==claim.pdfPage ||
+         pages.at(-1)[1].pdf!==(claim.pdfEnd??claim.pdfPage) || pages.some(([,v])=>!has(v.kant)) ||
+         pages.some(([,v],i)=>i&&v.pdf<pages[i-1][1].pdf))issue('folio-map',s.id);
+    }
+    return [s,c?.folioMap,c?.missingPrintedPages,c?.sha256,c?.title,c?.author,c?.year,c?.edition,c?.printedPages,c?.pdfPage,c?.pdfEnd,
       claim && {...claim,links:undefined}];
   });
   const facets=disciplines[scope.discipline]??scope.requiredFacets;
@@ -130,9 +137,13 @@ export function checkKnowledge(data, chapters=[], priorErrors=0) {
   for(const id of goals.keys())if(!byGoal.has(id))issue('unmapped-goal',id);
   const technical=!priorErrors&&!findings.some(x=>x.severity==='error');
   const developed=technical&&sources.length>0&&rows.length>0;
+  const present=unique(questions.map(q=>q.level));
+  const missingLevels=[1,2,3,4,5].filter(n=>!present.includes(n));
+  if(missingLevels.length)issue('missing-levels',data.id,'warning');
   const didactic=developed&&rows.every(r=>!r.gaps.length);
+  for(const row of rows)Object.assign(row,{technical,developed,didactic:developed&&!row.gaps.length});
   if(complete&&!(didactic&&human))issue('premature-completion',data.id);
-  return {revision,technical,developed,didactic,ai,human,complete:didactic&&human,rows,findings};
+  return {revision,technical,developed,didactic,ai,human,complete:didactic&&human,missingLevels,rows,findings};
 }
 
 // Reject conflicting definitions of a shared component or a question within a release.

@@ -20,7 +20,8 @@ if(lesson.schemaVersion>=3){
   lesson.reviewed=report.ai;
 }
 const read = file=>readFile(new URL(file,web),'utf8');
-const code = (await read('course.mjs')).replace(/^export /gm,'')+'\n'+await read('reader.js');
+const progress=(await read('progress.mjs')).replace(/^import .*$/m,'').replace(/^export /gm,'');
+const code = (await read('course.mjs')).replace(/^export /gm,'')+'\n'+progress+'\n'+await read('reader.js');
 const readStyle = await read('reader.css');
 const html = (await read('reader.html')).replace('/*STYLE*/',()=>readStyle)
   .replace('/*SCRIPT*/',()=>code).replace('/*DATA*/',()=>JSON.stringify(lesson).replaceAll('<','\\u003c'));

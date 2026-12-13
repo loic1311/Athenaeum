@@ -18,7 +18,7 @@ function fixture(){
 test('Eén vraag telt eenmaal in de bank en bij elk getoetst concept',()=>{
   const {data,chapters}=fixture();
   const report=checkKnowledge(data,chapters);
-  assert.deepEqual(report.findings,[]);
+  assert.deepEqual(report.findings.map(f=>f.code),['missing-levels']);
   assert.equal(report.didactic,true);
   assert.equal(report.complete,false);
   assert.deepEqual(report.rows.map(r=>r.unique),[4,4]);
@@ -58,4 +58,34 @@ test('Geen onbevraagde component, verweesde bron of cyclus wegmiddelen',()=>{
   const r=checkKnowledge(data,chapters);
   for(const code of ['cycle','unsupported','onbevraagd'])assert(r.findings.some(f=>f.code===code));
   assert.equal(r.technical,false);
+});
+
+import {transferAttempts} from '../../v2/paideia/progress.mjs';
+test('Twee lokale profielen, dubbele import, oude versie, onjuiste score en onderbroken toets',()=>{
+  const {data}=fixture();
+  const a={question:'a',unit:'u',time:20,component:'g',version:'1',level:1,answer:0,earned:1,max:1,self:false};
+  const source={profile:'one',id:data.id,version:'old',events:[a,{...a,time:21,earned:0},{...a,time:22,version:'0'}],attempt:{},drafts:{}};
+  assert.throws(()=>transferAttempts(data,source,'two',[]));
+  assert.equal(transferAttempts(data,source,'one',[]).added,0);
+  data.compatible={old:['a']};
+  const plan=transferAttempts(data,source,'one',[]);
+  assert.equal(plan.added,1);
+  assert.equal(plan.skipped,2);
+  assert.equal(plan.attempt,undefined);
+  assert.equal(transferAttempts(data,source,'one',plan.events).added,0);
+  assert.equal(source.events.length,3);
+  assert.throws(()=>transferAttempts(data,{...source,profile:null},'one',[]));
+});
+test('Spreadcontrole detecteert een ontbrekend blad en een verschoven pdf-anker',()=>{
+  const {data,chapters}=fixture();
+  const chapter=chapters[0];
+  const claim=chapter.claims[0];
+  Object.assign(claim,{printedPages:'3–4',pdfPage:2,pdfEnd:3});
+  chapter.folioMap={3:{pdf:2,kant:'rechts'},4:{pdf:3,kant:'links'}};
+  const failures=()=>checkKnowledge(data,chapters).findings.filter(x=>x.severity==='error').map(x=>x.code);
+  assert.deepEqual(failures(),[]);
+  chapter.folioMap[4].pdf=2;
+  assert(failures().includes('folio-map'));
+  chapter.missingPrintedPages=[4];
+  assert(failures().includes('missing-folio'));
 });

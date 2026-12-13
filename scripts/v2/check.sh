@@ -7,3 +7,4 @@ python3 scripts/v2/test_bibliotheca.py
 python3 scripts/v2/test_register.py
 python3 scripts/v2/test_quality.py
 node scripts/v2/audit.mjs >/dev/null
+python3 scripts/v2/test_bank.py
