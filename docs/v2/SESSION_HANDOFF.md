@@ -1,6 +1,16 @@
 # Overdracht · 14 december 2026
 
-## Fase 06 · Technische oplevering op de ontwikkelbranch
+## Fase 06 · Verfijning, installatieversie 209
+
+Startpunt `5eb2703221ac108dc2afc4e4364b7d0cecd9227f`. De nieuwe uitvoerbare code staat op `51827293b793466ba4444b23bc6af78209af35fe` op `dev/athenaeum-2.0`. Gebruik `git log -1` voor de daaropvolgende documentatiecommit. Geen productie- of gegevenswijzigingen.
+
+- De wijk en de kop blijven in dezelfde navigatieomgeving. De gevelcamera verandert hoogte, hoek en afstand. De bol gebruikt lokale kustlijnen, draaibediening en zeven indicatieve zoekzones. Bij de overgang naar de tijdsbalk blijft het bolbeeld als teruglink zichtbaar. Zie [bediening en beperkingen](WIJK.md).
+- Na een fout met de mobiele onderbalk is de vervaging verplaatst naar de achtergrondlaag. Bij maximale zoom reserveert de projectie ruimte tussen opschriften. Alle zeven ingangen waren bij de laatste proef op acht formaten bereikbaar in 2D en 3D, ook na herhaald draaien en zoomen.
+- Lokaal 71 Node- en 19 Python-tests geslaagd, inclusief controle van projectie en heen- en terugroutes. Catalogus, manifest, JavaScript en releasecontrole geslaagd. [CI](https://github.com/loic1311/Athenaeum/actions/runs/49378897659) bevestigt 22 browsertests met Chromium en WebKit, tijdelijke PostgreSQL en Supabase. Eén Python-proef is in CI overgeslagen en lokaal uitgevoerd.
+- Gecontroleerd in de besloten proef met fictief profiel en in de losse HTML zonder externe aanvragen. Beide lesversies, antwoordmodel, bron, hervatting en toetsconcept werken. Afzonderlijke proef met het archief op de codecommit bevestigt het uitgebreide dossier, beide proeflessen en de klassieke lesroute. Het pakket en de beelden blijven privé.
+- Resultaten en onzekerheden staan in [de meting](PERFORMANCE_BUDGET.md). Eerst fysieke bediening en vloeiendheid beoordelen, daarna pas fase 07 bij opdracht. Op de ontwikkelbranch kan men de vorige toestand afzonderlijk bekijken met `git worktree add --detach ../wijk-208 5eb2703`. Gebruik daarvoor een apart testprofiel en een andere lokale poort. Laat de actieve werkmap en studiegegevens staan.
+
+## Archief · Technische oplevering 208
 
 Werk uitsluitend op `dev/athenaeum-2.0`. Het functionele checkpoint is `108c2ca0460638679841964809243465e96e2823`. Na de documentatie op `1d452c7` is de ondergrond van de camerabalk in liggende stand nog op het donkere HUD-groen gezet. Dit is installatieversie 208. Bepaal het laatste checkpoint met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Controleer HEAD, upstream, status en eigen wijzigingen vóór nieuw werk. Het gepubliceerde product is in deze fase ongemoeid gelaten.
 

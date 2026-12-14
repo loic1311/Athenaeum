@@ -44,7 +44,7 @@ De telling omvat questions en academic uit makePool, zonder practice-varianten. 
 | Ingang | Geïntegreerd | Bestaande route of volgende stap |
 |---|---|---|
 | Start | `#wijk` en de kale URL, licht, decoratie, camera, 2D, zoekvenster, profiel, meldingen, instellingen, studieactiviteit | `#vandaag`, `#leer`, `#dagles`, `#meer` en de oude deeplinks blijven bestaan |
-| Paideia | Atlas met tijdlagen, zeven paden, tijdsbalk, twee lokale lesversies, bronvensters en oefeningen | Historiai ontsluit vijf titelgroepen. Zelfstandige dossiers volgen vanaf fase 13 |
+| Paideia | Draaibare wereldbol, vlakke kaart, regio- en periodefilters, zeven paden, tijdsbalk, twee lokale lesversies, bronvensters en oefeningen | Historiai ontsluit vijf titelgroepen. Zelfstandige dossiers volgen vanaf fase 13 |
 | Lingua | Klassieke talen en moderne ERK-trajecten gescheiden | Vier bestaande talen. Engels wacht op inhoud in fase 09 |
 | Bibliotheca | Zoekbare leeszaal met facetten, dossierkoppelingen en paginering | Volledig lokaal register met auteurs, hoofdstukken, componenten, dekking, tekstzoeken en leesproblemen |
 | Encyclopaedia | Thematische ingangen, algemeen zoeken en kenniscatalogus | Beschikbare lessen openen rechtstreeks. Niet ontwikkelde disciplines staan als zodanig gemarkeerd |
@@ -55,3 +55,7 @@ De telling omvat questions en academic uit makePool, zonder practice-varianten. 
 De verborgen zoekingang toont lokaal uitsluitend een vergrendelde ruimte. Er zijn geen nieuwe toegangsrechten of gevoelige functies geactiveerd.
 
 De leeszaal toont twaalf uitgaven per pagina. Combineer zoektekst, geverifieerde of aangeleverde auteursnamen, vakgebied en registratiekenmerk. Er zijn aparte keuzes voor claims, paginalacunes, extractiefouten, leesbaarheidscontrole en onvolledige beschrijving. Een trefferaantal bij claims zegt niets over de volledige analyse van een publicatie. Het volledige dossier blijft bij Bibliotheca. De losse voorvertoning bevat alleen het overzicht en de twee studie-edities.
+
+## Navigatie in versie 209
+
+De zeven gebouwen behouden één kop met gereedschappen. Het centrale beeld gaat via een cameravlucht over in de binnenruimte. Paideia geeft toegang tot zeven indicatieve zoekgebieden met zichtbare naam, contour en gekleurde vulling. Vanuit de tijdsbalk brengt een miniatuur de lezer terug naar de gekozen regio. Vanuit directe links blijft de tekstuele terugweg beschikbaar. De twee lokale lesversies delen deze route. Klassieke onderdelen gebruiken hun bestaande weergave. Alle rechten, profielgrenzen en opslagcodes blijven behouden.

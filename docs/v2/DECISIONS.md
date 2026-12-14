@@ -37,3 +37,10 @@ Behoud de oude doel-ID’s en voeg een eigen laag voor gedeelde kenniscomponente
 - Vernieuw het offline manifest samen met de ingang en de serviceworker bij een wijziging in de wijk. Versie 207 vervangt 206 op de ontwikkelbranch. Behoud de oudere app en de eigen opslag per profiel.
 
 Bij de controle op een liggend scherm van 844 × 390 bleek de papierkleur zichtbaar tussen de cameraknoppen. De wijk gebruikt voortaan de donkere HUD-kleur achter alle knoppen, ook als het landschap daar geen pixels tekent. Vernieuw hiervoor de installatiecache naar 208.
+
+## 14 december 2026 · Navigatie 209
+
+- Behoud de hashrouter en geef hem één doorlopende wijkomgeving. Verbind beelden met de View Transitions API. Geef de oude WebGL-resources vrij voordat de volgende scène wordt geladen. Twee gelijktijdige 3D-contexten zouden op kleine apparaten onnodig geheugen opeisen.
+- Gebruik een eigen orthografische projectie met de lokale kustlijnen. De CPU berekent het zichtbare halfrond op lagere resolutie tijdens beweging en op hogere resolutie bij stilstand. Er is geen externe kaartendienst, sleutel of licentiebetaling nodig. De navigatievlakken en hun kleuren vormen een aparte laag.
+- Maak onderscheid tussen een annuleerbare vlucht vóór navigatie en het overslaan van de animatie nadat het adres gewijzigd is. Bewaar regio en periode in geheugen, gescheiden van studieactiviteit en lesversie.
+- Houd de private proef en de opnames buiten de repository. De codebasis voor de afzonderlijke proef is `5182729`. De bijbehorende installatiecache is 209.

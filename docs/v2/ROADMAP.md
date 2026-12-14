@@ -2,6 +2,8 @@
 
 ## Fase 06 · Actuele volgorde vanaf 14 december 2026
 
+Versie 209 verbindt de wijk met de wereldbol en de gekozen tijdsbalk. [Technische controle](https://github.com/loic1311/Athenaeum/actions/runs/49378897659) op `5182729`. De besloten proef herneemt de route in de echte lesomgeving. Beoordeel eerst op een fysieke telefoon en tablet de terugbeweging, leesbaarheid, draaibediening en vertraging bij de laatste scherpe weergave. Behoud de lichtere variant en controleer geheugen over een langere sessie. Fase 07 blijft afzonderlijk.
+
 | Fase | Opdracht | Bewijs voor overgang |
 |---|---|---|
 | 05B | Kenniscomponenten, twee lessen en lokale vraagindex | Geïmplementeerd en getest. De menselijke broncontrole en ijking van essaybeoordelingen staan open. Zie [overdracht](SESSION_HANDOFF.md) |

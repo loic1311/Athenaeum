@@ -69,3 +69,24 @@ Bij tien rondgangen via Playwright met elementverwijzingen op desktop steeg de d
 ### Laatste correctie voor liggende schermen
 
 Versie 208 voegt 53 bytes CSS toe aan de afmetingen hierboven. De installatiekern is 880.092 B, samen met de optionele wijk 898.639 B en het volledige leerpakket 3.753.947 B. Gzip per bestand levert voor de kern 304.655 B en voor het leerpakket 1.304.087 B. Het grafische programma, de gegevens en het cameragedrag bleven ongewijzigd.
+
+## Meetronde 209 · 14 december 2026
+
+Zelfde telwijze voor beide commits. Tel de bestanden van elk manifest inclusief index.html rechtstreeks vanuit Git. Comprimeer per bestand via Node 24 gzip. De eerdere meting met de lokale server omvat ook de aanpassing van de ingang door de server.
+
+| Onderdeel | 208 in Git | 209 in Git | 209 gzip |
+|---|---:|---:|---:|
+| Installatiekern | 879.796 B | 903.823 B | 312.407 B |
+| Optionele 3D-laag | 18.547 B | 18.704 B | 8.400 B |
+| Volledig leerpakket volgens all | 3.753.651 B | 3.777.678 B | 1.311.839 B |
+
+De kern groeide met 24.027 B of 7.933 B na gzip. In de lokale browsercache telden 67 ingangen samen 904.122 B en 71 met het 3D-pakket 922.826 B. Eén koude opstart van de lokale app per formaat zonder serviceworker leverde 63 responsen en 853.734 B vanaf loopback, inclusief 73.586 B besloten registermetadata. De twee lesbestanden laden apart.
+
+| Chromium 158, SwiftShader | Eerste canvas plus twee frames | JS-heap na 1,15 s | Tien gesynchroniseerde camerastappen |
+|---|---:|---:|---:|
+| 1440 × 920 | 550 ms | 5.205.876 B | 1.252 ms |
+| 390 × 844 | 338 ms | 4.334.848 B | 476 ms |
+
+De proef wacht op een pixeluitlezing en twee framecallbacks per stap. Dit meet kosten van softwarematige hertekening. Het meet geen zichtbare framerate van een telefoon. In de losse proef duurde de selectie van Italië 1.042 en 1.004 ms, met respectievelijk 30 en 25 canvasupdates. De langste tussenpoos op smal scherm was 236 ms. Controleer het opschalen aan het einde op echte hardware vóór verdere verzwaring.
+
+Tien wissels tussen plattegrond en bol met gereduceerde beweging. Met door Playwright vastgehouden elementverwijzingen stegen de buffers na opruiming tot 103.476.569 B. Bij wachten op booleans zonder elementverwijzingen bleven ze op beide formaten na 1, 5 en 10 rondgangen 10.164.536 B met telkens 35 luisteraars. Op desktop steeg het aantal DOM-knopen bij de laatste meting van 410 naar 660, mobiel bleef het 411. Een langere controle met actieve animaties en GPU-profiel blijft nodig. Deze cijfers bewijzen geen lekvrije applicatie.
