@@ -716,3 +716,43 @@ test('Geen 3D-download beschikbaar houdt de wijk bruikbaar', {timeout:20_000},as
     await page.locator('.pathList').waitFor();
   } finally {await context.close()}
 });
+
+test('3D-selectie kan afgebroken worden en contextverlies bewaart alle zeven links', {timeout:45_000},async()=>{
+  const context=await browser.newContext({viewport:{width:820,height:990},serviceWorkers:'block',reducedMotion:'no-preference'});
+  try {
+    const page=await context.newPage();
+    await page.addInitScript(()=>localStorage.setItem('athenaeum/v2/court',JSON.stringify({quality:'low'})));
+    await page.goto(baseURL+'#wijk');
+    await page.waitForSelector('#court canvas, #court .message:not(:empty)',{timeout:12000});
+    const canvas=page.locator('#court canvas');
+    if(!await canvas.count()){
+      assert.equal(await page.locator('#court[data-mode=plan] .pin').count(),7);
+      return;
+    }
+    await page.evaluate(()=>{
+      document.querySelector('[data-site="3"]').click();
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    });
+    await page.waitForTimeout(1000);
+    assert.ok(page.url().endsWith('#wijk'));
+    await page.locator('[data-camera=right]').click();
+    const before=await page.evaluate(()=>sessionStorage.getItem('athenaeum/wijk/view'));
+    assert.ok(JSON.parse(before).turn>0);
+    await page.evaluate(()=>{
+      document.querySelector('[data-site="2"]').click();
+      document.querySelector('[data-site="1"]').click();
+    });
+    await page.locator('.room1').waitFor({timeout:9500});
+    await page.goBack();
+    await canvas.waitFor({timeout:9000});
+    assert.equal(before,await page.evaluate(()=>sessionStorage.getItem('athenaeum/wijk/view')));
+    await canvas.evaluate(el=>{
+      const loss=el.getContext('webgl2').getExtension('WEBGL_lose_context');
+      if(loss)loss.loseContext();
+      else el.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+    });
+    await page.locator('#court[data-mode=plan] .pin').first().waitFor({timeout:7000});
+    assert.equal(await page.locator('#court .pin').count(),7);
+    assert.equal(await canvas.count(),0);
+  } finally {await context.close()}
+});

@@ -1,11 +1,14 @@
 import {neutral,clamp,camera,layout,transit,flight} from './model.mjs';
-export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icons,selected=0}){
+export function zone(host,{names,states,light,quality,motion,onEnter,onMode,selected=0}){
  let pose={...neutral},running,dispose,cam,w,h,sites,narrow,canvas,render,scene,low,dead=false;
  const abort=new AbortController(),on=(node,event,handler,opts={})=>node.addEventListener(event,handler,{...opts,signal:abort.signal});
  const items=[...host.querySelectorAll('[data-site]')];
  const bed=host.querySelector('.terrain');
  const plan=host.querySelector('.plan');
- let fast=false,previous=0;
+ let fast=false,previous=0,settle,queued;
+ function cancelPending(){
+   clearTimeout(settle);cancelAnimationFrame(queued);queued=null;
+ }
  const poseKey='athenaeum/wijk/view';
  try{
    const stored=JSON.parse(sessionStorage.getItem(poseKey));
@@ -15,6 +18,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
  }catch{}
  function stop(){
    fast=false;
+   cancelPending();
    running?.();running=null;
    host.classList.remove('moving');
  }
@@ -22,7 +26,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
    if(dead||!w||!h||document.hidden)return;
    cam=camera(w,h,view);
    if(render){
-     const ratio=fast?Math.min(.7,660/w):low?Math.min(.95,800/w):Math.min(devicePixelRatio,1.65,2050/w);
+     const ratio=fast?Math.min(.66,540/w):low?Math.min(.95,800/w):Math.min(devicePixelRatio,1.65,2050/w);
      const W=Math.round(w*ratio),H=Math.round(h*ratio);
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
      render.draw(cam,light);
@@ -38,6 +42,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
    }
  }
  function update(){
+   if(w===bed.clientWidth&&h===bed.clientHeight)return;
    const size=layout(bed.clientWidth,bed.clientHeight);
    w=bed.clientWidth;h=bed.clientHeight;sites=size.sites;
    if(render&&narrow!==size.narrow)render.upload(scene.geometry(sites,states,light.palette,low));
@@ -47,7 +52,8 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
  function fallback(reason){
    stop();
    if(dead)return;
-   dispose?.();render=null;canvas?.remove();
+   if(canvas?.isConnected)canvas.remove();
+   dispose?.();render=null;
    host.dataset.mode='plan';plan.hidden=false;
    for(const node of items)node.removeAttribute('style');
    onMode(false,reason);
@@ -59,6 +65,20 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
    selected=i;
    host.classList.add('moving');
    host.dataset.destination=String(i);
+   // A GPU-less browser can take hundreds of milliseconds per redraw. Render the
+   // wider scene once and run the change in field of view on the compositor.
+   if(render.software&&canvas.animate&&quality!=='high'){
+     const [x,y]=cam.project(sites[i][0],3,sites[i][1]);
+     const outbound=i===0;
+     if(outbound)draw({...pose,zoom:pose.zoom*.48});
+     else draw();
+     const dst=outbound?'scale(1)':`translate(${(w/2-x)*1.6}px,${(h/2-y)*1.6}px) scale(1.95)`;
+     const anim=canvas.animate([{transform:outbound?'scale(2.08333)':'scale(1)'},{transform:dst}],{
+       duration:790,fill:'both',easing:'cubic-bezier(.39,0,.19,1)'});
+     running=()=>{anim.onfinish=null;anim.cancel()};
+     anim.onfinish=()=>{if(!dead&&running){running=null;onEnter(i)}};
+     return;
+   }
    running=flight(900,t=>{
      const now=performance.now();
      if(quality==='auto'&&previous&&now-previous>54)fast=true;
@@ -67,10 +87,15 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
    },()=>{running=null;onEnter(i)});
  }
  function adjust(zoom,turn,reset=false){
-   stop();
+   if(running)stop();
    pose=reset?{...neutral}:{...neutral,zoom:clamp(pose.zoom+zoom,.82,1.52),turn:clamp(pose.turn+turn,-.23,.23)};
    try{sessionStorage.setItem(poseKey,JSON.stringify(pose))}catch{}
-   draw();
+   if(!render||reset){cancelPending();fast=false;draw();return}
+   // Coalesce wheel, drag and repeated key input. Restore detail only at rest.
+   fast=quality==='auto'||quality==='low';
+   if(!queued)queued=requestAnimationFrame(()=>{queued=null;draw()});
+   clearTimeout(settle);
+   if(fast)settle=setTimeout(()=>{if(!dead&&!running){fast=false;draw()}},180);
  }
  function pick(e){
    if(!render||!cam)return -1;
@@ -106,7 +131,8 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
      canvas.setAttribute('aria-hidden','true');
      on(canvas,'webglcontextlost',e=>{e.preventDefault();fallback('Grafische context verloren. De plattegrond blijft beschikbaar.')});
      low=quality==='low'||(quality==='auto'&&(narrow||navigator.hardwareConcurrency<=4));
-     render=scene.renderer(canvas,scene.geometry(sites,states,light.palette,low),low);
+     render=scene.renderer(canvas,lite=>scene.geometry(sites,states,light.palette,lite),low,quality==='auto');
+     low=render.lite;
      dispose=()=>{render?.dispose();dispose=null};
      bed.prepend(canvas);
      plan.hidden=true;host.dataset.mode='space';

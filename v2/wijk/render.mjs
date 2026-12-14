@@ -58,9 +58,13 @@ void main(){
  col=mix(col,fog,mist*.91);
  outColor=vec4(col+(grain-.5)*.027,1.);
 }`;
-export function renderer(canvas,mesh,lite=false){
+export function renderer(canvas,makeMesh,lite=false,automatic=false){
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:!lite,powerPreference:'low-power'});
  if(!gl)throw Error('WebGL 2 ontbreekt');
+ // Local capability check only. Never log or persist the GPU string.
+ const ext=gl.getExtension('WEBGL_debug_renderer_info');
+ const software=!!ext&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+ if(automatic&&software)lite=true;
  const program=gl.createProgram();
  function attach(type,code){
    const shader=gl.createShader(type);
@@ -94,7 +98,7 @@ export function renderer(canvas,mesh,lite=false){
    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
    shadowHour=undefined;
  }
- upload(mesh);
+ upload(makeMesh(lite));
  function draw(camera,light){
    const {day,gold,hour}=light;
    if(gl.isContextLost())return;
@@ -115,5 +119,5 @@ export function renderer(canvas,mesh,lite=false){
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.drawArrays(gl.TRIANGLES,0,count);
  }
- return {draw,upload,dispose(){gl.deleteFramebuffer(fb);gl.deleteTexture(depth);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()}};
+ return {draw,upload,software,lite,dispose(){gl.deleteFramebuffer(fb);gl.deleteTexture(depth);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()}};
 }

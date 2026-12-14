@@ -9,6 +9,35 @@ import register
 
 
 class RegisterTest(unittest.TestCase):
+    def test_only_public_runtime_paths_are_allowed(self):
+        actual = register.app_paths()
+        self.assertIn("/app/index.html", actual)
+        self.assertIn("/app/v2/wijk/scene.mjs", actual)
+        for key in ["index.sqlite", "wijk-data", "register.json", "les.private.json", "AGENTS.md", "../"]:
+            self.assertNotIn("/app/" + key, actual)
+        self.assertFalse(any("private" in key or ".." in key for key in actual))
+
+    def test_local_district_uses_metadata_and_preserves_partial_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            register.save(root / "register.json", {
+                "entries":[{"title":"Test", "state":"check", "chapters":[
+                    {"missingPrintedPages":[4,5],"claims":[{"claim":"never copy this"}]}]}],
+                "queue":[{"state":"check"},{"state":"failed"}],
+                "courses":[{"slug":"","id":"a","title":"A"},{"slug":"../bad","id":"b"}]
+            })
+            lesson = {"version":"1.0", "id":"a", "questions":[{"answer":"never copy this"}],
+                      "units":[{"components":["A","B"]}]}
+            register.save(root / "les.private.json", lesson)
+            register.save(root / "wijk.private.json", {"years":{"a":-47}})
+            out = register.district_data(root)
+            self.assertEqual((out["indexed"],out["total"]),(1,2))
+            self.assertEqual(out["books"][0]["gaps"],[4,5])
+            self.assertEqual(out["books"][0]["claims"],1)
+            self.assertEqual(len(out["courses"]),1)
+            self.assertEqual(out["courses"][0]["goals"],2)
+            self.assertEqual(out["courses"][0]["year"],-47)
+            self.assertNotIn("never copy this",json.dumps(out))
     def test_bookmark_with_unpaired_surrogate_roundtrips(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "meta.json"

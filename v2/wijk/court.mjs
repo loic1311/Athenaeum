@@ -5,7 +5,15 @@ import {zone} from './zone.mjs';
 import {exhibit,esc} from './rooms.mjs';
 const storeKey='athenaeum/v2/court';
 const titles=Object.fromEntries(ids.map((id,i)=>[id,buildings[i]]));
-const getPrefs=()=>{try{return JSON.parse(localStorage.getItem(storeKey))||{}}catch{return {}}};
+const getPrefs=()=>{
+ try{
+   const p=JSON.parse(localStorage.getItem(storeKey))||{};
+   return {quality:['plan','high','low'].includes(p.quality)?p.quality:'auto',
+     hour:['8','11','18','23'].includes(p.hour)?p.hour:'',
+     season:['lente','zomer','herfst','winter','uit'].includes(p.season)?p.season:'',
+     still:p.still===true};
+ }catch{return {}}
+};
 const setPrefs=p=>{try{localStorage.setItem(storeKey,JSON.stringify(p));return true}catch{return false}};
 let current=-1;
 const opts=(list,value)=>list.map(([k,label])=>`<option value="${k}" ${String(k)===String(value)?'selected':''}>${label}</option>`).join('');
@@ -35,7 +43,7 @@ export function mount(root,env){
    const item=byId.get(id);
    if(item)state[['la','grc','it','fr','en'].includes(item.track)?1:item.track==='knowledge'?3:item.track==='traditio'?4:0].push(row.at);
  }
- for(const rec of records)if(rec.kind==='exam')state[5].push(rec.at);
+ for(const rec of records)if(profile&&rec.profile===profile.id&&rec.kind==='exam')state[5].push(rec.at);
  const states=state.map(arr=>activity(arr));
  const prefs=getPrefs(),reduce=media();
  const parent=sub==='les'?'wijk/paideia/rome':sub?'wijk/paideia':page?'wijk':'vandaag';

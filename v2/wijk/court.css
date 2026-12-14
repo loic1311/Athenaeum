@@ -129,16 +129,17 @@ body.in-court{overflow:hidden;background:#132929}
  #court .villa{width:18vh}
 }
 @media(prefers-reduced-motion:no-preference){#court:not(.still) .arrival{animation:land-in .6s both}}
-@keyframes land-in{from{opacity:.2;transform:scale(1.05)}to{opacity:1;transform:none}}
+@keyframes land-in{from{opacity:.2;transform:scale(.975)}to{opacity:1;transform:none}}
 #court .atlasView,#court .interior{display:grid;grid-template-columns:1.55fr 1fr;min-height:100%}
 #court .sea,#court .wall{background:radial-gradient(ellipse at 38% 41%,#295b58,#0f3032 72%);position:sticky;top:0;align-self:start;height:calc(100dvh - 62px);overflow:hidden;color:var(--gold);display:flex;flex-direction:column;justify-content:space-between}
 #court .sea:before,#court .wall:before{content:'';position:absolute;inset:16px;border:1px solid #e3c68273;outline:1px solid #e3c68252;outline-offset:5px;border-radius:4px;pointer-events:none;z-index:2}
 #court .latitudes,#court .key{display:flex;align-items:center;justify-content:space-between;padding:32px 38px;gap:14px;z-index:1}
 #court .key{justify-content:flex-start;font-size:13px;font-family:var(--face);letter-spacing:.04em}
 #court .key .rose{position:static;transform:none}
-#court .mapField{flex:1;display:grid;place-items:center;min-height:0}
-#court .globe{position:relative;width:min(92%,104vh);border:1px solid #e4c69188;box-shadow:0 12px 50px #090f0d50}
-#court .globe svg{display:block;width:100%;height:auto}
+#court .mapField{background:#163b39;contain:paint;flex:1;display:grid;place-items:center;min-height:0}
+#court .globe{background:#163b39;position:relative;width:min(92%,104vh);border:1px solid #e4c69188;box-shadow:0 12px 50px #090f0d50}
+#court .atlasView .sea{contain:paint;isolation:isolate;background-color:#143735}
+#court .latitudes,#court .key{background-color:#163b39}
 #court .locus,#court .locus[aria-pressed=true]{position:absolute;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:100%;color:#0d2726;background:transparent}
 #court .locus i,#court .pathEntry i{width:15px;height:15px;background:var(--colour);border-radius:50%;box-shadow:0 0 0 3px #fff5cd,0 0 0 5px #112c28,0 0 0 11px #1c3e3a32}
 #court .locus span{position:absolute;top:80%;background:#102729f2;color:#fff4d7;padding:3px 8px;border-radius:3px;font:14px var(--face);white-space:nowrap}
@@ -234,7 +235,7 @@ body.in-court{overflow:hidden;background:#132929}
  #court .folio,#court .shelf{padding:26px 20px}
  #court .entry .rowLink{font-size:18px}
 }
-#court .globe img{display:block;width:100%;height:auto}
+#court .globe img{isolation:isolate;clip-path:inset(0);display:block;width:100%;height:auto}
 #court .range{display:block;text-align:left;width:100%;font-size:13px;border-top:1px solid #baab9099;padding:5px 0}
 #court .range:before{content:'';display:block;margin-left:var(--a);width:max(5px,calc(var(--b) - var(--a)));background:var(--colour);height:5px;border-radius:4px;margin-bottom:4px}
 #court .parallel:not(:empty){margin:-13px 0 22px}
@@ -266,3 +267,15 @@ body.in-court{overflow:hidden;background:#132929}
  #court[data-page=""] .court-view{overflow:auto}
  #court .villa{width:min(14vw,17vh)}
 }
+#court .folio{position:relative;z-index:3}
+#court .sea .mapField{position:relative;isolation:isolate}
+#court .globe{box-shadow:none}
+#court .terrain canvas{transform-origin:50% 50%}
+#court.moving .pin{opacity:0}
+#court .scale button:focus-visible{outline-color:#884223!important}
+#court .sheet [data-offline]{margin-top:8px}
+#court .sheet .feedback:empty{display:none}
+#court .adjacent button:hover{text-decoration:underline}
+#court .reading .filters button:disabled{opacity:.52;cursor:default}
+#court .room3 .wall h1{font-size:clamp(30px,4.15vw,80px)}
+@media(max-height:430px){#court .pin{min-height:44px}}
