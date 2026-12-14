@@ -31,4 +31,60 @@ function facade(i,state){
  return `<svg class="villa" viewBox="0 0 200 130" stroke="currentColor" stroke-width="1.7" fill="#143636" aria-hidden="true"><path d="${cap}"/><path d="M20 56H180V119H20ZM16 64H184M10 119H190V125H10Z"/><path d="M86 118V90A14 14 0 0 1 114 90V118Z"/>${times(6,j=>`<path transform="translate(${28+j*18+(j>2?44:0)} 0)" d="M0 111V79a5 5 0 0 1 10 0v32Z" fill="${j<state.amount*6?'#f5c677':'#0a2223'}"/>`)}${i===5?'<circle cx="100" cy="31" r="13"/><path d="M100 22V31H109"/>':''}</svg>`
 }
 export const planArt=states=>`<div class="plan" aria-hidden="true"><div class="garden">${compass('min(21vw,26vh)')}${states.map((s,i)=>facade(i,s)).join('')}</div></div>`;
-export const mural=i=>`<svg class="mural" viewBox="0 0 1200 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><circle cx="930" cy="126" r="115" fill="#ffdda5"/><path d="M0 76Q430 15 750 138T1200 43V240H0" fill="#753c30" opacity=".58"/><g fill="#4b2d26">${times(15,k=>`<path transform="translate(${470+56*k} ${85+(k*37+i*11)%72})" d="M0 0h56v160h-9V49a20 20 0 0 0-40 0v111H0ZM-2 -8H58V-2H-2Z"/>`)}</g><path fill="#352a25" d="M0 205Q540 154 900 222L1200 178V240H0Z"/></svg>`;
+// Silhouettes are section dividers, not reconstructions of individual sites.
+export function mural(i){
+ const [sky,haze,ink]=[
+   ['#ca825a','#8e563d','#402c29'],['#ebb960','#b98543','#493126'],
+   ['#6babb7','#457580','#193c48'],['#c99361','#985537','#472b25'],
+   ['#839d80','#586c5a','#223631'],['#cd8554','#a9573e','#40232a'],
+   ['#927e9b','#67516d','#2b2538'],['#729690','#45625b','#1d3030']
+ ][i];
+ const repeat=(n,x,y,dx,d)=>times(n,k=>`<path transform="translate(${x+k*dx} ${y})" d="${d}"/>`);
+ const column="M0 0h32v6h-4v4h-3l3 94h4v6H0v-6h4l3-94H4V6H0Z";
+ const arch="M0 0h60v138h-6V47a24 24 0 0 0-48 0v91H0Z";
+ let subject;
+ switch(i){
+ case 0:
+   subject='<path d="M624 229l15-58h68l11-49h54l9-38h46V49h96v35h44l12 38h56l11 49h71l16 58Z"/><path d="M746 223l100-139h46l-33 139" fill="'+haze+'"/>'+times(10,k=>`<path d="M${755+k*7} ${212-k*11}h${96-k*5}v-4h-${96-k*5}Z"/>`);
+   break;
+ case 1:
+   subject='<path d="M560 225L755 79l167 146Zm190 0L985 32l222 193Z"/><path opacity=".6" fill="'+haze+'" d="M985 32l-47 192h-190ZM755 79l-31 147H560Z"/>';
+   break;
+ case 2:
+   subject='<path d="M687 87L879 30l190 57Zm11 3h362v13H698ZM688 212h384v8H688Zm-12 10h408v9H676Z"/>'+repeat(8,709,103,44,column);
+   break;
+ case 3:
+   subject=repeat(12,511,78,60,arch)+repeat(18,511,41,40,'M0 0h40v36h-5V23a15 15 0 0 0-30 0v13H0Z')+'<path d="M510 35h700v6H510ZM510 76h700v6H510Z"/>';
+   break;
+ case 4:
+   subject=repeat(3,645,145,170,'M0 82V-37H-9L34-102l43 65h-9V82Z')+repeat(20,551,154,32,'M0 0v-10h17V0h15v73H0Z')+repeat(3,673,93,170,'M0 0h4v-77l31 12-27 9V0Z');
+   break;
+ case 5:
+   subject='<path d="M688 186q180 20 357-7l-61 36H739ZM866 27h6v164h-6ZM720 93h135l-2 82q-77-17-151 0Zm166-29 117 94-117 4ZM879 32l57 11-57 9ZM562 219h670v5H562Z"/>';
+   break;
+ case 6:
+   subject=repeat(6,527,169,102,'M0 0l100-51v103H0Z')+repeat(3,813,43,86,'M0 0h24v7h-3l6 144H-3L3 7H0Z')+repeat(9,638,173,54,'M0 0h36v12H0Z').replaceAll('<path ','<path fill="'+haze+'" ');
+   break;
+ default:
+   subject=repeat(4,641,133,66,column)+repeat(2,1040,97,70,column)+'<path d="M628 113h249v19H628Zm401-34h136v17h-136ZM883 204h120v30H883Z"/>';
+ }
+ return `<svg class="mural" viewBox="0 0 1200 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true">
+ <rect width="1200" height="240" fill="${sky}"/><circle cx="957" cy="132" r="112" fill="#ffe0a2"/>
+ <g stroke="#fff4d3" opacity=".27">${times(14,k=>`<path d="M480 ${26+k*13}h718"/>`)}</g>
+ <path d="M0 76Q430 15 750 138T1200 43V240H0" fill="${haze}" opacity=".79"/>
+ <g fill="${ink}">${subject}<path d="M0 205Q540 154 900 222L1200 178V240H0Z"/></g></svg>`;
+}
+
+// The endpapers use the proportions of the buildings. Only draw the open room.
+export function endpaper(i){
+ const bays=i===2?5:i===4?3:7, step=600/bays;
+ const arches=times(bays,n=>`<g transform="translate(${n*step} 0)">
+ <path d="M4 168V87a${step/2-4} 53 0 0 1 ${step-8} 0V168M0 94h10m${step-20} 0h10M0 160h${step}"/>
+ ${i===2?times(4,k=>`<path d="M12 ${94+17*k}h96" stroke-width="2"/>${times(12,j=>`<path d="M${15+j*8} ${93+17*k}v-${9+(j+k*3)%6}" stroke-width="5"/>`)}`):''}</g>`);
+ const vault=times(11,k=>`<path d="M300 -115L${k*100-200} 335"/>`);
+ const rings=times(6,k=>`<ellipse cx="300" cy="-105" rx="${140+55*k}" ry="${150+27*k}"/>`);
+ const stars=times(86,k=>`<circle cx="${(k*133)%594}" cy="${30+k*197%844}" r="${k%4===0?2:1}" fill="currentColor"/>`);
+ return `<svg class="leaf" viewBox="0 0 600 900" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
+ <g opacity=".63">${i===3?stars:vault}${rings}</g>
+ <g transform="translate(0 715)">${arches}<path d="M0 168h600M0 172h600M0 177h600"/></g></svg>`;
+}

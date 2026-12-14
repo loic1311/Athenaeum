@@ -132,7 +132,7 @@ export function mount(root,env){
    if(el.hasAttribute('data-dismiss')||el.tagName==='A')sheet.close();
    if(el.hasAttribute('data-profile')){sheet.close();env.account()}
    if(el.dataset.mode)change({quality:el.dataset.mode});
-   if(el.hasAttribute('data-save'))change(Object.fromEntries([...sheet.querySelectorAll('[data-option]')].map(i=>[i.dataset.option,i.type==='checkbox'?i.checked:i.value])));
+   if(el.hasAttribute('data-save'))change(Object.fromEntries([...sheet.querySelectorAll('[data-option]:enabled')].map(i=>[i.dataset.option,i.type==='checkbox'?i.checked:i.value])));
  },{signal});
  reduce.addEventListener('change',()=>{if(!page)change({});else root.classList.toggle('still',reduce.matches||!!prefs.still)},{signal});
  let generation=0;

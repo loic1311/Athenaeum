@@ -674,6 +674,9 @@ for (const engine of ['chromium','webkit']) {
         assert.deepEqual(misses,[],size.join('x'));
       }
       await page.setViewportSize({width:390,height:844});
+      await page.locator('#court .villa').nth(1).click();
+      await page.locator('.room1 .wall').waitFor();
+      await page.locator('#court .sig').click();
       for(let i=6;i>=0;i--){
         await pins.nth(i).focus();
         await page.keyboard.press('Enter');
@@ -690,6 +693,11 @@ for (const engine of ['chromium','webkit']) {
       await page.locator('.scale').waitFor();
       assert.equal(await page.locator('.chapter h1').innerText(),'Rome');
       await page.locator('[data-zoom="1"]').click();
+      assert.equal(await page.locator('.axis').evaluate(axis=>{
+        const scale=axis.querySelector('.scale'), spans=axis.querySelector('.parallel');
+        return scale.clientWidth>axis.clientWidth && scale.clientWidth===spans.clientWidth
+          && scale.getBoundingClientRect().x===spans.getBoundingClientRect().x;
+      }),true);
       await page.locator('[data-list]').click();
       await page.locator('.contents a').first().click();
       await page.waitForURL('**/#les/*');

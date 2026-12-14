@@ -33,12 +33,14 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      const origin=bed.getBoundingClientRect().top;
      const min=Math.max(10,(host.querySelector('.hud')?.getBoundingClientRect().bottom??0)-origin+11);
      const max=Math.min(h-34,(host.querySelector('.cam')?.getBoundingClientRect().top??h)-origin-38);
-     for(const item of items){
+     // Batch all layout reads before moving the labels.
+     const margins=items.map(node=>node.offsetWidth/2+5);
+     items.forEach((item,index)=>{
        const i=+item.dataset.site,[x,z]=sites[i];
        const [u,v]=cam.project(x,.05,z+(i===0?7:4.97));
-       item.style.left=clamp(u,item.offsetWidth/2+5,w-item.offsetWidth/2-5)+'px';
+       item.style.left=clamp(u,margins[index],w-margins[index])+'px';
        item.style.top=clamp(v,min,max)+'px';
-     }
+     });
    }
  }
  function update(){
@@ -114,6 +116,14 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
  on(document,'keydown',e=>{if(e.key==='Escape'&&running)cancel()});
  on(document,'visibilitychange',()=>{if(document.hidden)stop();else draw()});
  for(const node of items)on(node,'click',e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();enter(+node.dataset.site)}});
+ // The decorative drawings share their single keyboard target with the labels.
+ plan.querySelectorAll('.villa').forEach((villa,i)=>{
+   const label=items.find(n=>+n.dataset.site===i);
+   if(!label)return;
+   on(villa,'pointerenter',()=>label.classList.add('aim'));
+   on(villa,'pointerleave',()=>label.classList.remove('aim'));
+   on(villa,'click',()=>{if(!render)enter(i)});
+ });
  on(host,'click',e=>{
    const k=e.target.closest('[data-camera]')?.dataset.camera;
    if(k==='stop')cancel();
@@ -151,6 +161,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
          for(const btn of items)btn.classList.toggle('aim',+btn.dataset.site===i);
        }
      });
+     on(canvas,'pointerleave',()=>{for(const btn of items)btn.classList.remove('aim')});
      on(canvas,'pointercancel',()=>{drag=null});
      on(canvas,'pointerup',e=>{const i=pick(e);if(drag&&!drag.moved&&i>=0)enter(i);drag=null});
      on(canvas,'wheel',e=>{if(!e.ctrlKey){e.preventDefault();adjust(-Math.sign(e.deltaY)*.06,0)}},{passive:false});

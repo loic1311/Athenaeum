@@ -5,11 +5,31 @@ import {legacyCatalogue,buildings,paths} from '../../v2/catalog.mjs';
 import {activity,neutral,layout,light,flight,transit,camera,ids} from '../../v2/wijk/model.mjs';
 import {mount} from '../../v2/wijk/court.mjs';
 import {geometry} from '../../v2/wijk/scene.mjs';
-import {areas,pathURL,coastlines,timelineRows,dateWindow} from '../../v2/wijk/rooms.mjs';
-import {planArt} from '../../v2/wijk/art.mjs';
+import {matchEdition,areas,pathURL,coastlines,timelineRows,dateWindow} from '../../v2/wijk/rooms.mjs';
+import {planArt,mural} from '../../v2/wijk/art.mjs';
 import {seasons} from '../../v2/wijk/seasons.mjs';
 const read=name=>file(new URL('../../'+name,import.meta.url),'utf8');
 const periods=JSON.parse(read('v2/wijk/periods.json')), lessons=legacyCatalogue();
+
+test('Bibliographic filters distinguish evidence from indexing, metadata and page loss',()=>{
+  const entry={title:'Thème',authors:['A'],fields:['F'],status:'Leesbaarheid controleren',claims:0,gaps:[1]};
+  for(const flag of ['review','gaps'])assert.ok(matchEdition(entry,'theME','F','A',flag));
+  for(const flag of ['claims','failed','unknown'])assert.equal(matchEdition(entry,'','','',flag),false);
+  assert.equal(matchEdition(entry,'','F','B',''),false);
+  assert.equal(matchEdition(entry,'','G','A',''),false);
+  assert.ok(matchEdition({...entry,authors:[]},'','','','unknown'));
+  assert.ok(matchEdition({...entry,status:'Extractiefout'},'','','','failed'));
+  assert.ok(matchEdition({...entry,claims:2},'','','','claims'));
+});
+
+test('Seven chronological headings and Historiai have separate, local decorative illustrations',()=>{
+  const panels=Array.from({length:8},(_,i)=>mural(i));
+  assert.equal(new Set(panels).size,8);
+  for(const panel of panels){
+    assert.match(panel,/^<svg .*aria-hidden="true"/);
+    assert.doesNotMatch(panel,/href=|NaN|undefined|<script/);
+  }
+});
 
 test('One catalogue drives seven independent building links in both modes',()=>{
   assert.equal(typeof mount,'function');

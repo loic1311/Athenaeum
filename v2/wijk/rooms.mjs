@@ -131,7 +131,7 @@ async function timeline(view,env,i){
  <select aria-label="Thematische reeks"><option value="">Alle reeksen</option>${[...new Set(items.map(x=>x.theme))].map(t=>`<option ${state.filter===t?'selected':''}>${t}</option>`).join('')}</select>
  <select aria-label="Thema op titel" class="topic"><option value="">Alle thema’s</option>${themes.map(([t],k)=>`<option value="${k}" ${String(k)===state.topic?'selected':''}>${t}</option>`).join('')}</select>
  <button class="secondary" data-list></button><button class="sq" data-zoom="-1" aria-label="Kleinere schaal">${icon('out')}</button><button class="sq" data-zoom="1" aria-label="Grotere schaal">${icon('in')}</button></div>
- <div class="axis" tabindex="0" role="region" aria-label="Chronologische as"></div><div class="parallel"></div><div class="pick" aria-live="polite"></div><section class="contents"></section>
+ <div class="axis" tabindex="0" role="region" aria-label="Chronologische as"></div><div class="pick" aria-live="polite"></div><section class="contents"></section>
  <a class="secondary" href="#wijk/paideia/historiai">Historiai · Dossiers ${icon('right')}</a></div></div>`;
  const $=s=>view.querySelector(s);
 
@@ -158,14 +158,14 @@ async function timeline(view,env,i){
      buckets.get(key).push(row);
    }
    $('.axis').hidden=state.list||!chosen;
-   $('.axis').innerHTML=`<div class="scale" style="width:${100*width}%;min-width:${840*width}px">${Array.from({length:4*width+1},(_,n)=>{
+   $('.axis').innerHTML=`<div class="ruler" style="width:${100*width}%;min-width:${840*width}px"><div class="scale">${Array.from({length:4*width+1},(_,n)=>{
      const t=Math.round(start+n*range/(4*width))||1;
      return `<span style="left:${pos(t)}%">${year(t)}</span>`
    }).join('')}${[...buckets.values()].map(group=>{
       const active=group.includes(chosen);
       const first=active?chosen:group[0];const next=active?group[(group.indexOf(first)+1)%group.length]:first;
       return `<button style="left:${pos(group[0].date)}%" data-mark="${next.href}" title="${esc(next.title)}" aria-label="${esc(next.title)}" aria-pressed="${active}">${group.length>1?group.length:'◆'}</button>`;
-    }).join('')}</div>`;
+    }).join('')}</div><div class="parallel"></div></div>`;
    const active=$('.scale [aria-pressed=true]');
    const related=chosen?rows.filter(x=>x.private&&x!==chosen):[];
    const spans=chosen?[chosen,...rows.filter(x=>x!==chosen&&dateWindow(x)[0]<=chosen.date&&dateWindow(x)[1]>=chosen.date)].slice(0,4):[];
@@ -206,7 +206,7 @@ async function timeline(view,env,i){
  };
 }
 
-import {emblem} from './art.mjs';
+import {emblem,endpaper} from './art.mjs';
 function readLesson(view,env){
  const exam=env.path[4]==='toets';
  const {tab,local,profileCode}=env,c=local.courses.find(x=>x.id===tab);
@@ -253,11 +253,12 @@ const groups=[
 const science=[['Geschiedenis','paideia'],['Archeologie','les/wereld-lapita-kust-en-eilandnetwerken'],['Filosofie','les/k2-argumenten'],['Geografie','les/kaart-schaal-en-projectie'],['Wiskunde en statistiek','les/gemiddelde-mediaan-procenten'],['Natuurkunde','les/k2-licht-spectra'],['Scheikunde',''],['Biologie','les/k2-voedselweb'],['Economie','les/k2-prijsindex'],['Politicologie','les/eu-instellingen'],['Sociologie',''],['Psychologie',''],['Geneeskunde en farmacie','']];
 function historiai(view,env){
  const tabs=[['Personen',/caesar|pompeius|augustus|karel de grote|hadrianus/i],['Steden',/rome\b|athene|uruk|marseille|stad\b/i],['Gebeurtenissen',/oorlog|slag |revolutie/i],['Instituties',/senaat|raad|burgerrecht|magistra|rechtspraak/i],['Processen',/handel|verovering|migratie|slavernij/i]];
- view.innerHTML=`<section class="study arrival"><span class="caps">Paideia · Verdieping</span><h1>Historiai</h1><p>Ingangen naar bestaande lessen op titel. De zelfstandige onderzoeksdossiers volgen later.</p><div class="eras">${tabs.map(([title],i)=>`<button data-index="${i}">${title}</button>`).join('')}</div><div class="subjects"></div></section>`;
+ view.innerHTML=`<section class="chapter arrival"><div class="banner">${mural(7)}<div class="legend"><a class="caps" href="#wijk/paideia">Paideia &nbsp; / &nbsp; Verdieping</a><h1>Historiai</h1><p>Verken personen, plaatsen en ontwikkelingen door de tijd.</p></div></div><div class="study"><div class="eras">${tabs.map(([title],i)=>`<button data-index="${i}">${title}</button>`).join('')}</div><p class="selection"></p><div class="subjects"></div></div></section>`;
  function show(i){
    view.querySelectorAll('[data-index]').forEach(n=>n.setAttribute('aria-pressed',String(+n.dataset.index===i)));
    const list=env.lessons.filter(l=>['history','roman','greek','medieval','earlymodern'].includes(l.track)&&tabs[i][1].test(l.title));
-   view.querySelector('.subjects').innerHTML=list.map(l=>link('les/'+l.id,l.title,'Bestaande les')).join('');
+   view.querySelector('.selection').textContent=`${list.length} ${list.length===1?'les':'lessen'} gevonden op titel. Zelfstandige onderzoeksdossiers volgen later.`;
+   view.querySelector('.subjects').innerHTML=list.map(l=>link('les/'+l.id,l.title,l.period||'Bestaande les')).join('');
  }
  view.onclick=e=>{const btn=e.target.closest('[data-index]');if(btn)show(+btn.dataset.index)};
  show(0);
@@ -272,6 +273,17 @@ const copy=[
  ['Examenzaal','Leren en examens','Plan een toets of bekijk eerdere resultaten. De afname opent in een rustige leesomgeving.'],
  ['Onderzoeksatelier','Instrumenten','Werk aan een tekst, vergelijk bronnen of verken het bestaande kaartmateriaal.']
 ];
+export function matchEdition(book,query,field,author,check){
+ if(field&&!book.fields.includes(field))return false;
+ if(author&&!book.authors.includes(author))return false;
+ if(check==='gaps'&&!book.gaps.length)return false;
+ if(check==='claims'&&!book.claims)return false;
+ if(check==='unknown'&&book.authors.length&&book.fields.length)return false;
+ if(check==='failed'&&book.status!=='Extractiefout')return false;
+ if(check==='review'&&book.status!=='Leesbaarheid controleren')return false;
+ const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+ return fold([book.title,...book.authors].join(' ')).includes(fold(query.trim()));
+}
 export async function exhibit(view,env){
  const {idx,key,local,states}=env;
  if(idx===0){
@@ -287,8 +299,10 @@ export async function exhibit(view,env){
  if(idx===1)body=groups.map(([name,note,rows])=>`<h3>${name}</h3><p>${note}</p>${list(rows)}`).join('')+link('talen','Alle taaloefeningen');
  const registerURL=env.profileCode==='lokaal'?'/':'/?profiel='+encodeURIComponent(env.profileCode);
  if(idx===2){
-   body=local.books?`<div class="filters"><input type="search" aria-label="Zoek in de bibliotheek" placeholder="Titel of auteur"><select aria-label="Vakgebied"><option value="">Alle vakgebieden</option>${[...new Set(local.books.flatMap(b=>b.fields))].sort().map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
-     <p class="summary"></p><div class="volumes"></div>`:`<p>Open Bibliotheca in de lokale ontwikkelomgeving voor het besloten bronnenregister.</p>`;
+   body=local.books?`<div class="filters bookFilters"><input type="search" aria-label="Zoek in de bibliotheek" placeholder="Titel of auteur"><select aria-label="Vakgebied"><option value="">Alle vakgebieden</option>${[...new Set(local.books.flatMap(b=>b.fields))].sort().map(f=>`<option>${esc(f)}</option>`).join('')}</select>
+     <select aria-label="Geregistreerde auteur"><option value="">Alle auteurs</option>${[...new Set(local.books.flatMap(b=>b.authors))].sort((a,b)=>a.localeCompare(b,'nl')).map(f=>`<option>${esc(f)}</option>`).join('')}</select>
+     <select aria-label="Registratie en controle"><option value="">Alle registraties</option><option value="claims">Met claims</option><option value="gaps">Ontbrekende pagina’s</option><option value="failed">Extractiefout</option><option value="review">Leesbaarheid controleren</option><option value="unknown">Auteur of vakgebied ontbreekt</option></select></div>
+     <p class="summary" role="status"></p><div class="volumes"></div>`:`<p>Open Bibliotheca in de lokale ontwikkelomgeving voor het besloten bronnenregister.</p>`;
    body+=link('studiegids','Studiegids')+link('importeren','Eigen studiemateriaal');
    if(local.register)body=`<a href="${registerURL}" class="primary">Open volledig register ${icon('right')}</a>`+body;
  }
@@ -296,20 +310,20 @@ export async function exhibit(view,env){
  if(idx===4)body=link('traditio','Alle cycli en verhalen','Bronnen en varianten')+'<h3>Kies een traditie</h3>'+['Egypte','Griekenland','Rome','Tenach','Christendom','Islam','Mesopotamië','Noords'].map((name,i)=>link('traditio/'+['egypte','griekenland','rome','tenach','christendom','islam','mesopotamie','noords'][i],name)).join('')+'<p>Leg per getuigenis vast wat de tekst verhaalt, welke praktijk elders is geattesteerd en hoe een onderzoeker die gegevens interpreteert.</p>';
  if(idx===5)body=link('toetsen','Beschikbare examens','Thematisch, wekelijks en maandelijks')+link('voortgang','Planning en resultaten','Studiegeschiedenis en voortgang')+link('dagles','Dagelijkse oefening')+local.courses.map(c=>link('wijk/paideia/les/'+c.id+'/toets',c.title,c.goals+' leerdoelen · '+c.exams+' voorbehouden toetsvragen · rubrieken en resultaten')).join('');
  if(idx===6)body=list([['scriptorium','Scriptorium','Schrijfomgeving en bibliografie'],['onderzoek','Bronnenanalyse','Materiaal, getuigenissen en vergelijking'],['importeren','Eigen materiaal','Documenten en studiekaarten'],['paideia/atlas/alles','Historische atlas','Bestaande versie'],['paideia/chronologie/alles','Algemene tijdlijn','Bestaande versie'],['meer','Andere instrumenten en instellingen']]);
- view.innerHTML=`<div class="interior room${idx} arrival"><div class="wall"><span class="caps">${type}</span><h1>${buildings[idx]}</h1>${emblem(idx)}<p>${states[idx].label}</p></div><div class="shelf"><h2>${title}</h2><p>${desc}</p>${body}</div></div>`;
+ view.innerHTML=`<div class="interior room${idx} arrival"><div class="wall">${endpaper(idx)}<span class="caps">${type}</span><h1>${buildings[idx]}</h1>${emblem(idx)}<p>${states[idx].label}</p></div><div class="shelf"><h2>${title}</h2><p>${desc}</p>${body}</div></div>`;
  if(idx===2&&local.books){
-   const input=view.querySelector('input'),select=view.querySelector('select'),vol=view.querySelector('.volumes');
+   const input=view.querySelector('input'),vol=view.querySelector('.volumes');
+   const [field,author,check]=view.querySelectorAll('.bookFilters select');
    let offset=0;
    function show(){
-     const q=input.value.trim().toLowerCase();
-     const books=local.books.filter(b=>(!select.value||b.fields.includes(select.value))&&[b.title,...b.authors].join(' ').toLowerCase().includes(q));
-     view.querySelector('.summary').textContent=books.length+(books.length===1?' uitgave · ':' uitgaven · ')+local.indexed+' van '+local.total+' items technisch geïndexeerd';
+     const books=local.books.filter(b=>matchEdition(b,input.value,field.value,author.value,check.value));
+     view.querySelector('.summary').textContent=(books.length?`${offset+1}–${Math.min(offset+12,books.length)} van ${books.length} ${books.length===1?'uitgave':'uitgaven'}`:'Geen uitgaven gevonden')+' · '+local.indexed+' van '+local.total+' items technisch geïndexeerd';
      vol.innerHTML=books.slice(offset,offset+12).map(b=>`<details><summary>${esc(b.title)}<small>${esc(b.authors.join(', '))}</small></summary>
-       <p>${esc(b.status)} · ${b.count} ${b.count===1?'hoofdstukrecord':'hoofdstukrecords'} · ${b.claims} geanalyseerde ${b.claims===1?'passage':'passages'}</p>${b.gaps.length?'<p>Ontbrekende pagina’s '+b.gaps.join(', ')+'</p>':''}
+       <p>${esc(b.status)} · ${b.count} ${b.count===1?'hoofdstukrecord':'hoofdstukrecords'} · ${b.claims} geregistreerde ${b.claims===1?'claim':'claims'}</p>${b.gaps.length?'<p>Ontbrekende pagina’s '+esc(b.gaps.join(', '))+'</p>':''}
        ${local.register?'<a class="secondary" href="'+registerURL+'#'+esc(b.sha)+'">Dossier en leeskwaliteit →</a>':''}</details>`).join('')+
        `<div class="pages">${offset?'<button class="secondary" data-delta="-12">Vorige</button>':''}${books.length>offset+12?'<button class="secondary" data-delta="12">Volgende</button>':''}</div>`;
    }
-   input.oninput=select.onchange=()=>{offset=0;show()};
+   input.oninput=field.onchange=author.onchange=check.onchange=()=>{offset=0;show()};
    vol.onclick=e=>{if(e.target.dataset.delta){offset+=+e.target.dataset.delta;show();input.focus()}};
    show();
  }

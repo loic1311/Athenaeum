@@ -54,7 +54,8 @@ body.in-court{overflow:hidden;background:#132929}
 #court .garden:before,#court .garden:after{content:'';position:absolute;inset:14% 11%;border:5px double #c2aa6963;border-radius:50%;background:repeating-conic-gradient(from 2deg,#dec88755 0 .45deg,transparent .45deg 45deg);mask-image:radial-gradient(ellipse,#000 38%,transparent 69%)}
 #court .garden:after{inset:12% 4%;border:1px solid #dec78177;border-radius:70px;mask-image:none;background:none;outline:1px dashed #dcc69155;outline-offset:-10px}
 #court .rose,#court .villa{position:absolute;left:50%;top:51%;transform:translate(-50%,-50%)}
-#court .villa{width:min(21vw,30vh);transform:translate(-50%,-99%);filter:drop-shadow(4px 8px 5px #0005)}
+#court .garden:before,#court .garden:after{pointer-events:none}
+#court .villa{cursor:pointer;pointer-events:bounding-box;width:min(21vw,30vh);transform:translate(-50%,-99%);filter:drop-shadow(4px 8px 5px #0005)}
 #court [data-site="0"],#court .villa:nth-child(2){left:50%;top:31%}
 #court [data-site="1"],#court .villa:nth-child(3){left:16%;top:58%}
 #court [data-site="2"],#court .villa:nth-child(4){left:25%;top:33%}
@@ -107,7 +108,7 @@ body.in-court{overflow:hidden;background:#132929}
  #court .garden .rose{width:20vw}
 }
 @media(max-width:365px){
- #court .cam button[data-camera=home]{display:none}
+ #court .cam,#court .modes{padding-inline:1px}
  #court .pin span{font-size:14px;padding:7px 8px}
 }
 @media(max-aspect-ratio: 96/100){
@@ -166,7 +167,7 @@ body.in-court{overflow:hidden;background:#132929}
 #court .eras button{position:relative;font-size:15px;flex-shrink:0;padding:14px 0}
 #court .eras [aria-pressed=true]{color:var(--ink);font-weight:650;background:transparent;box-shadow:inset 0 -3px var(--colour,#833a2c)}
 #court .filters .sq{border:1px solid #ae926d87}
-#court .axis{overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
+#court .axis{container-type:inline-size;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin}
 #court .scale{min-width:800px;height:132px;position:relative;background:linear-gradient(#927047,#927047) center/100% 1px no-repeat,repeating-linear-gradient(90deg,#94774581 0 1px,transparent 1px 10px) center/100% 13px no-repeat}
 #court .scale span,#court .scale button{position:absolute;top:12%;transform:translateX(-50%);font-size:13px;white-space:nowrap}
 #court .scale button{width:44px;top:calc(50% - 22px);background:#f6efdf;border:1px solid #ab946e;border-radius:50%;box-shadow:0 4px 11px #66442733}
@@ -237,8 +238,10 @@ body.in-court{overflow:hidden;background:#132929}
 }
 #court .globe img{isolation:isolate;clip-path:inset(0);display:block;width:100%;height:auto}
 #court .range{display:block;text-align:left;width:100%;font-size:13px;border-top:1px solid #baab9099;padding:5px 0}
+#court .range span{display:block;position:sticky;left:2px;width:calc(100cqw - 6px);max-width:100%;overflow-wrap:anywhere}
 #court .range:before{content:'';display:block;margin-left:var(--a);width:max(5px,calc(var(--b) - var(--a)));background:var(--colour);height:5px;border-radius:4px;margin-bottom:4px}
-#court .parallel:not(:empty){margin:-13px 0 22px}
+#court .parallel:not(:empty){margin:-13px 0 12px}
+#court .axis:not([hidden]){margin-bottom:10px}
 #court .adjacent{margin:-28px 0 28px;color:#7a2c20}
 #court .adjacent button{text-align:left}
 #court .modes button[aria-pressed=true]:hover{background:#ffdfa9}
@@ -279,3 +282,20 @@ body.in-court{overflow:hidden;background:#132929}
 #court .reading .filters button:disabled{opacity:.52;cursor:default}
 #court .room3 .wall h1{font-size:clamp(30px,4.15vw,80px)}
 @media(max-height:430px){#court .pin{min-height:44px}}
+
+#court .leaf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.38;mask-image:linear-gradient(#000 5%,transparent 24%,transparent 79%,#000 98%)}
+#court .wall>*:not(.leaf){position:relative}
+#court .wall .etch{filter:drop-shadow(0 3px 4px #090f176b)}
+#court .room2 .wall{box-shadow:inset 0 0 90px #130a085e}
+#court .bookFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+#court .bookFilters :is(input,select){min-width:0;width:100%}
+#court .bookFilters select{padding-inline:7px}
+#court .shelf .summary{font-size:14px}
+@media(max-width:900px),(max-height:640px){
+ #court .leaf{display:none}
+ #court .wall .etch{position:absolute}
+ #court .legend{background:linear-gradient(90deg,#0b201f33,#0d201f92 76%,#0b201f33)}
+}
+@media(max-width:560px){
+ #court .bookFilters{grid-template-columns:1fr}
+}
