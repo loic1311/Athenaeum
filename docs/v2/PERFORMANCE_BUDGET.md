@@ -65,3 +65,7 @@ Eén interleaved buffer van 65.802 driehoeken op de volledige desktopproef en 38
 Met actieve serviceworker en volledig wijkpakket kostten drie herstarts bij 1440 × 920 achtereenvolgens 3.413, 519 en 1.364 ms tot hetzelfde meetpunt. De installatiekern levert lokaal 304.650 B bij gzip per bestand, het volledige leerpakket 1.304.082 B. De hostingconfiguratie en mobiele radio zijn hier niet gemeten.
 
 Bij tien rondgangen via Playwright met elementverwijzingen op desktop steeg de door Chromium gemelde embedder-heap na geforceerde opruiming van 2.885.200 naar 9.801.216 B. Bij een aparte lus zonder vastgehouden elementverwijzingen op 390 × 844 bleven 446 DOM-knopen en 56 luisteraars staan bij 0, 5, 10, 15 en 20 rondgangen tussen Bibliotheca en de wijk. JS-gebruik na opruiming bij 5 en 20 rondgangen was respectievelijk 2.332.992 en 2.384.084 B. Bij herhaling op desktop zonder vastgehouden elementen bleven 453 DOM-knopen en 56 luisteraars staan. De embedder-heap na twintig rondgangen was daar 1.700.320 B. De eerder waargenomen groei bleek dus afhankelijk van de proefopzet. Dit sluit een lek of een GPU-piek bij een andere belasting niet uit.
+
+### Laatste correctie voor liggende schermen
+
+Versie 208 voegt 53 bytes CSS toe aan de afmetingen hierboven. De installatiekern is 880.092 B, samen met de optionele wijk 898.639 B en het volledige leerpakket 3.753.947 B. Gzip per bestand levert voor de kern 304.655 B en voor het leerpakket 1.304.087 B. Het grafische programma, de gegevens en het cameragedrag bleven ongewijzigd.

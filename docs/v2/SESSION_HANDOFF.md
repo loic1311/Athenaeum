@@ -2,7 +2,7 @@
 
 ## Fase 06 · Technische oplevering op de ontwikkelbranch
 
-Werk uitsluitend op `dev/athenaeum-2.0`. De laatste wijziging van uitvoerbare code is `108c2ca0460638679841964809243465e96e2823`. Bepaal de afsluitende documentatiecommit met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Controleer HEAD, upstream, status en eigen wijzigingen vóór nieuw werk. Het gepubliceerde product is in deze fase ongemoeid gelaten.
+Werk uitsluitend op `dev/athenaeum-2.0`. Het functionele checkpoint is `108c2ca0460638679841964809243465e96e2823`. Na de documentatie op `1d452c7` is de ondergrond van de camerabalk in liggende stand nog op het donkere HUD-groen gezet. Dit is installatieversie 208. Bepaal het laatste checkpoint met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Controleer HEAD, upstream, status en eigen wijzigingen vóór nieuw werk. Het gepubliceerde product is in deze fase ongemoeid gelaten.
 
 - De herstelde tussenstand is `adec278`. Het vervolg voegt onder meer klikbare 2D-gevels, systeemvoorkeuren zonder blijvende overschrijving, het cameraoverzicht op 320 px en één schaal voor perioden en markeringen toe. De zeven paden en Historiai kregen afzonderlijke illustraties en de leeszaal kreeg gecombineerde filters. Zie [handleiding](WIJK.md).
 - Lokaal `bash scripts/v2/check.sh` met 69 Node-tests en 19 Python-tests geslaagd. Catalogus, offlinebestanden, releasecontrole en `git diff --check` geslaagd. [CI op het codecheckpoint](https://github.com/loic1311/Athenaeum/actions/runs/49371201913) telt daarnaast 22 browserproeven, PostgreSQL met vijf sessies en herstel, tijdelijke Supabase met aanmelding, synchronisatie en meldingsinstellingen. Eén optionele PyMuPDF-proef werd daar overgeslagen en lokaal uitgevoerd.

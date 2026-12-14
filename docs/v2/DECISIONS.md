@@ -35,3 +35,5 @@ Behoud de oude doel-ID’s en voeg een eigen laag voor gedeelde kenniscomponente
 - Gebruik voor tijdsintervallen en markeringen dezelfde schaal. Gebruik voor resterende marges bij vergroting geen tweede onafhankelijke x-as.
 - Scheid claimtellingen van de controle van de tekstlaag. Nieuwe facetten lezen de bestaande index. De visuele laag doet geen uitspraak over academische volledigheid.
 - Vernieuw het offline manifest samen met de ingang en de serviceworker bij een wijziging in de wijk. Versie 207 vervangt 206 op de ontwikkelbranch. Behoud de oudere app en de eigen opslag per profiel.
+
+Bij de controle op een liggend scherm van 844 × 390 bleek de papierkleur zichtbaar tussen de cameraknoppen. De wijk gebruikt voortaan de donkere HUD-kleur achter alle knoppen, ook als het landschap daar geen pixels tekent. Vernieuw hiervoor de installatiecache naar 208.

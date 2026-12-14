@@ -27,6 +27,7 @@ body.in-court{overflow:hidden;background:#132929}
 #court :is(.hud,.cam,.clock,.tools) :is(a,button):hover,#court button:hover:not(.pin){background-color:#b9a37529}
 #court .tools .finder{border:1px solid #adbdad59;padding:0 15px;border-radius:22px;margin-right:6px;color:#fff4de}
 #court .court-view{flex:1;overflow:auto;overscroll-behavior:contain;position:relative;background:#f3ecdb;color:var(--ink);scrollbar-color:#786b4f #eadfc7}
+#court[data-page=""] .court-view{background:#102727}
 #court .terrain,#court .sky,#court .plan,#court .garden,#court canvas{position:absolute;inset:0;width:100%;height:100%}
 #court .terrain{isolation:isolate;overflow:hidden;background:#69715d}
 #court canvas{touch-action:pan-y;cursor:grab}
