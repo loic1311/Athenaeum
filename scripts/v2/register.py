@@ -1,8 +1,9 @@
 """Generate and serve a private Bibliotheca register using the existing SQLite index."""
 import argparse
+import mimetypes
 from collections import Counter, defaultdict
 from contextlib import closing
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import re
@@ -262,7 +263,48 @@ def build(db, folder):
     return result
 
 
+def district_data(folder):
+    """Only derived catalogue metadata. No chapter bodies or personal records."""
+    register = read(folder / "register.json", {})
+    books = []
+    for entry in register.get("entries", []):
+        chapters = entry.get("chapters", [])
+        books.append(dict(title=entry["title"], sha=entry.get("sha256"),
+                          authors=entry.get("authors") or [], fields=entry.get("fields") or [],
+                          count=len(chapters), claims=sum(len(c.get("claims", [])) for c in chapters),
+                          gaps=sorted({n for c in chapters for n in c.get("missingPrintedPages", [])}),
+                          status={"check":"Leesbaarheid controleren","extracted":"Tekst geïndexeerd",
+                                  "failed":"Extractiefout"}.get(entry.get("state"),"Te controleren")))
+    courses = []
+    for route in register.get("courses", []):
+        slug = route["slug"]
+        if slug and not re.fullmatch("[a-z0-9][a-z0-9_-]*",slug):
+            continue
+        suffix = "-" + slug if slug else ""
+        lesson = read(folder / ("les" + suffix + ".private.json"), {})
+        if lesson.get("id") != route["id"]:
+            continue
+        courses.append(dict(**route, year=lesson.get("axisYear"), period=lesson.get("period",""),
+                            questions=len(lesson["questions"]), version=lesson["version"],
+                            goals=sum(len(u.get("components", [])) for u in lesson["units"])))
+    config=read(folder / "wijk.private.json", {})
+    for course in courses:
+        course["year"]=config.get("years", {}).get(course["id"],course["year"])
+    queue = register.get("queue", [])
+    return dict(courses=courses,books=books,register=True,discovery=config.get("discovery"),
+                indexed=sum(i["state"] in ("check","extracted") for i in queue),total=len(queue))
+
+
+def app_paths():
+    # Only the existing offline manifest can grant access. Never expose a filesystem root.
+    script=(lib.REPO / "sw-assets.js").read_text(encoding="utf-8")
+    config=json.loads(script.split("self.learningAssets = ",1)[1].strip().rstrip(";"))
+    return {"/app/"+urlsplit(s).path[2:] for group in ("initial","all","extra","district")
+            for s in config.get(group,[]) if s.startswith("./") and ".." not in s} | {"/app/sw.js","/app/sw-assets.js"}
+
+
 def serve(db, folder, port):
+    allowed=app_paths()
     routes = {r["slug"] for r in read(folder / "register.json", {}).get("courses", [])}
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -270,7 +312,30 @@ def serve(db, folder, port):
                 self.send_error(403)
                 return
             url = urlsplit(self.path)
-            if url.path == "/register.json":
+            if url.path in allowed:
+                rel=url.path[5:]
+                if not rel or rel.endswith("/"):
+                    rel+="index.html"
+                path=(lib.REPO / rel).resolve()
+                if not path.is_relative_to(lib.REPO) or not path.is_file():
+                    self.send_error(404)
+                    return
+                body=path.read_bytes()
+                mime=("text/javascript" if path.suffix in (".mjs",".js") else
+                      mimetypes.guess_type(str(path))[0] or "application/octet-stream")
+                self.send_response(200)
+                self.send_header("Content-Type",mime)
+                self.send_header("X-Content-Type-Options","nosniff")
+                self.send_header("Content-Security-Policy","frame-ancestors 'none'; base-uri 'self'")
+                self.send_header("Referrer-Policy","no-referrer")
+                self.send_header("Content-Length",str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            if url.path == "/wijk-data":
+                body = json.dumps(district_data(folder), ensure_ascii=True).encode("utf-8")
+                mime = "application/json"
+            elif url.path == "/register.json":
                 body = (folder / "register.json").read_bytes()
                 mime = "application/json"
             elif url.path == "/paideia":
@@ -286,7 +351,10 @@ def serve(db, folder, port):
                 mime = "text/html"
             elif url.path == "/zoeken":
                 query = parse_qs(url.query).get("q", [""])[0].strip()
-                hits = list(lib.search(db, query, limit=60)) if query else []
+                uri = (folder / "index.sqlite").as_uri() + "?mode=ro"
+                with closing(lib.sqlite3.connect(uri, uri=True)) as reader:
+                    reader.row_factory = lib.sqlite3.Row
+                    hits = list(lib.search(reader, query, limit=60)) if query else []
                 body = json.dumps(hits, ensure_ascii=False).encode("utf-8")
                 mime = "application/json"
             elif url.path in {"/", "/register.js", "/register.css", "/athenaeum.css"}:
@@ -301,10 +369,11 @@ def serve(db, folder, port):
             self.send_header("Content-Type", mime + "; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
             if url.path == "/paideia":
-                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'")
             else:
-                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'self'; base-uri 'none'")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -312,7 +381,7 @@ def serve(db, folder, port):
         def log_message(self, *_):
             pass
 
-    with HTTPServer(("127.0.0.1", port), Handler) as server:
+    with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         print(f"Bibliotheca op http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()
 

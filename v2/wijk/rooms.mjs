@@ -1,0 +1,259 @@
+import {buildings,paths} from '../catalog.mjs';
+import {icon,mural,compass} from './art.mjs';
+import {activity,clamp} from './model.mjs';
+export const esc=t=>String(t??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
+const colours=['#996340','#deb328','#326ba4','#a93730','#397752','#d97028','#8652a1'];
+const dates=['Vroege steden en rijken','Nijlvallei en dynastieën','Bronstijd tot Romeins bestuur','Koningstijd tot late oudheid','Late oudheid tot ca. 1500','Eerste verbindingen tot ca. 1800','Revoluties tot heden'];
+const areaNames=['Italië','Egeïsche Zee','Nijlvallei','Tweestromenland','West-Europa','Atlantische wereld','Oost-Azië'];
+export const areas=[[3,4,5,6],[2,3,4,5,6],[1,2,3,4,5,6],[0,2,3,4,5,6],[3,4,5,6],[5,6],[4,5,6]];
+export const pathURL=i=>'wijk/paideia/'+(i===3?'rome':i);
+const pathLink=i=>`<a class="pathEntry" href="#${pathURL(i)}" style="--colour:${colours[i]}"><i></i><span>${paths[i].name}<small>${dates[i]}</small></span>${icon('right')}</a>`;
+const num=n=>String(n).padStart(2,'0');
+const link=(route,title,info='')=>`<a class="rowLink" href="#${esc(route)}"><span>${esc(title)}${info?'<small>'+esc(info)+'</small>':''}</span>${icon('right')}</a>`;
+const year=t=>Math.abs(t)+(t<0?' v.Chr.':' n.Chr.');
+const viewState=new Map();
+async function resource(data,file){
+ if(data)return data;
+ const response=await fetch(new URL(file,import.meta.url));
+ if(!response.ok)throw Error('Bestand ontbreekt');
+ return response.json();
+}
+export function coastlines(geo){
+ const xy=([x,y])=>[(x+180)*3,270-y*3].map(Math.round).join(' ');
+ return geo.geometries.map(g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(poly=>poly.map(r=>'M'+r.map(xy).join('L')+'Z').join('')).join('')).join('');
+}
+async function atlas(view,env){
+ const {signal,local}=env;
+ view.innerHTML=`<div class="atlasView arrival"><section class="sea"><div class="latitudes"><span class="caps">Paideia &nbsp; / &nbsp; Atlas</span><button class="secondary extent">Wereld</button></div>
+ <div class="mapField"><div class="globe"></div></div><div class="key">${compass(52)}<span>Indicatieve zoekgebieden<br>Geen historische staatsgrenzen</span></div></section>
+ <div class="folio"><span class="caps">Paideia &nbsp; / &nbsp; Geschiedenis</span><h1>Kies je leerpad</h1>
+ <div class="layers"><select aria-label="Periode"><option value="-1">Alle periodes</option><option value="0">Oudheid</option><option value="1">Middeleeuwen</option><option value="2">Vroegmodern</option><option value="3">Modern</option></select>
+ <button class="secondary reset">Alle regio’s</button></div>
+ <p class="map-title" aria-live="polite"></p><div class="pathList"></div>
+ <a href="#wijk/paideia/historiai" class="primary">Historiai · Dossiers ${icon('right')}</a> <a class="secondary" href="#paideia">Alle vakken</a></div></div>`;
+ const $=s=>view.querySelector(s),field=$('.globe'),select=$('select');
+ let world=false,area=-1,coast='';
+ const points=[[12.5,41.9],[24,38],[31,26],[44,33],[-1,49],[-61,23],[112,33]];
+ function show(){
+   const layer=Number(select.value);
+   const displayed=i=>layer===-1||(layer===0?i<4:i===layer+3);
+   $('.pathList').innerHTML=paths.map((_,i)=>displayed(i)&&(area<0||areas[area].includes(i))?pathLink(i):'').join('')||'<p>Geen leerpad voor deze combinatie.</p>';
+   $('.map-title').textContent=area===-1?'Alle zoekgebieden':areaNames[area]+' · beschikbare tijdlagen';
+   $('.extent').textContent=world?'Middellandse Zee':'Wereld';
+   const rect=world?[0,0,1080,540]:[485,77,260,165];
+   const [x,y,w,h]=rect;
+   field.style.aspectRatio=w+'/'+h;
+   const lines=Array.from({length:37},(_,i)=>`<path d="M${i*30} 0v540 M0 ${i*30}h1080"/>`).join('');
+   field.innerHTML=`<svg viewBox="${rect.join(' ')}" aria-hidden="true"><defs>
+   <pattern id="vellum" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#996433" stroke-width=".28" opacity=".34"/></pattern>
+   <path id="coast" d="${coast}"/></defs>
+   <use href="#coast" fill="#d8bf8c" stroke="#836838" stroke-width=".55" fill-rule="evenodd"/>
+   <use href="#coast" fill="url(#vellum)" fill-rule="evenodd"/><g stroke="#c6d6c1" opacity=".48" stroke-width=".19">${lines}</g>
+   ${world?'':`<g fill="#685735" font-family="Georgia" font-style="italic" font-size="5" letter-spacing="2"><text x="549" y="114">EUROPA</text><text x="648" y="134">ASIA</text><text x="533" y="201">AFRICA</text></g>`}</svg>`+
+   points.map(([a,b],i)=>{
+     const left=((a+180)*3-x)/w*100,top=(270-b*3-y)/h*100;
+     if(!areas[i].some(displayed)||(world?[1,2,4].includes(i):left<0||left>100))return '';
+     return `<button class="locus" data-region="${i}" style="left:${left}%;top:${top}%;--colour:${colours[areas[i].find(displayed)]}" aria-label="${areaNames[i]}" title="${areaNames[i]}" aria-pressed="${area===i}"><i></i>${world?'':'<span>'+areaNames[i]+'</span>'}</button>`;
+   }).join('');
+ }
+ select.onchange=()=>{area=-1;show()};
+ $('.reset').onclick=()=>{area=-1;select.value='-1';show()};
+ $('.extent').onclick=()=>{world=!world;area=-1;show()};
+ field.onclick=e=>{
+   const button=e.target.closest('[data-region]');if(!button)return;
+   area=Number(button.dataset.region);show();
+   const target=$('.pathEntry')||$('.reset');target.focus({preventScroll:true});
+   if(innerWidth<900)target.scrollIntoView({block:'center'});
+ };
+ show();
+ try{
+   coast=local.coast||coastlines(await resource(null,'../../academy/content/atlas-land.json?v=13r9'));
+   if(!signal.aborted)show();
+ }catch{$('.mapField').textContent='Kustlijnen niet beschikbaar. Kies een leerpad uit de lijst.'}
+}
+const eras=[
+ [[-5000,'Stad en schrift']], [[-4000,'Nijlvallei'],[-1000,'Laat en hellenistisch Egypte']],
+ [[-2000,'Bronstijd'],[-800,'Archaïsche wereld'],[-480,'Klassieke periode'],[-323,'Hellenistische wereld'],[-30,'Romeinse tijd']],
+ [[-1000,'Koningen en Republiek'],[-133,'Late Republiek'],[-27,'Principaat'],[235,'Late oudheid']],
+ [[250,'Vroege middeleeuwen'],[950,'Hoge middeleeuwen'],[1250,'Late middeleeuwen']],
+ [[1300,'Werelden in contact'],[1600,'Handel en macht'],[1750,'Revoluties']],
+ [[1750,'Lange negentiende eeuw'],[1914,'Wereldoorlogen'],[1945,'Na 1945']]
+];
+export function timelineRows(periods,lessons,i,courses=[]){
+ const titles=new Map(lessons.map(row=>[row.id,row.title]));
+ const data=periods.filter(row=>row[1]===i&&titles.has(row[0])).map(([id,,date,period,theme])=>({id,date,period,theme,title:titles.get(id),href:'les/'+id}));
+ if(i===3)for(const c of courses){
+   if(!Number.isSafeInteger(c.year))continue;
+   data.push({...c,date:c.year,theme:'Proefles',href:'wijk/paideia/les/'+c.id,private:true});
+ }
+ return data.sort((a,b)=>a.date-b.date||Number(!!b.private)-Number(!!a.private));
+}
+async function timeline(view,env,i){
+ const {lessons,local,progress,courseEvents,signal}=env;
+ const periods=await resource(local.periods,'./periods.json');
+ if(signal.aborted)return;
+ const items=timelineRows(periods,lessons,i,local.courses);
+ const groups=eras[i];
+ const state=viewState.get(i)||{at:i===3?1:0,filter:'',q:'',size:1,current:null,list:false,offset:0};
+ viewState.set(i,state);
+ const timeline=()=>items.filter(row=>row.date>=groups[state.at][0]&&row.date<(groups[state.at+1]?.[0]??Infinity));
+ const studied=row=>row.private?!!courseEvents.get(row.id)?.length:progress.has(row.id);
+ view.innerHTML=`<div class="chapter arrival" style="--colour:${colours[i]}"><div class="banner">${mural(i)}
+ <div class="legend"><a class="caps" href="#wijk/paideia">Paideia &nbsp; / &nbsp; Historische kaart</a><h1>${paths[i].name}</h1><p>${items.length} lessen · ${dates[i]}</p></div></div>
+ <div class="reading"><nav class="eras" aria-label="Tijdvakken">${groups.map(([,title],n)=>`<button data-era="${n}">${title}</button>`).join('')}</nav>
+ <div class="filters"><button class="sq" data-step="-1" aria-label="Vorig tijdvak">${icon('back')}</button><button class="sq" data-step="1" aria-label="Volgend tijdvak">${icon('right')}</button>
+ <input aria-label="Zoek in dit tijdvak" type="search" placeholder="Zoek in dit tijdvak" value="${esc(state.q)}">
+ <select aria-label="Thematische reeks"><option value="">Alle reeksen</option>${[...new Set(items.map(x=>x.theme))].map(t=>`<option ${state.filter===t?'selected':''}>${t}</option>`).join('')}</select>
+ <button class="secondary" data-list></button><button class="sq" data-zoom="-1" aria-label="Kleinere schaal">${icon('out')}</button><button class="sq" data-zoom="1" aria-label="Grotere schaal">${icon('in')}</button></div>
+ <div class="axis"></div><div class="pick"></div><section class="contents"></section>
+ <a class="secondary" href="#wijk/paideia/historiai">Historiai · Dossiers ${icon('right')}</a></div></div>`;
+ const $=s=>view.querySelector(s);
+
+ function update(reset=false){
+   let rows=timeline().filter(x=>(!state.filter||state.filter===x.theme)&&x.title.toLowerCase().includes(state.q.trim().toLowerCase()));
+   if(reset){state.current=null;state.offset=0}
+   const chosen=rows.find(x=>x.href===state.current)||rows.find(x=>x.private&&x.date===-59)||rows.find(x=>x.private)||rows[0];
+   state.current=chosen?.href;
+   view.querySelectorAll('[data-era]').forEach(n=>n.setAttribute('aria-pressed',String(+n.dataset.era===state.at)));
+   view.querySelectorAll('[data-step]').forEach(n=>n.disabled=state.at+(+n.dataset.step)<0||state.at+(+n.dataset.step)>=groups.length);
+   $('[data-list]').textContent=state.list?'Tijdsbalk':'Lijstweergave';
+   const start=groups[state.at][0],end=groups[state.at+1]?.[0]??Math.max(start+1,...timeline().map(x=>x.date));
+   const width=state.size;
+   const range=end-start;
+   const pos=n=>4+(n-start)/range*92;
+   const buckets=new Map();
+   for(const row of rows){
+     let key=Math.floor(pos(row.date)*width/6);
+     if(!buckets.has(key))buckets.set(key,[]);
+     buckets.get(key).push(row);
+   }
+   $('.axis').hidden=state.list||!chosen;
+   $('.axis').innerHTML=`<div class="scale" style="width:${100*width}%">${Array.from({length:4*width+1},(_,n)=>{
+     const t=Math.round(start+n*range/(4*width))||1;
+     return `<span style="left:${pos(t)}%">${year(t)}</span>`
+   }).join('')}${[...buckets.values()].map(group=>{
+      const active=group.includes(chosen);
+      const first=active?chosen:group[0];const next=active?group[(group.indexOf(first)+1)%group.length]:first;
+      return `<button style="left:${pos(first.date)}%" data-mark="${next.href}" title="${esc(next.title)}" aria-label="${esc(next.title)}" aria-pressed="${active}">${group.length>1?group.length:'◆'}</button>`;
+    }).join('')}</div>`;
+   const active=$('.scale [aria-pressed=true]');
+   if(active&&!state.list)$('.axis').scrollLeft=active.offsetLeft-$('.axis').clientWidth/2;
+   $('.pick').innerHTML=!chosen?'<p>Geen lessen voor deze selectie.</p>':state.list?'':`<article>
+    <div><p class="caps">${esc(chosen.period||year(chosen.date))}</p><h2>${esc(chosen.title)}</h2>
+    <p>${chosen.private?'Besloten proefles · versie '+esc(chosen.version)+' · '+chosen.goals+' leerdoelen · '+chosen.questions+' vragen':'Beschikbaar · '+chosen.theme}${studied(chosen)?' · Activiteit geregistreerd':''}</p></div>
+    <a class="primary" href="#${chosen.href}">Open les ${icon('right')}</a></article>`;
+   const page=rows.slice(state.offset,state.offset+18);
+   $('.contents').innerHTML=`<div class="caps">${rows.length} lessen &nbsp; · &nbsp; ${groups[state.at][1]}</div>`+page.map(x=>`<div class="entry ${x===chosen?'chosen':''}"><button data-mark="${x.href}" aria-label="Toon op de as · ${esc(x.title)}">${year(x.date)}</button>${link(x.href,x.title,(x.private?'Besloten proefles · '+x.questions+' vragen':x.theme)+(studied(x)?' · bestudeerd':''))}</div>`).join('')+
+   `<div class="pages">${state.offset?'<button class="secondary" data-turn="-18">Vorige lessen</button>':''}${rows.length>state.offset+18?'<button class="secondary" data-turn="18">Meer lessen</button>':''}</div>`;
+ }
+ update();
+ $('input').oninput=e=>{state.q=e.target.value;update(true)};
+ $('select').onchange=e=>{state.filter=e.target.value;update(true)};
+ view.onclick=e=>{
+   const el=e.target.closest('button');if(!el)return;
+   const d=el.dataset;
+   if(d.era!=null||d.step){
+     state.at=d.step?state.at+(+d.step):+d.era;
+     state.q=state.filter=$('input').value=$('select').value='';update(true);return;
+   }
+   if(d.turn)state.offset+=+d.turn;
+   else if(d.zoom)state.size=clamp(state.size+(+d.zoom),1,6);
+   else if(d.mark){state.current=d.mark;state.list=false}
+   else if(d.list!=null)state.list=!state.list;
+   else return;
+   update();
+   if(d.mark){$('.pick a')?.focus();$('.pick').scrollIntoView({block:'center'})}
+   if(d.turn){$('.contents a')?.focus();$('.contents').scrollIntoView({block:'start'})}
+ };
+}
+
+import {emblem} from './art.mjs';
+function readLesson(view,env){
+ const {tab,local,profileCode}=env,c=local.courses.find(x=>x.id===tab);
+ if(!c){view.innerHTML='<a class="secondary" href="#wijk/paideia/rome">Besloten editie niet beschikbaar · naar Rome</a>';return}
+ const frame=document.createElement('iframe');
+ frame.className='reader';frame.title=c.title;
+ frame.referrerPolicy='no-referrer';
+ if(c.html)frame.srcdoc=c.html;
+ else frame.src='/paideia?les='+encodeURIComponent(c.slug)+'&profiel='+encodeURIComponent(profileCode);
+ view.append(frame);
+ frame.addEventListener('load',()=>{
+   try{
+     const doc=frame.contentDocument;
+     if(!doc?.querySelector('#tabs')){env.note('Les niet geladen. Herstel de verbinding of gebruik de zelfstandige lezer.');return}
+     const style=doc.createElement('style');
+     style.textContent=':root{--dark:#163532;--cream:#f6f0e2;--red:#883b30}.top{min-height:54px}#home{font-size:0}#home svg{display:none}#home:before{content:"← Rome";font:18px Georgia,serif;color:#fce1a9}#layout{padding-top:2rem}';
+     doc.head.append(style);
+     const home=doc.querySelector('#home');
+     home.setAttribute('aria-label','Terug naar de Romeinse tijdsbalk');
+     home.addEventListener('click',e=>{e.stopImmediatePropagation();env.go(pathURL(3))},true);
+   }catch{env.note('De les is buiten de lokale omgeving geopend.')}
+ });
+}
+const groups=[
+ ['Klassieke talen','Vijf fasen · van vormleer tot zelfstandige tekstlectuur',[['talen/la','Latijn','Grammatica en vertaling'],['talen/grc','Oudgrieks','Alfabet en tekstlectuur']]],
+ ['Moderne talen','ERK A1–C2 · bestaande oefeningen per taal',[['talen/it','Italiaans','Vanaf A1'],['talen/fr','Frans','Instaptoets en gevorderde oefeningen'],['','Academisch Engels','In voorbereiding · fase 09']]]
+];
+const science=[['Geschiedenis','paideia'],['Archeologie','les/k2-relatieve-datering'],['Filosofie','les/k2-argumenten'],['Geografie','les/kaart-schaal-en-projectie'],['Wiskunde en statistiek','les/gemiddelde-mediaan-procenten'],['Natuurkunde','les/k2-licht-spectra'],['Scheikunde',''],['Biologie','les/k2-voedselweb'],['Economie','les/k2-prijsindex'],['Politicologie','les/eu-instellingen'],['Sociologie',''],['Psychologie',''],['Geneeskunde en farmacie','']];
+function historiai(view,env){
+ const tabs=[['Personen',/caesar|pompeius|augustus|karel de grote|hadrianus/i],['Steden',/rome\b|athene|uruk|marseille|stad\b/i],['Gebeurtenissen',/oorlog|slag |revolutie/i],['Instituties',/senaat|raad|burgerrecht|magistra|rechtspraak/i],['Processen',/handel|verovering|migratie|slavernij/i]];
+ view.innerHTML=`<section class="study arrival"><span class="caps">Paideia · Verdieping</span><h1>Historiai</h1><p>Ingangen naar bestaande lessen op titel. De zelfstandige onderzoeksdossiers volgen later.</p><div class="eras">${tabs.map(([title],i)=>`<button data-index="${i}">${title}</button>`).join('')}</div><div class="subjects"></div></section>`;
+ function show(i){
+   view.querySelectorAll('[data-index]').forEach(n=>n.setAttribute('aria-pressed',String(+n.dataset.index===i)));
+   const list=env.lessons.filter(l=>['history','roman','greek','medieval','earlymodern'].includes(l.track)&&tabs[i][1].test(l.title));
+   view.querySelector('.subjects').innerHTML=list.map(l=>link('les/'+l.id,l.title,'Bestaande les')).join('');
+ }
+ view.onclick=e=>{const btn=e.target.closest('[data-index]');if(btn)show(+btn.dataset.index)};
+ show(0);
+}
+const pending=(title,desc)=>`<div class="awaiting">${esc(title)}<small>${esc(desc)}</small></div>`;
+const list=rows=>rows.map(([route,title,desc])=>route?link(route,title,desc):pending(title,desc)).join('');
+const copy=[
+ [],['Taleninstituut','Kies een taal','Ga verder met woordenschat, grammatica of tekstbegrip.'],
+ ['Leeszaal','Bronnenregister','Zoek op auteur, titel of vakgebied. De leesbaarheid en de wetenschappelijke verwerking staan afzonderlijk bij elke publicatie.'],
+ ['Wetenschapsmuseum','Vakgebieden','Verken een onderwerp of open een bestaande oefenreeks.'],
+ ['Overleveringen','Tradities','Vergelijk verhalen, personages en tekstgetuigen binnen hun eigen culturele context.'],
+ ['Examenzaal','Leren en examens','Plan een toets of bekijk eerdere resultaten. De afname opent in een rustige leesomgeving.'],
+ ['Onderzoeksatelier','Instrumenten','Werk aan een tekst, vergelijk bronnen of verken het bestaande kaartmateriaal.']
+];
+export async function exhibit(view,env){
+ const {idx,key,local,states}=env;
+ if(idx===0){
+   if(!key)return atlas(view,env);
+   if(key==='historiai')return historiai(view,env);
+   if(key==='les')return readLesson(view,env);
+   const i=key==='rome'?3:Number(key);
+   if(Number.isInteger(i)&&i>=0&&i<7)return timeline(view,env,i);
+   return atlas(view,env);
+ }
+ const [type,title,desc]=copy[idx];
+ let body='';
+ if(idx===1)body=groups.map(([name,note,rows])=>`<h3>${name}</h3><p>${note}</p>${list(rows)}`).join('')+link('talen','Alle taaloefeningen');
+ if(idx===2){
+   body=local.books?`<div class="filters"><input type="search" aria-label="Zoek in de bibliotheek" placeholder="Titel of auteur"><select aria-label="Vakgebied"><option value="">Alle vakgebieden</option>${[...new Set(local.books.flatMap(b=>b.fields))].sort().map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
+     <p class="summary"></p><div class="volumes"></div>`:`<p>Open Bibliotheca in de lokale ontwikkelomgeving voor het besloten bronnenregister.</p>`;
+   body+=link('studiegids','Studiegids')+link('importeren','Eigen studiemateriaal');
+   if(local.register)body=`<a href="/" class="primary">Open volledig register ${icon('right')}</a>`+body;
+ }
+ if(idx===3)body=link('zoeken','Gericht opzoeken')+link('paideia/knowledge','Algemene kennis · alle lessen')+`<h3>Leerpaden en toepassingen</h3>`+science.map(([title,href])=>href?link(href,title,'Naar beschikbare leerstof'):pending(title,'In voorbereiding')).join('');
+ if(idx===4)body=link('traditio','Alle cycli en verhalen','Bronnen en varianten')+'<h3>Kies een traditie</h3>'+['Egypte','Griekenland','Rome','Tenach','Christendom','Islam','Mesopotamië','Noords'].map((name,i)=>link('traditio/'+['egypte','griekenland','rome','tenach','christendom','islam','mesopotamie','noords'][i],name)).join('')+'<p>Leg per getuigenis vast wat de tekst verhaalt, welke praktijk elders is geattesteerd en hoe een onderzoeker die gegevens interpreteert.</p>';
+ if(idx===5)body=link('toetsen','Beschikbare examens','Thematisch, wekelijks en maandelijks')+link('voortgang','Planning en resultaten','Studiegeschiedenis en voortgang')+link('dagles','Dagelijkse oefening')+local.courses.map(c=>link('wijk/paideia/les/'+c.id,c.title,'Tab Toets · '+c.goals+' leerdoelen · rubrieken en resultaten')).join('');
+ if(idx===6)body=list([['scriptorium','Scriptorium','Schrijfomgeving en bibliografie'],['onderzoek','Bronnenanalyse','Materiaal, getuigenissen en vergelijking'],['importeren','Eigen materiaal','Documenten en studiekaarten'],['paideia/atlas/alles','Historische atlas','Bestaande versie'],['paideia/chronologie/alles','Algemene tijdlijn','Bestaande versie'],['meer','Andere instrumenten en instellingen']]);
+ view.innerHTML=`<div class="interior room${idx} arrival"><div class="wall"><span class="caps">${type}</span><h1>${buildings[idx]}</h1>${emblem(idx)}<p>${states[idx].label}</p></div><div class="shelf"><h2>${title}</h2><p>${desc}</p>${body}</div></div>`;
+ if(idx===2&&local.books){
+   const input=view.querySelector('input'),select=view.querySelector('select'),vol=view.querySelector('.volumes');
+   let offset=0;
+   function show(){
+     const q=input.value.trim().toLowerCase();
+     const books=local.books.filter(b=>(!select.value||b.fields.includes(select.value))&&[b.title,...b.authors].join(' ').toLowerCase().includes(q));
+     view.querySelector('.summary').textContent=books.length+' uitgaven · '+local.indexed+' van '+local.total+' items technisch geïndexeerd';
+     vol.innerHTML=books.slice(offset,offset+12).map(b=>`<details><summary>${esc(b.title)}<small>${esc(b.authors.join(', '))}</small></summary>
+       <p>${esc(b.status)} · ${b.count} hoofdstukrecords · ${b.claims} geanalyseerde passages</p>${b.gaps.length?'<p>Ontbrekende pagina’s '+b.gaps.join(', ')+'</p>':''}
+       ${local.register?'<a class="secondary" href="/#'+b.sha+'">Dossier en leeskwaliteit →</a>':''}</details>`).join('')+
+       `<div class="pages">${offset?'<button class="secondary" data-delta="-12">Vorige</button>':''}${books.length>offset+12?'<button class="secondary" data-delta="12">Volgende</button>':''}</div>`;
+   }
+   input.oninput=select.onchange=()=>{offset=0;show()};
+   vol.onclick=e=>{if(e.target.dataset.delta){offset+=+e.target.dataset.delta;show();input.focus()}};
+   show();
+ }
+}

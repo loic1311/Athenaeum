@@ -131,7 +131,7 @@ async function load() {
   refresh();
   const chapter=location.hash.slice(1);
   if(chapter) {
-    const found=entries.find(e=>e.chapters?.some(c=>c.id===chapter));
+    const found=entries.find(e=>e.sha256===chapter||e.chapters?.some(c=>c.id===chapter));
     if(found){
       $('query').value=found.title;refresh();
       const dossier=[...$('entries').children].find(x=>x.querySelector('summary')?.textContent===found.title);

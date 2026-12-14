@@ -1,4 +1,4 @@
-importScripts('./sw-assets.js?v=161');
+importScripts('./sw-assets.js?v=206');
 const BASE = new URL(self.registration.scope);
 const CACHE_PREFIX = 'athenaeum-learning:' + BASE.pathname + ':';
 const VERSION = CACHE_PREFIX + self.learningAssets.version;
@@ -8,7 +8,7 @@ const PAIDEIA_REDIRECT = new URL('index.html', PAIDEIA_HOME);
 const ENTRY = self.learningAssets.entry;
 const REQUIRED = self.learningAssets.all;
 const EXTRAS = self.learningAssets.extra;
-const WARM = new Set([...REQUIRED, ...EXTRAS].map(path => new URL(path, BASE).href));
+const WARM = new Set([...REQUIRED, ...EXTRAS, ...(self.learningAssets.district || [])].map(path => new URL(path, BASE).href));
 
 async function preload(paths) {
   const cache = await caches.open(VERSION);
@@ -89,6 +89,9 @@ self.addEventListener('message', event => {
       const hits = await Promise.all(REQUIRED.map(path => cache.match(new URL(path, BASE))));
       port?.postMessage({ ok: hits.every(Boolean) });
     }).catch(() => port?.postMessage({ ok: false })));
+  }
+  if (event.data?.type === 'CACHE_DISTRICT') {
+    event.waitUntil(preload(self.learningAssets.district || []).then(() => port?.postMessage({ok:true})).catch(() => port?.postMessage({ok:false})));
   }
   if (event.data?.type === 'CACHE_LEARNING') {
     event.waitUntil(preload(REQUIRED).then(async () => {

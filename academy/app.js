@@ -268,9 +268,50 @@ function researchCaseIndex() {
   return expandedCases;
 }
 
+// The court shares the legacy router, authenticated profile and pack loader.
+let closeCourt, courtToken=0, activeCourt, privateIndex;
+function leaveCourt() {
+  courtToken++;
+  closeCourt?.();
+  closeCourt=undefined;
+  activeCourt=undefined;
+  document.body.classList.remove('in-court');
+}
+async function renderCourt(path,focus){
+  if(activeCourt===location.hash && !focus && document.getElementById('court'))return;
+  leaveCourt();
+  const token=courtToken;
+  activeCourt=location.hash;
+  displayMain('<div id="court"><p role="status">Athenaeum opent…</p></div>',{focus});
+  const el=document.getElementById('court');
+  const local=location.hostname==='127.0.0.1' && location.pathname==='/app/';
+  if(local&&!privateIndex)privateIndex=fetch('/wijk-data',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  try{
+    const [{mount},{readingProgress},privateData]=await Promise.all([
+      import('../v2/wijk/court.mjs'),import('../v2/catalog.mjs'),privateIndex]);
+    if(local&&!privateData)privateIndex=null;
+    if(token!==courtToken||!el.isConnected)return;
+    document.body.classList.add('in-court');
+    closeCourt=mount(el,{path,records,profile,privateData,lessons:summaries,
+      progress:profile?readingProgress(records,profile.id).latest:new Map(),
+      account:()=>document.querySelector('#account').click(),
+      refresh:()=>render(true)});
+  }catch(error){
+    if(token===courtToken){
+      leaveCourt();applyNavigation('vandaag');
+      displayMain('<p>De wijk kon niet openen. <a href="#vandaag">Open de studieomgeving</a></p>');
+      console.error(error);
+    }
+  }
+}
+
 function render(focus = true) {
   const path = route();
   const [page = 'vandaag', key = '', tab = '', tabKey = ''] = path;
+  if(page==='wijk'||(!location.hash && !location.search)){
+    renderCourt(['wijk',...path.slice(1)],focus);return;
+  }
+  if(activeCourt!==undefined)leaveCourt();
   let section = page || 'vandaag';
   if (['paideia', 'talen'].includes(section) && Object.hasOwn(TRACKS, key)) {
     const subject = key === 'traditio' ? 'traditio' : TRACKS[key].section === 'language' ? 'talen' : 'paideia';
@@ -2006,6 +2047,7 @@ document.addEventListener('keydown', event => {
     menu.open = false;
     menu.querySelector('summary').focus();
   }
+  if (event.key === '/' && document.body.classList.contains('in-court') && !event.target.closest('input,textarea')) {event.preventDefault();document.querySelector('#court .finder')?.click();return;}
   if (event.key === '/' && !event.target.closest('input,textarea,button,[contenteditable]') && !dialog.open) {
     event.preventDefault();
     jump('leer');

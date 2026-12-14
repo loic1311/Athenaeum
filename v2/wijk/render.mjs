@@ -115,5 +115,5 @@ export function renderer(canvas,mesh,lite=false){
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.drawArrays(gl.TRIANGLES,0,count);
  }
- return {draw,upload,dispose(){gl.deleteFramebuffer(fb);gl.deleteTexture(depth);gl.deleteBuffer(buffer);gl.deleteProgram(program)}};
+ return {draw,upload,dispose(){gl.deleteFramebuffer(fb);gl.deleteTexture(depth);gl.deleteBuffer(buffer);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext()}};
 }

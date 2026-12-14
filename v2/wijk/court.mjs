@@ -1,0 +1,157 @@
+import {buildings,paths} from '../catalog.mjs';
+import {activity,ids,light} from './model.mjs';
+import {icon,planArt} from './art.mjs';
+import {zone} from './zone.mjs';
+import {exhibit,esc} from './rooms.mjs';
+const storeKey='athenaeum/v2/court';
+const titles=Object.fromEntries(ids.map((id,i)=>[id,buildings[i]]));
+const getPrefs=()=>{try{return JSON.parse(localStorage.getItem(storeKey))||{}}catch{return {}}};
+const setPrefs=p=>{try{localStorage.setItem(storeKey,JSON.stringify(p));return true}catch{return false}};
+let current=-1;
+const opts=(list,value)=>list.map(([k,label])=>`<option value="${k}" ${String(k)===String(value)?'selected':''}>${label}</option>`).join('');
+const tiny=(k,name,link,label='')=>`<${link?'a href="#'+link+'"':'button data-pane="'+k+'"'} title="${name}" aria-label="${name}">${icon(k)}${label?'<span>'+label+'</span>':''}</${link?'a':'button'}>`;
+const media=()=>matchMedia('(prefers-reduced-motion: reduce)');
+export function mount(root,env){
+ const {path,records,profile,lessons,packs,privateData,base,progress,extra}=env;
+ const [,route='',key='',tab='']=path;
+ const page=ids.includes(route)?route:'';
+ const sub=page==='paideia'?key:'';
+ const local=privateData||{courses:[]};
+ const idx=ids.indexOf(page);
+ const profileCode=profile?.id||new URLSearchParams(location.search).get('profiel')||'lokaal';
+ const state=buildings.map(()=>[]);
+ const courseEvents=new Map();
+ for(const c of local.courses){
+   try{
+     const arr=JSON.parse(localStorage.getItem('athenaeum/paideia/local/'+c.id+'/'+c.version+'/'+(profileCode==='lokaal'?'':'profiel/'+encodeURIComponent(profileCode)+'/')+'events')||'[]');
+     const dates=arr.filter(x=>x.read||x.question).map(x=>x.time);
+     courseEvents.set(c.id,dates);
+     state[0].push(...dates);
+     state[5].push(...arr.filter(x=>x.exam).map(x=>x.time));
+   }catch{}
+ }
+ const byId=new Map(lessons.map(l=>[l.id,l]));
+ for(const [id,row] of progress){
+   const item=byId.get(id);
+   if(item)state[['la','grc','it','fr','en'].includes(item.track)?1:item.track==='knowledge'?3:item.track==='traditio'?4:0].push(row.at);
+ }
+ for(const rec of records)if(rec.kind==='exam')state[5].push(rec.at);
+ const states=state.map(arr=>activity(arr));
+ const prefs=getPrefs(),reduce=media();
+ const parent=sub==='les'?'wijk/paideia/rome':sub?'wijk/paideia':page?'wijk':'vandaag';
+ const go=target=>{if(location.hash==='#'+target)env.refresh();else location.hash=target};
+ const crumb=sub==='les'?local.courses.find(c=>c.id===tab)?.title:sub==='historiai'?'Historiai':sub==='rome'?'Rome':null;
+ const label=page?titles[page]+(sub?'  /  '+(crumb||paths[Number(sub)]?.name||''):''):'Academische wijk';
+ root.dataset.page=page;
+ root.className=(prefs.still||reduce.matches)?'still':'';
+ root.innerHTML=`<header class="hud ${page?'':'glaze'}">
+ <a class="sig" href="#wijk" aria-label="Athenaeum · Naar de wijk">${icon('temple')}<span>Athenaeum</span></a>
+ <div class="trail">${page?`<a class="back" title="Terug" aria-label="Terug" href="#${parent}">${icon('back')}</a>`:'<b>·</b>'}<span>${esc(label)}</span></div>
+ <nav class="tools" aria-label="Snel naar">${tiny('search','Zoeken',null,'Zoeken').replace('data-pane','class="finder" data-pane')}${tiny('book','Vandaag','vandaag','Vandaag')}${tiny('bars','Studievoortgang')}${tiny('bell','Meldingen','meer/meldingen')}${tiny('settings','Beeld en instellingen')}${tiny('user','Profiel')}</nav></header>
+ <section class="court-view" tabindex="-1" aria-label="${esc(label)}"></section>
+ <dialog class="sheet" aria-labelledby="sheet-title"></dialog><div class="message" role="status"></div>`;
+ const view=root.querySelector('.court-view'),sheet=root.querySelector('dialog'),notice=root.querySelector('.message');
+ const abort=new AbortController(),{signal}=abort;
+ let live,interval,noteTimer,closed=false;
+ function note(text){notice.textContent=text;clearTimeout(noteTimer);noteTimer=setTimeout(()=>notice.textContent='',4000)}
+ function clean(){closed=true;abort.abort();live?.destroy();clearInterval(interval);clearTimeout(noteTimer)}
+ const time=()=>light(new Date(),prefs.hour||null);
+ function settings(){
+   const select=(title,code,rows,value)=>`<label>${title}<select data-option="${code}">${opts(rows,value)}</select></label>`;
+   return select('Weergave','quality',[['auto','Automatisch'],['plan','2D · plattegrond'],['low','3D · licht'],['high','3D · fijn']],prefs.quality||'auto')+
+   select('Licht','hour',[['','Lokale tijd'],[8,'Ochtend'],[11,'Dag'],[18,'Avond'],[23,'Nacht']],prefs.hour)+
+   select('Seizoen','season',[['','Lokaal seizoen'],['lente','Lente'],['zomer','Zomer'],['herfst','Herfst'],['winter','Winter'],['uit','Geen decoratie']],prefs.season)+
+   `<label>Minder beweging<input data-option="still" type="checkbox" ${prefs.still||reduce.matches?'checked':''} ${reduce.matches?'disabled':''}></label>
+   <p>${reduce.matches?'Je toestel vraagt om minder beweging. ':''}Bij minder beweging opent de plattegrond. Je leest en oefent op dezelfde plaats verder.</p>
+   <button class="primary" data-save>Toepassen</button><a href="#meer">Alle instellingen en offlinebestanden →</a>`;
+ }
+ async function pane(key){
+   const headings={settings:'Weergave',sun:'Licht en seizoen',moon:'Licht en seizoen',search:'Zoeken',bars:'Studieactiviteit',user:'Mijn profiel'};
+   const body=key==='search'?' <input type="search" aria-label="Zoeken in Athenaeum" placeholder="Gebouw of les"><div class="matches"></div>':
+    key==='bars'?buildings.map((name,i)=>`<div class="row">${name}<span>${states[i].label}</span></div>`).join('')+'<p>Verlichte ramen tonen recente activiteit. Beheersing vergt afzonderlijke toetsgegevens.</p><a href="#voortgang">Leren en examens →</a>':
+    key==='user'?`<p>${esc(profile?.name||'Lokaal profiel')}</p><button class="primary" data-profile>Account en profielen</button><a href="#meer">Instellingen en synchronisatie →</a>`:settings();
+   sheet.innerHTML=`<button class="sq" aria-label="Sluiten" data-dismiss>${icon('close')}</button><h2 id="sheet-title">${headings[key]}</h2>${body}`;
+   sheet.showModal();
+   const input=sheet.querySelector('[type=search]');
+   if(!input)return;
+   input.focus();
+   const results=sheet.querySelector('.matches');
+   const find=()=>{
+     const q=input.value.trim().toLocaleLowerCase('nl');
+     if(local.discovery&&q===local.discovery){
+       results.innerHTML='<section style="background:linear-gradient(112deg,#4c3326,#173832);padding:24px;color:#edce9c"><h3>Aerarium</h3><p>Vergrendeld · Alleen beschikbaar na autorisatie.</p></section>';
+       return;
+     }
+     const hits=[...buildings.map((name,i)=>[name,'wijk/'+ids[i]]),['Historiai','wijk/paideia/historiai'],['Scriptorium','scriptorium'],['Bronnenanalyse','onderzoek'],
+       ...local.courses.map(c=>[c.title,'wijk/paideia/les/'+c.id]),...lessons.map(c=>[c.title,'les/'+c.id])].filter(([name])=>name.toLowerCase().includes(q));
+     let start=0;
+     function append(){
+       results.querySelector('button')?.remove();
+       results.insertAdjacentHTML('beforeend',hits.slice(start,start+12).map(([title,url])=>`<a href="#${esc(url)}">${esc(title)}</a>`).join(''));
+       start+=12;
+       if(hits.length>start){
+         const more=document.createElement('button');more.textContent='Meer resultaten';more.onclick=append;results.append(more)
+       }
+     }
+     results.textContent=hits.length?'':'Geen resultaten.';append();
+   };
+   input.oninput=find;find();
+ }
+ function change(options){
+   Object.assign(prefs,options);
+   const saved=setPrefs(prefs);
+   sheet.close();
+   if(page){root.classList.toggle('still',!!prefs.still||reduce.matches);note(saved?'Weergave bewaard':'Bewaren niet beschikbaar');return}
+   live?.destroy();view.querySelector('canvas')?.remove();showZone();
+   if(!saved)note('Deze voorkeur geldt alleen voor de geopende weergave.');
+ }
+ root.addEventListener('click',e=>{
+   const el=e.target.closest('button,a');
+   if(!el)return;
+   if(el.dataset.pane)pane(el.dataset.pane);
+   if(el.hasAttribute('data-dismiss')||el.tagName==='A')sheet.close();
+   if(el.hasAttribute('data-profile')){sheet.close();env.account()}
+   if(el.dataset.mode)change({quality:el.dataset.mode});
+   if(el.hasAttribute('data-save'))change(Object.fromEntries([...sheet.querySelectorAll('[data-option]')].map(i=>[i.dataset.option,i.type==='checkbox'?i.checked:i.value])));
+ },{signal});
+ reduce.addEventListener('change',()=>{if(!page)change({});else root.classList.toggle('still',reduce.matches||!!prefs.still)},{signal});
+ let generation=0;
+ async function showZone(){
+   const turn=++generation;
+   const now=time(),season=prefs.season||now.season;
+   root.classList.toggle("still",!!prefs.still||reduce.matches);
+   if(season!=="uit"&&prefs.quality!=="plan"&&!prefs.still&&!reduce.matches)try{now.palette=(await import('./seasons.mjs')).seasons[season]}catch{}
+   if(closed||turn!==generation)return;
+   const cam=(k,name,i=k)=>`<button data-camera="${k}" aria-label="${name}" title="${name}">${icon(i)}</button>`;
+   view.innerHTML=`<h1 class="sr">Academische wijk</h1><nav aria-label="Zeven gebouwen" class="terrain">
+    ${planArt(states)}<div class="sky"></div>${buildings.map((name,i)=>`<a class="pin" href="#wijk/${ids[i]}" data-site="${i}" aria-label="${name}" aria-describedby="state-${i}"><span>${name}</span><small class="sr" id="state-${i}">${states[i].label}</small></a>`).join('')}</nav>
+    <div class="clock glaze">${tiny(now.phase==='Nacht'?'moon':'sun','Licht en seizoen',null,now.phase+(season==='uit'?'':' · '+season))}</div>
+    <div class="cam glaze" role="group" aria-label="Camera">${cam('left','Links draaien')+cam('right','Rechts draaien','rotate')}<hr>${cam('out','Uitzoomen')+cam('home','Overzicht')+cam('in','Inzoomen')+cam('stop','Beweging afbreken','close')}</div>
+    <div class="modes glaze"><button data-mode="plan">2D</button><button data-mode="high">3D</button></div>`;
+   live=zone(root,{names:buildings,states,light:now,quality:prefs.quality||'auto',motion:!reduce.matches&&!prefs.still,
+     onEnter(i){current=i;go('wijk/'+ids[i])},
+     onMode(space,reason){
+       view.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String((n.dataset.mode==='plan')!==space)));
+       if(reason)note(reason);
+     }});
+   if(current>=0)view.querySelector('[data-site="'+current+'"]')?.focus({preventScroll:true});
+   clearInterval(interval);
+   interval=setInterval(()=>{
+     const t=time();
+     if(!document.hidden&&!prefs.hour){
+       live.refresh(t);
+       const label=view.querySelector('.clock span');
+       if(label)label.textContent=t.phase+(season==='uit'?'':' · '+season);
+     }
+   },60000);
+ }
+ if(!page){root.dataset.mode='plan';showZone()}
+ else{
+   current=idx;
+   exhibit(view,{...env,idx,local,key,tab,courseEvents,profileCode,signal,note,go,states}).catch(error=>{
+     if(!closed){view.innerHTML='<p style="padding:2em">Dit onderdeel kon niet laden. <a href="#wijk">Terug naar de wijk</a></p>';note('Probeer het opnieuw zodra de verbinding is hersteld.');console.error(error)}
+   });
+ }
+ view.focus({preventScroll:true});
+ return clean;
+}
