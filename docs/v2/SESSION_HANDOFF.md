@@ -1,10 +1,22 @@
 # Overdracht · 14 december 2026
 
-## Fase 06 · Herstart
+## Fase 06 · Technische oplevering op de ontwikkelbranch
+
+Werk uitsluitend op `dev/athenaeum-2.0`. De laatste wijziging van uitvoerbare code is `108c2ca0460638679841964809243465e96e2823`. Bepaal de afsluitende documentatiecommit met `git log -1 --format=%H -- docs/v2/SESSION_HANDOFF.md`. Controleer HEAD, upstream, status en eigen wijzigingen vóór nieuw werk. Het gepubliceerde product is in deze fase ongemoeid gelaten.
+
+- De herstelde tussenstand is `adec278`. Het vervolg voegt onder meer klikbare 2D-gevels, systeemvoorkeuren zonder blijvende overschrijving, het cameraoverzicht op 320 px en één schaal voor perioden en markeringen toe. De zeven paden en Historiai kregen afzonderlijke illustraties en de leeszaal kreeg gecombineerde filters. Zie [handleiding](WIJK.md).
+- Lokaal `bash scripts/v2/check.sh` met 69 Node-tests en 19 Python-tests geslaagd. Catalogus, offlinebestanden, releasecontrole en `git diff --check` geslaagd. [CI op het codecheckpoint](https://github.com/loic1311/Athenaeum/actions/runs/49371201913) telt daarnaast 22 browserproeven, PostgreSQL met vijf sessies en herstel, tijdelijke Supabase met aanmelding, synchronisatie en meldingsinstellingen. Eén optionele PyMuPDF-proef werd daar overgeslagen en lokaal uitgevoerd.
+- Op een geïsoleerd profiel zijn beide besloten lessen via Rome geopend. Oefenconcept, model, bron, herladen, terugkeer, toetsconcept, register en activiteitsweergave zijn getest. De persoonlijke HTML-proef herhaalde deze les- en toetsroutes zonder externe aanvragen. De aanvullende startprocedure controleert een apart Git-archief. De volledige index, het privéprotocol en de beelden blijven buiten Git.
+- De visuele evaluatie betrof echte browserbeelden en een opname. Automatische tests omvatten WebGL-verlies, afbreken, snel wisselen, tabletrotatie, 320–1920 CSS-pixels, toetsenbord, gereduceerde beweging en de offlinecache. [Meetresultaten en grenzen](PERFORMANCE_BUDGET.md). Controleer nog de zichtbare framerate en energie op hardware, echte 200% zoom, schermlezeruitspraak en gebruikerswaardering. Een smaller venster op DPR 2 vervangt geen zoomtest.
+- Geen nieuwe bronverwerking. De leeszaal toont ook de twee mislukte extracties en de pagineringslacunes. Claims, technische indexering en beheersing blijven afzonderlijk. De privébestanden zijn ongewijzigd.
+
+**Volgende opdracht na afzonderlijke start van fase 07.** Leg in een geïsoleerde proef de betekenis vast van leesactiviteit, beantwoorde vraag, zelfbeoordeling en toetsresultaat per profiel, component en revisie. Begin met een reproduceerbare test van dubbel ontvangen gebeurtenissen en een nieuwe vraagversie. Behoud historie en voorkom dat activiteit tot beheersing promoveert. De adaptieve motor is nog niet gestart.
+
+### Historiek van de herstart
 
 De ontwikkelbranch begon deze fase op `0cbdfc842ba94d6ce4acd03b7f9f5db82f72f323`. Bij de onderbreking stonden lokaal en op GitHub vijf volgende commits tot en met `d4bbb71530e3aeff91676dde195b3cd10442e235`. [De controles op die commit](https://github.com/loic1311/Athenaeum/actions/runs/49310007043) slaagden, inclusief de tijdelijke databases. De onafgewerkte teksten, de verbeterde enkelvoudsvormen en [de technische handleiding](WIJK.md) zijn bij hervatting veiliggesteld.
 
-De wijk, camera, plattegrond, paden, tijdsbalk, privélessen, toetsen en overige ingangen zijn aanwezig. Ga verder met de visuele eindcontrole, bewaar de nieuwe beelden buiten Git en controleer de besloten preview. De softwarematige grafische proef blijft onder de streefwaarde bij gedwongen pixelsynchronisatie. Toestelproeven en onafhankelijke visuele goedkeuring ontbreken. Geen productiepublicatie of start van fase 07.
+De wijk, camera, plattegrond, paden, tijdsbalk, privélessen, toetsen en overige ingangen zijn aanwezig. De visuele eindcontrole en de controle van de privéproef zijn hierboven verwerkt. De softwarematige grafische proef blijft onder de streefwaarde bij gedwongen pixelsynchronisatie. Toestelproeven en onafhankelijke visuele goedkeuring ontbreken. Geen productiepublicatie of start van fase 07.
 
 # Archief · 13 december 2026
 

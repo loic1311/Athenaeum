@@ -43,19 +43,25 @@ De test meet geïndexeerde selectie per les en toetsvlag, geen volledige redacti
 
 ## Fase 06 · 14 december 2026
 
-Debian 13 x86-64, headless Chromium 158.0.8127.0 met ANGLE/Vulkan SwiftShader, negen gerapporteerde logische threads en apparaatgeheugenklasse 8. Eén nieuwe browsercontext per scherm, DPR 1, loopback, serviceworker uit. De telefoonproef emuleert de schermmaat. Onderstaande steekproef betreft `d4bbb71`. Daarna veranderde alleen de meervoudsvorm in de interface. De manifest- en cachemetingen gebruiken de bijgewerkte versie.
+Debian 13 x86-64, headless Chromium 158.0.8127.0 met ANGLE/Vulkan SwiftShader, negen gerapporteerde logische threads en apparaatgeheugenklasse 8. Eén nieuwe browsercontext per scherm, DPR 1, loopback, serviceworker uit. De telefoonproef emuleert de schermmaat. Steekproef op `108c2ca` met installatieversie `1.6.1-207`. Elke maat kreeg één afzonderlijke koude start. Herhaal deze proef voor een betrouwbare verdeling.
 
 | Grootheid | 1440 × 920 | 390 × 844 |
 |---|---:|---:|
-| Tijd tot canvas en twee animatiecallbacks | 701 ms | 350 ms |
+| Tijd tot canvas en twee animatiecallbacks | 735 ms | 325 ms |
 | Automatische interne beeldbuffer in rust | 800 × 511 | 371 × 747 |
-| Gebruikte JS-heap via CDP | 5.372.920 B | 4.182.324 B |
-| Afzonderlijke backing storage via CDP | 11.943.798 B | 11.943.798 B |
-| 10 camerawijzigingen met teruglezing, wandtijd | 1,517 s | 0,565 s |
-| Effectief aantal gesynchroniseerde stappen per seconde | 6,63 | 17,79 |
+| Gebruikte JS-heap via CDP | 4.159.684 B | 5.063.852 B |
+| Afzonderlijke backing storage via CDP | 11.949.395 B | 11.949.395 B |
+| 10 camerawijzigingen met teruglezing, wandtijd | 1,391 s | 0,570 s |
+| Effectief aantal gesynchroniseerde stappen per seconde | 7,20 | 17,66 |
 
 Iedere stap wisselt de draairichting, wacht op de rendercallback, leest één pixel en wacht op een volgende callback. De teruglezing forceert synchronisatie. De proef meet een zware interactieve bewerking. Vroege metingen van alleen de callbackfrequentie rond 60 Hz overschatten de weergave. De richtwaarde van 30 zichtbare beelden per seconde is hiermee onbewezen. Een andere run had 3.669 ms nodig tot dezelfde desktopmijlpaal. Meet opnieuw op echte hardware met opname van gepresenteerde frames, koude en warme starts, GPU-geheugen en energie. De heap is geen piekmeting van het volledige browserproces.
 
-62 aanvragen bij de lokale start, samen 822.790 B gemeten response-inhoud, waarvan 73.586 B private metadata. De optionele geometrie, renderer en seizoenen beslaan samen 18.547 B, lokaal per bestand met gzip 8.347 B. Het uiteindelijke installatiemanifest telt 66 adressen en 873.487 B. Met optioneel pakket zijn 70 antwoorden van samen 892.034 B gemeten in Cache Storage. Het bredere leerpakket omvat 141 adressen en 3.747.342 B ongecomprimeerd. Deze aantallen overlappen. Het zijn geen factuur- of maandcijfers.
+62 aanvragen bij de lokale start, samen 829.494 B gemeten response-inhoud, waarvan 73.586 B private metadata. De optionele geometrie, renderer en seizoenen beslaan samen 18.547 B, lokaal per bestand met gzip 8.347 B. Het uiteindelijke installatiemanifest telt 66 adressen en 880.039 B. Met optioneel pakket zijn 70 antwoorden van samen 898.586 B gemeten in Cache Storage. Het bredere leerpakket omvat 141 adressen en 3.753.894 B ongecomprimeerd. Deze aantallen overlappen. Het zijn geen factuur- of maandcijfers.
 
 Eén interleaved buffer van 65.802 driehoeken op de volledige desktopproef en 38.100 in lichte portretmodus. Eén dieptekaart van maximaal 2048² of 1024², vernieuwd bij licht- of geometriewijziging. In rust stopt de animatielus. Coalesceer invoer, verklein het raster tijdens beweging, herstel detail na 180 ms en geef de context bij vertrek vrij. De optionele vier bestanden worden bij gebruik bewaard of samen opnieuw opgehaald via de weergave-instellingen. Het herstelpad veronderstelt dat de kern van de app nog laadt.
+
+### Herstart en levensduur
+
+Met actieve serviceworker en volledig wijkpakket kostten drie herstarts bij 1440 × 920 achtereenvolgens 3.413, 519 en 1.364 ms tot hetzelfde meetpunt. De installatiekern levert lokaal 304.650 B bij gzip per bestand, het volledige leerpakket 1.304.082 B. De hostingconfiguratie en mobiele radio zijn hier niet gemeten.
+
+Bij tien rondgangen via Playwright met elementverwijzingen op desktop steeg de door Chromium gemelde embedder-heap na geforceerde opruiming van 2.885.200 naar 9.801.216 B. Bij een aparte lus zonder vastgehouden elementverwijzingen op 390 × 844 bleven 446 DOM-knopen en 56 luisteraars staan bij 0, 5, 10, 15 en 20 rondgangen tussen Bibliotheca en de wijk. JS-gebruik na opruiming bij 5 en 20 rondgangen was respectievelijk 2.332.992 en 2.384.084 B. Bij herhaling op desktop zonder vastgehouden elementen bleven 453 DOM-knopen en 56 luisteraars staan. De embedder-heap na twintig rondgangen was daar 1.700.320 B. De eerder waargenomen groei bleek dus afhankelijk van de proefopzet. Dit sluit een lek of een GPU-piek bij een andere belasting niet uit.

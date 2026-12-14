@@ -36,3 +36,14 @@ Voer `bash scripts/v2/check.sh` en de controles in `.github/workflows/verify.yml
 Maak nieuwe beelden op 320, 390, 820, 1440 en 1920 CSS-pixels, ook liggend. Controleer tabletrotatie tijdens navigatie, twee snelle keuzes, Escape, Tab, terug, gereduceerde beweging, focus en contrast. Verlies de WebGL-context in een geïsoleerd profiel. Verwijder of beschadig alleen de optionele scène in die proefcache. Herstel online met de offlineknop, herlaad en test de wijk opnieuw.
 
 De visuele review herstelde een onleesbare kaartkop, botsende asmarkeringen, horizontale overloop tijdens aankomst en verlies van de gekozen tweede les na herladen. Open controles zijn een fysieke telefoon en tablet, echte browserzoom op 200%, schermlezeruitspraak, representatieve framerate, gebruikersbeoordeling en menselijke artistieke goedkeuring. De geometrie is bewust gestileerd. De overige binnenruimtes zijn typografische interfaces met eigen illustraties. De gevels zijn vanuit de wijk gemodelleerd.
+
+## Wijzigingen na hervatting
+
+- Zowel de getekende gevel als de bestaande link bedient de 2D-ingang. De projectie leest tijdens een 3D-frame eerst alle breedtes en schrijft daarna de posities. Het gebruikersvoorkeurenvenster bewaart alleen actieve invoervelden.
+- Tijdsbalk en intervallen schuiven samen. Controleer de x-coördinaten op 390 px bij factor 2, 3 en 4 en aan beide uiteinden. Herstel de controle bij ieder nieuw filter. In de leeszaal zijn de filters combineerbaar en zet een nieuwe selectie de paginering terug naar het begin.
+- Binnenruimtes gebruiken een eigen achtergrond, lijntekening en kleur. Historiai heeft een doorklikbare kop met vijf categorieën. Zelfstandige dossiers wachten op redactie. De mobiele weergave laat versiering weg waar tekst en bediening de ruimte nodig hebben.
+- Controleer de programmaversie in `sw-assets.js` en test op een schoon profiel. Een defect in een optioneel bestand moet de kaart, leesomgeving en navigatie intact laten.
+
+## Privéproef
+
+De persoonlijke HTML-uitvoer bundelt de bestaande wijkmodules, leesbestanden en een beperkte beschrijving van de boeken. Voor klassieke routes en het uitgebreide register gebruikt het persoonlijke startprogramma het gecontroleerde Git-archief van `108c2ca` plus afgeleide gegevens buiten de webroot. De niet meegeleverde tekstindex is vereist voor zoeken in volledige boeken. Gebruik hiervoor de herstelde werkmap, nooit een leeg voorbeeldregister als vervanging. Schermafbeeldingen en werkbestanden horen uitsluitend bij de privéoverdracht.

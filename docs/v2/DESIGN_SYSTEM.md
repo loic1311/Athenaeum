@@ -23,3 +23,9 @@ Het voorkeursformaat van primaire aanraakdoelen is minimaal 44 CSS-pixels. Bekij
 3. Groepeer gedeelde materialen en geometrie en voorzie per gebouw een lichte zichtbare versie. Laad de detailversie van alleen het gekozen gebouw. Beperk resolutie volgens toestelprofiel, zet renders stil als de scène onzichtbaar is en laat dagritme en raamverlichting los van de lesdata werken.
 4. Houd 3D-modellen buiten de algemene offlinepublicatie totdat de cachegrootte gemeten is. scripts/build-offline.mjs bouwt de bestaande serviceworker-lijst. Maak een apart optioneel pakket voor de wijk en test de 2D-weergave met ontbrekende of onvolledige assets.
 5. Beproef eerst twee gebouwen met gedeelde bediening en fictieve voortgang. Controleer toetsenbord, focus bij terugkeer, geen GPU, WebGL-contextverlies, uitschakeling van animatie, 200% zoom en offline herstart. Breid het model pas na dezelfde controles uit tot alle zeven gebouwen.
+
+## Visuele eindcontrole van de ontwikkelversie
+
+De zeven tijdsbalken en Historiai gebruiken verschillende eigen silhouetten. Ze markeren het gekozen pad zonder een concrete vindplaats te reconstrueren. Bij een brede tijdsbalk delen gebeurtenissen en tijdsintervallen dezelfde schuivende schaal. De tekst bij een interval blijft leesbaar aan de rand. De binnenruimtes combineren een eigen embleem met geometrische lijntekeningen. Verberg grote versiering op korte schermen en behoud de zoekvelden en titels.
+
+De gevel en het opschrift vormen één bestemming in 2D. Gebruik per bestemming slechts één focusstop. Een tijdelijk systeemverzoek om minder beweging mag de opgeslagen gebruikersvoorkeur niet vastzetten. Test na elke verandering ook de knop voor het herstellen van het overzicht op 320 CSS-pixels.

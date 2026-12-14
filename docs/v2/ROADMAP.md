@@ -1,13 +1,17 @@
 # Roadmap
 
-## Fase 05B · Actuele volgorde vanaf 13 december 2026
+## Fase 06 · Actuele volgorde vanaf 14 december 2026
 
 | Fase | Opdracht | Bewijs voor overgang |
 |---|---|---|
 | 05B | Kenniscomponenten, twee lessen en lokale vraagindex | Geïmplementeerd en getest. De menselijke broncontrole en ijking van essaybeoordelingen staan open. Zie [overdracht](SESSION_HANDOFF.md) |
-| 06 · Astra | Werk [het ontwerp](DESIGN_SYSTEM.md) uit met zeven gebouwen, gedeelde focus en camerapositie voor 3D en 2D, lazy loading en selectie op de kaart | Mobiele en desktoproute wijk → kaart → tijdsbalk → les → bron → terug met een fictieve bron. Controleer toetsenbord, uitval van WebGL en offlineherstel |
+| 06 · Astra | [Wijk en binnenruimtes](WIJK.md) geïntegreerd. Twee privélessen en echte bronvensters met een fictief profiel getest | [Regressies](https://github.com/loic1311/Athenaeum/actions/runs/49371201913), 2D, contextverlies en offlineherstel geslaagd. Nog te beoordelen op telefoon, tablet, schermlezer en echte 200% zoom. Gebruikersacceptatie en framerate op hardware staan open |
 | 07 · Sol | Koppel individuele, versiegebonden beheersing aan herhaling en studieritme | Afzonderlijke profielen, bewaarde historiek, foutgericht herhalen, verval na dertig dagen en conflictproeven |
 | 08 | Bouw examenselectie en weging boven de gescheiden toetsbank | Herhaalbare toetsblauwdruk, meerdere onafhankelijke correctoren en controle op uitlekken van toetsvarianten |
+| 09 | Lingua | Klassieke fasen en moderne ERK-trajecten incl. Engels uitwerken |
+| 10 | Encyclopaedia en Traditio | Wetenschappelijke dossiers, simulaties, genealogieën en bronnenkritiek |
+| 11 | Onderzoeksatelier | Volwaardige schrijfomgeving en vergelijkende bronanalyse |
+| 12 | Besloten module | Autorisatie, negatieve toegangstests en afgeschermde gegevens vóór activering |
 | 13 | Schaal de academische productie op volgens [de vaste procedure](KNOWLEDGE_ARCHITECTURE.md) | Volledige hoofdstuklezing aantoonbaar per dossier, tegenbewijs, gecontroleerde inhoud, versiegebonden matrices, overdracht en validatie per les |
 
 De oudere werkcodes hieronder blijven traceerbaar. De zes grote boeken en de tweede les zijn inmiddels beschikbaar. De twee beschadigde bestanden blijven in de wachtrij.

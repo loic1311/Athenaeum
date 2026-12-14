@@ -53,3 +53,5 @@ De telling omvat questions en academic uit makePool, zonder practice-varianten. 
 | Overige | Scriptorium, Bronnenanalyse, import, bestaande atlas en chronologie, instellingen | Verdieping van het atelier in fase 11 |
 
 De verborgen zoekingang toont lokaal uitsluitend een vergrendelde ruimte. Er zijn geen nieuwe toegangsrechten of gevoelige functies geactiveerd.
+
+De leeszaal toont twaalf uitgaven per pagina. Combineer zoektekst, geverifieerde of aangeleverde auteursnamen, vakgebied en registratiekenmerk. Er zijn aparte keuzes voor claims, paginalacunes, extractiefouten, leesbaarheidscontrole en onvolledige beschrijving. Een trefferaantal bij claims zegt niets over de volledige analyse van een publicatie. Het volledige dossier blijft bij Bibliotheca. De losse voorvertoning bevat alleen het overzicht en de twee studie-edities.

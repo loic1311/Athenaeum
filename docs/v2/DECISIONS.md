@@ -28,3 +28,10 @@ Behoud de oude doel-ID’s en voeg een eigen laag voor gedeelde kenniscomponente
 - De kaart toont hedendaagse kustlijnen en zoekpunten. Gebiedslagen, titelthema’s en periodebakens zijn navigatiehulpen. Ze voegen geen historische bewering, exact nieuw jaartal of academisch validatieoordeel toe.
 - Werkelijke activiteiten bepalen het raamlicht. De afwezigheid van data blijft zichtbaar. Een score voor beheersing wacht op versiegebonden toetsgegevens.
 - De browser ontvangt privémetadata uitsluitend op de vertrouwde lokale oorsprong. Geen privécache in de PWA. De los te openen ontwikkelpreview blijft een persoonlijk bestand.
+
+### 14 december 2026 · Eindcontrole
+
+- Behoud de twee lespakketten ongewijzigd. De leesomgeving past alleen navigatie en presentatie aan. De zelfstandige privé-uitvoer en de server verschillen in oorsprong en opslag.
+- Gebruik voor tijdsintervallen en markeringen dezelfde schaal. Gebruik voor resterende marges bij vergroting geen tweede onafhankelijke x-as.
+- Scheid claimtellingen van de controle van de tekstlaag. Nieuwe facetten lezen de bestaande index. De visuele laag doet geen uitspraak over academische volledigheid.
+- Vernieuw het offline manifest samen met de ingang en de serviceworker bij een wijziging in de wijk. Versie 207 vervangt 206 op de ontwikkelbranch. Behoud de oudere app en de eigen opslag per profiel.
