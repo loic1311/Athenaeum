@@ -1,4 +1,12 @@
-# Overdracht · 13 december 2026
+# Overdracht · 14 december 2026
+
+## Fase 06 · Herstart
+
+De ontwikkelbranch begon deze fase op `0cbdfc842ba94d6ce4acd03b7f9f5db82f72f323`. Bij de onderbreking stonden lokaal en op GitHub vijf volgende commits tot en met `d4bbb71530e3aeff91676dde195b3cd10442e235`. [De controles op die commit](https://github.com/loic1311/Athenaeum/actions/runs/49310007043) slaagden, inclusief de tijdelijke databases. De onafgewerkte teksten, de verbeterde enkelvoudsvormen en [de technische handleiding](WIJK.md) zijn bij hervatting veiliggesteld.
+
+De wijk, camera, plattegrond, paden, tijdsbalk, privélessen, toetsen en overige ingangen zijn aanwezig. Ga verder met de visuele eindcontrole, bewaar de nieuwe beelden buiten Git en controleer de besloten preview. De softwarematige grafische proef blijft onder de streefwaarde bij gedwongen pixelsynchronisatie. Toestelproeven en onafhankelijke visuele goedkeuring ontbreken. Geen productiepublicatie of start van fase 07.
+
+# Archief · 13 december 2026
 
 ## Fase 05B · Kennisarchitectuur en twee besloten lessen
 

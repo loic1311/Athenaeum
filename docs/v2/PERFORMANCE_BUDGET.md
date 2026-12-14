@@ -40,3 +40,22 @@ Reproduceer met `python3 scripts/v2/benchmark.py` op Linux. Per omvang een nieuw
 | 1.000.000 | 876.883.968 | 13,684 | 0,561 | 0,144 | 0,197 | 14.576 |
 
 De test meet geïndexeerde selectie per les en toetsvlag, geen volledige redactionele audit of mobiele laadtijd. De echte bronindex meet 865.136.640 bytes. De besloten vraagindex meet 413.696 bytes. Leespakketten van 291.110 en 168.509 bytes laden elk één volledige les en pagineren de oefenlijst. Test vóór massaproductie ook lange essays, zeldzame filters, concurrerende lezers, omvangrijke afzonderlijke lessen en incrementele audits. De controle over lessen heen leest nog meerdere lessen in geheugen.
+
+## Fase 06 · 14 december 2026
+
+Debian 13 x86-64, headless Chromium 158.0.8127.0 met ANGLE/Vulkan SwiftShader, negen gerapporteerde logische threads en apparaatgeheugenklasse 8. Eén nieuwe browsercontext per scherm, DPR 1, loopback, serviceworker uit. De telefoonproef emuleert de schermmaat. Onderstaande steekproef betreft `d4bbb71`. Daarna veranderde alleen de meervoudsvorm in de interface. De manifest- en cachemetingen gebruiken de bijgewerkte versie.
+
+| Grootheid | 1440 × 920 | 390 × 844 |
+|---|---:|---:|
+| Tijd tot canvas en twee animatiecallbacks | 701 ms | 350 ms |
+| Automatische interne beeldbuffer in rust | 800 × 511 | 371 × 747 |
+| Gebruikte JS-heap via CDP | 5.372.920 B | 4.182.324 B |
+| Afzonderlijke backing storage via CDP | 11.943.798 B | 11.943.798 B |
+| 10 camerawijzigingen met teruglezing, wandtijd | 1,517 s | 0,565 s |
+| Effectief aantal gesynchroniseerde stappen per seconde | 6,63 | 17,79 |
+
+Iedere stap wisselt de draairichting, wacht op de rendercallback, leest één pixel en wacht op een volgende callback. De teruglezing forceert synchronisatie. De proef meet een zware interactieve bewerking. Vroege metingen van alleen de callbackfrequentie rond 60 Hz overschatten de weergave. De richtwaarde van 30 zichtbare beelden per seconde is hiermee onbewezen. Een andere run had 3.669 ms nodig tot dezelfde desktopmijlpaal. Meet opnieuw op echte hardware met opname van gepresenteerde frames, koude en warme starts, GPU-geheugen en energie. De heap is geen piekmeting van het volledige browserproces.
+
+62 aanvragen bij de lokale start, samen 822.790 B gemeten response-inhoud, waarvan 73.586 B private metadata. De optionele geometrie, renderer en seizoenen beslaan samen 18.547 B, lokaal per bestand met gzip 8.347 B. Het uiteindelijke installatiemanifest telt 66 adressen en 873.487 B. Met optioneel pakket zijn 70 antwoorden van samen 892.034 B gemeten in Cache Storage. Het bredere leerpakket omvat 141 adressen en 3.747.342 B ongecomprimeerd. Deze aantallen overlappen. Het zijn geen factuur- of maandcijfers.
+
+Eén interleaved buffer van 65.802 driehoeken op de volledige desktopproef en 38.100 in lichte portretmodus. Eén dieptekaart van maximaal 2048² of 1024², vernieuwd bij licht- of geometriewijziging. In rust stopt de animatielus. Coalesceer invoer, verklein het raster tijdens beweging, herstel detail na 180 ms en geef de context bij vertrek vrij. De optionele vier bestanden worden bij gebruik bewaard of samen opnieuw opgehaald via de weergave-instellingen. Het herstelpad veronderstelt dat de kern van de app nog laadt.

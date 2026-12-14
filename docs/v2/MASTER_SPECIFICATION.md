@@ -482,3 +482,9 @@ Maak consequent onderscheid tussen ontworpen, geïmplementeerde, geteste, gevali
 Publiceer geen nieuwe productieversie zonder mijn goedkeuring.
 
 Start nu daadwerkelijk met Athenaeum 2.0.
+
+## Fase 06 · Uitvoeringsbesluit van 14 december 2026
+
+De ontwikkelversie opent op de wijk. De bestaande studieomgeving blijft beschikbaar via Vandaag en de bestaande adressen. Het gebouwenregister bepaalt de zeven publieke ingangen. Verdieping, onderzoeksgereedschap en gereserveerde functies krijgen geen eigen hoofdgebouw. De privéconfiguratie blijft buiten Git en webroot. Het volledige faseprotocol hoort bij het besloten overdrachtspakket.
+
+De werkende route doorloopt wijk, kaart, leerpad, tijdvak, les, oefening, bronvenster en terugkeer. Dezelfde selectie moet bereikbaar zijn met toetsenbord en 2D. Het actieve profiel en de lesversie bepalen welke studiegeschiedenis zichtbaar is. Ook bij technische uitval blijven oude routes beschikbaar. Zie [uitvoering](WIJK.md), [meetgrenzen](PERFORMANCE_BUDGET.md) en [volgende fase](ROADMAP.md). Gebruikersacceptatie en vrijgave blijven afzonderlijke beslissingen.

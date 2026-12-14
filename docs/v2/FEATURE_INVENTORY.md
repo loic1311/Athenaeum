@@ -38,3 +38,18 @@ Voer node scripts/audit-curriculum.mjs uit voor bestaande vragen per vak en node
 | **Totaal** | **612** | **5.691** | **1.746** |
 
 De telling omvat questions en academic uit makePool, zonder practice-varianten. Deze meetwijze verschilt van de 1.6.1-releasebeschrijving. Een lege vraagreferentie kan bij een zelfgemaakte taaloefening verklaarbaar zijn. Een ingevulde locator garandeert evenmin een juist auteurschap of paginanummer. De eerste Romeinse reeks bevat 9 lessen, 18 doelen en 27 vraagrecords.
+
+## Aanvulling van 14 december 2026
+
+| Ingang | Geïntegreerd | Bestaande route of volgende stap |
+|---|---|---|
+| Start | `#wijk` en de kale URL, licht, decoratie, camera, 2D, zoekvenster, profiel, meldingen, instellingen, studieactiviteit | `#vandaag`, `#leer`, `#dagles`, `#meer` en de oude deeplinks blijven bestaan |
+| Paideia | Atlas met tijdlagen, zeven paden, tijdsbalk, twee lokale lesversies, bronvensters en oefeningen | Historiai ontsluit vijf titelgroepen. Zelfstandige dossiers volgen vanaf fase 13 |
+| Lingua | Klassieke talen en moderne ERK-trajecten gescheiden | Vier bestaande talen. Engels wacht op inhoud in fase 09 |
+| Bibliotheca | Zoekbare leeszaal met facetten, dossierkoppelingen en paginering | Volledig lokaal register met auteurs, hoofdstukken, componenten, dekking, tekstzoeken en leesproblemen |
+| Encyclopaedia | Thematische ingangen, algemeen zoeken en kenniscatalogus | Beschikbare lessen openen rechtstreeks. Niet ontwikkelde disciplines staan als zodanig gemarkeerd |
+| Traditio | Acht tradities met bestaande verhalen, figuren en getuigenissen | Verdere vergelijking, ritueel en genealogie in fase 10 |
+| Examens | Planning, geschiedenis, bestaande examens, directe lokale toetsing met hervatting | Toetsmatrijzen en kalibratie in fase 08 |
+| Overige | Scriptorium, Bronnenanalyse, import, bestaande atlas en chronologie, instellingen | Verdieping van het atelier in fase 11 |
+
+De verborgen zoekingang toont lokaal uitsluitend een vergrendelde ruimte. Er zijn geen nieuwe toegangsrechten of gevoelige functies geactiveerd.

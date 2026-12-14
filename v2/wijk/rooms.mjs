@@ -124,7 +124,7 @@ async function timeline(view,env,i){
  const timeline=()=>items.filter(row=>(state.at===0||row.date>=groups[state.at][0])&&row.date<(groups[state.at+1]?.[0]??Infinity));
  const studied=row=>row.private?!!courseEvents.get(row.id)?.length:progress.has(row.id);
  view.innerHTML=`<div class="chapter arrival" style="--colour:${colours[i]}"><div class="banner">${mural(i)}
- <div class="legend"><a class="caps" href="#wijk/paideia">Paideia &nbsp; / &nbsp; Historische kaart</a><h1>${paths[i].name}</h1><p>${items.length} lessen · ${dates[i]}</p></div></div>
+ <div class="legend"><a class="caps" href="#wijk/paideia">Paideia &nbsp; / &nbsp; Historische kaart</a><h1>${paths[i].name}</h1><p>${items.length} ${items.length===1?'les':'lessen'} · ${dates[i]}</p></div></div>
  <div class="reading"><nav class="eras" aria-label="Tijdvakken">${groups.map(([,title],n)=>`<button data-era="${n}">${title}</button>`).join('')}</nav>
  <div class="filters"><button class="sq" data-step="-1" aria-label="Vorig tijdvak">${icon('back')}</button><button class="sq" data-step="1" aria-label="Volgend tijdvak">${icon('right')}</button>
  <input aria-label="Zoek in dit tijdvak" type="search" placeholder="Zoek in dit tijdvak" value="${esc(state.q)}">
@@ -180,7 +180,7 @@ async function timeline(view,env,i){
     <p>${chosen.private?'Besloten proefles · versie '+esc(chosen.version)+' · '+chosen.goals+' leerdoelen · '+chosen.questions+' vragen':'Beschikbaar · '+chosen.theme}${studied(chosen)?' · Activiteit geregistreerd':''}</p></div>
     <a class="primary" href="#${chosen.href}">Open les ${icon('right')}</a></article>`+(related.length?`<div class="adjacent">${related.map(x=>`<button data-mark="${x.href}">Ook in dit tijdvak · ${esc(x.title)} ${icon('right')}</button>`).join('')}</div>`:'');
    const page=rows.slice(state.offset,state.offset+18);
-   $('.contents').innerHTML=`<div class="caps">${rows.length} lessen &nbsp; · &nbsp; ${groups[state.at][1]}</div>`+page.map(x=>`<div class="entry ${x===chosen?'chosen':''}"><button data-mark="${x.href}" aria-label="Toon op de as · ${esc(x.title)}">${year(x.date)}</button>${link(x.href,x.title,(x.private?'Besloten proefles · '+x.questions+' vragen':x.theme)+(studied(x)?' · bestudeerd':''))}</div>`).join('')+
+   $('.contents').innerHTML=`<div class="caps">${rows.length} ${rows.length===1?'les':'lessen'} &nbsp; · &nbsp; ${groups[state.at][1]}</div>`+page.map(x=>`<div class="entry ${x===chosen?'chosen':''}"><button data-mark="${x.href}" aria-label="Toon op de as · ${esc(x.title)}">${year(x.date)}</button>${link(x.href,x.title,(x.private?'Besloten proefles · '+x.questions+' vragen':x.theme)+(studied(x)?' · bestudeerd':''))}</div>`).join('')+
    `<div class="pages">${state.offset?'<button class="secondary" data-turn="-18">Vorige lessen</button>':''}${rows.length>state.offset+18?'<button class="secondary" data-turn="18">Meer lessen</button>':''}</div>`;
  }
  update();
@@ -303,9 +303,9 @@ export async function exhibit(view,env){
    function show(){
      const q=input.value.trim().toLowerCase();
      const books=local.books.filter(b=>(!select.value||b.fields.includes(select.value))&&[b.title,...b.authors].join(' ').toLowerCase().includes(q));
-     view.querySelector('.summary').textContent=books.length+' uitgaven · '+local.indexed+' van '+local.total+' items technisch geïndexeerd';
+     view.querySelector('.summary').textContent=books.length+(books.length===1?' uitgave · ':' uitgaven · ')+local.indexed+' van '+local.total+' items technisch geïndexeerd';
      vol.innerHTML=books.slice(offset,offset+12).map(b=>`<details><summary>${esc(b.title)}<small>${esc(b.authors.join(', '))}</small></summary>
-       <p>${esc(b.status)} · ${b.count} hoofdstukrecords · ${b.claims} geanalyseerde passages</p>${b.gaps.length?'<p>Ontbrekende pagina’s '+b.gaps.join(', ')+'</p>':''}
+       <p>${esc(b.status)} · ${b.count} ${b.count===1?'hoofdstukrecord':'hoofdstukrecords'} · ${b.claims} geanalyseerde ${b.claims===1?'passage':'passages'}</p>${b.gaps.length?'<p>Ontbrekende pagina’s '+b.gaps.join(', ')+'</p>':''}
        ${local.register?'<a class="secondary" href="'+registerURL+'#'+esc(b.sha)+'">Dossier en leeskwaliteit →</a>':''}</details>`).join('')+
        `<div class="pages">${offset?'<button class="secondary" data-delta="-12">Vorige</button>':''}${books.length>offset+12?'<button class="secondary" data-delta="12">Volgende</button>':''}</div>`;
    }

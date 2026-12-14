@@ -56,3 +56,11 @@ python3 scripts/v2/bank.py "$work" "$lesson" --exam --after "$last_id" --size 20
 ```
 
 Voortgang staat los van deze index. De parameter `profiel` in de lokale URL scheidt testprofielen en biedt geen toegangscontrole. Gebruik in de oude lezer de export en in de nieuwe Resultaten → Voortgang overnemen. Controleer profiel, les en revisie vóór bevestiging. Alleen afgeronde gebeurtenissen voor toegestane ongewijzigde vraagversies worden herberekend en ontdubbeld. Behoud een oude revisie voor conceptantwoorden en lopende toetsen. Opslag bij een lokaal bestand verschilt per browser en pad. Bij uitval blijft oefenen mogelijk met waarschuwing. Er is geen automatische overdracht naar Supabase.
+
+## Fase 06 · Lokale verbinding met de wijk
+
+Geen migratie of nieuwe tabel. De oude catalogus, voortgang, SQLite-index, bronclaims en lesbestanden blijven leidend. De loopbackserver staat per request de eigen host en poort toe. Hij levert onder `/app/` uitsluitend runtimebestanden uit het publieke offline-manifest. `/zoeken` opent per thread een afzonderlijke SQLite-verbinding met `mode=ro`. De bestaande herstel- en importcommando’s zijn ongewijzigd.
+
+`/wijk-data` ontsluit een tijdelijk lokaal overzicht van bibliografie, dekking, hiaten, les-ID, versies, aantallen en kaartinstellingen. Alleen de gekozen les komt via `/paideia` in een frame van dezelfde oorsprong. Deze antwoorden gebruiken `no-store` en vallen buiten het pad van de serviceworker. Geen pdf, rij uit de volledige tekstindex of privéles gaat naar Pages. De lokale server vereist een vertrouwd toestel en een vertrouwd browserprofiel. Loopback en een profielnaam bieden geen toegangscontrole tussen gebruikers van één toestel. Publiceer dit proces nooit als netwerkdienst.
+
+`athenaeum/v2/court` bewaart alleen beeldvoorkeuren. `athenaeum/wijk/view` en `athenaeum/wijk/as/<pad>` zijn tabgebonden. Het activiteitenoverzicht leest bestaande gegevens per profiel, les-ID en versie. De zelfstandige lezer blijft eigenaar van antwoorden, toetsconcepten, rubrieken, resultaten en expliciete overdracht. Een los lokaal bestand en de loopbackserver delen geen opslag. Controleer bij verhuizing het profiel en gebruik de bestaande export. Voor fase 07 blijven cloudconflicten, identiteitscontrole en een expliciet bewaarbeleid voor concepten open.

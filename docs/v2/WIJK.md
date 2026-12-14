@@ -1,0 +1,38 @@
+# Wijk, bediening en onderhoud · 14 december 2026
+
+## Start en rechten
+
+Gebruik de ontwikkelbranch. Serveer de publieke versie vanuit de repository op loopback, bijvoorbeeld met `python3 -m http.server 8080 --bind 127.0.0.1`. Open `http://127.0.0.1:8080/#wijk`. Houd alle private mappen buiten die boom.
+
+Voor de besloten route is de bestaande, herstelde werkmap van fase 05B nodig. Plaats de aparte privéconfiguratie in die map. Start in de repository `python3 scripts/v2/register.py "/pad/naar/werkmap" serve --port 8765`. Open `http://127.0.0.1:8765/app/#wijk`. Zonder oorspronkelijke datering of configuratie krijgt een privéles geen fictief tijdstip. Gebruik voor tests een schoon browserprofiel en `/app/?profiel=fictief-06#wijk`. De profielparameter maakt geen account aan. Voor de vertrouwensgrens zie [gegevensstromen](DATABASE_ARCHITECTURE.md).
+
+## Onderhoudscontract
+
+- `academy/app.js` blijft eigenaar van navigatie, het account en bestaande studiesessies. De kale URL en `#wijk` laden de wijk dynamisch. `#vandaag` en bestaande adressen blijven intact. `mount` in `court.mjs` levert de opruimfunctie. De routecontrole verwerpt een verlate oude import. De scène gebruikt dezelfde semantische links als de plattegrond. Het vergrootglas en de toets / openen het zoeken.
+- `v2/catalog.mjs` is de bron van de zeven namen en paden. `model.mjs` bevat projectie, klok, activiteitsvenster en annuleerbare overgangen. `zone.mjs` verwerkt aanwijzer, wiel, zoom, focus, contextverlies, terugkeer, schermformaat en Escape. Bij de softwarematige renderer vereenvoudigt de automatische voorkeur de beweging via compositie van de eerder berekende WebGL-weergave. De fijne stand gebruikt de volledige cameraberekening.
+- `stone.mjs` levert gevels, bogen, koepels en kolommen. `scene.mjs` plaatst gebouwen, park, fontein, paden en lantaarns. `render.mjs` bundelt shaders, schaduwen en buffers. Eigen geometrie zonder modelbestanden, textuurdownloads of externe engine. `seasons.mjs` is optioneel. Het toestel bepaalt tijd en meteorologisch seizoen op het noordelijk halfrond. Er is geen astronomisch model. De bediening laat ook handmatige belichting toe.
+- `art.mjs` en `court.css` leveren eigen lijntekeningen, symbolen, materiaal- en letterkeuzes. `rooms.mjs` bevat de ingangen. Houd instap, lesweergave en toetsafname gescheiden. Nieuwe subfuncties krijgen een plek in de bestaande module. Verwijder tijdelijke routes pas na behoudsproeven.
+- De bestaande kustlijnen in `academy/content/atlas-land.json` komen van [Natural Earth 1:110m](https://www.naturalearthdata.com/downloads/110m-physical-vectors/), [publiek domein](https://www.naturalearthdata.com/about/terms-of-use/). De kaart heeft een eenvoudige lengte-breedteprojectie. De regio’s selecteren mogelijke leerpaden. Ze suggereren geen reconstructie van staatsgrenzen. De lijstroute blijft bruikbaar als de kustlijnen ontbreken.
+- Na het aanpassen van lesmetadata bouw je eerst `node scripts/build-catalog.mjs` en dan `node scripts/build-offline.mjs`. `periods.json` bevat alleen bestaande ID’s met een plaatsbare datum. Bij gelijke jaren blijft de oorspronkelijke ID behouden. Bestaande en besloten edities krijgen verschillende adressen. Kaartkleuren in volgorde van het register zijn `#996340`, `#deb328`, `#326ba4`, `#a93730`, `#397752`, `#d97028` en `#8652a1`. Deze tinten concretiseren de bestaande kleurnamen.
+- De as gebruikt tijdvakken, schaal, gecombineerde markeringen en 18 zichtbare regels per lijstpagina. Toon een bereik alleen bij herkenbare cijfers binnen dezelfde jaartelling en bewaar de originele kwalificatie. Overlappende processen vormen een selectie van de actuele context. Gebruik de volledige lijst voor alle titels. Thema’s en Historiai zijn voorlopige titelzoekregels. Bevestig classificaties vóór systematische curriculumproductie.
+- De stand van de camera en filters blijft in de tab. Het studieverleden staat daar los van. De lichtstanden onderscheiden geen registratie, laatste activiteit minstens dertig dagen geleden, recente activiteit op één dag en activiteit op meerdere dagen. Technische beschikbaarheid en het openen van een gebouw bewijzen geen kennisbeheersing.
+
+## Gebouw en overgang
+
+| Ingang | Exterieur en binnenruimte |
+|---|---|
+| Paideia | Zes zuilen, symmetrische vleugels, fronton en koperen koepel. Uitzoomen naar de atlas, daarna de tijdsbalk van één pad |
+| Lingua | Lichte loggia met ritme van bogen. Lettertekens en twee taaltrajecten |
+| Bibliotheca | Verhoogde hoekpaviljoenen, hoge leeszaalramen, luifel en daklichten. Houttinten en rekken bij de zoekfunctie |
+| Encyclopaedia | Rond observatorium met koepel en colonnade. Blauw met een meetkundige figuur |
+| Traditio | Getrapt dak en galerij. Vertakte tekening, cultuurkeuze en verwijzingen naar getuigenissen |
+| Examens | Rustige symmetrische hal met fronton. Zegel, planning en directe afname |
+| Overige | Baksteen, atelierkap, dakkapellen en zijvleugel. Schrijfmateriaal en onderzoeksingangen |
+
+## Visuele en technische acceptatie
+
+Voer `bash scripts/v2/check.sh` en de controles in `.github/workflows/verify.yml` uit. Controleer daarnaast de gesloten route met echte, ongewijzigde pakketten op een fictief profiel. Loop van wijk naar kaart, Italië, Rome, beide lessen, oefening, antwoordmodel, bronvenster en terug. Open ook elke toets rechtstreeks. Herlaad tijdens antwoord en toets. Controleer dat een ander profiel niets overneemt. Test dossier en terugkeer. Controleer dat de serviceworker geen private URL opslaat.
+
+Maak nieuwe beelden op 320, 390, 820, 1440 en 1920 CSS-pixels, ook liggend. Controleer tabletrotatie tijdens navigatie, twee snelle keuzes, Escape, Tab, terug, gereduceerde beweging, focus en contrast. Verlies de WebGL-context in een geïsoleerd profiel. Verwijder of beschadig alleen de optionele scène in die proefcache. Herstel online met de offlineknop, herlaad en test de wijk opnieuw.
+
+De visuele review herstelde een onleesbare kaartkop, botsende asmarkeringen, horizontale overloop tijdens aankomst en verlies van de gekozen tweede les na herladen. Open controles zijn een fysieke telefoon en tablet, echte browserzoom op 200%, schermlezeruitspraak, representatieve framerate, gebruikersbeoordeling en menselijke artistieke goedkeuring. De geometrie is bewust gestileerd. De overige binnenruimtes zijn typografische interfaces met eigen illustraties. De gevels zijn vanuit de wijk gemodelleerd.

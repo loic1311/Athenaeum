@@ -1,6 +1,6 @@
 # Visueel ontwerp en toegankelijkheid
 
-De eerste code levert alleen het register van gebouwen en paden. De volgende keuzes zijn ontwerpafspraken voor de gebruikersinterface.
+De werkende ontwikkelversie gebruikt het bestaande register. Zie [wijk, bediening en onderhoud](WIJK.md) voor de uitvoering en de grenzen van de visuele controle.
 
 - Eén academische wijk met zeven gebouwen in de volgorde van v2/catalog.mjs. Historiai ligt in Paideia. Scriptorium en Bronnenanalyse liggen in Overige. Nevenfuncties blijven met toetsenbord bereikbaar via gewone links.
 - Donker glas boven een rustige achtergrond. Gebruik een dekkende onderlaag bij onvoldoende contrast. Hanteer ten minste 4,5 op 1 voor lopende tekst, zichtbare focus en aanraakdoelen van bij voorkeur 44 CSS-pixels. Zet de primaire mobiele bediening onderaan, vrij van veilige schermranden.
@@ -10,7 +10,13 @@ De eerste code levert alleen het register van gebouwen en paden. De volgende keu
 - Lingua gebruikt tekst en uitspraak, Bibliotheca een leeszaal met bronregister, Encyclopaedia een museum met proeven, Traditio verwantschapslijnen en varianten, Examens een rustige schrijftafel en Overige een onderzoeksatelier. Beveiligde onderdelen verschijnen pas na serverautorisatie.
 - Acceptatie vereist bruikbaarheid met toetsenbord, schermlezer, 200% zoom, portret en landschap, uitgeschakelde animatie en offline herstart. Een goedgekeurde schermafbeelding is daarvoor onvoldoende.
 
-## Technische voorbereiding voor fase 06
+## Gedeelde vormgeving van fase 06
+
+Donkergroen `#102727`, papier `#f6efdf`, leesinkt `#172e2c`, koper `#87382b` en messing `#e5c994`. De koppen staan in Georgia met terugval op lokale schreefletters. De bediening gebruikt het systeemlettertype. Glas krijgt een donkere dekkende ondergrond. De focus heeft een lichte lijn en een donkere rand. De kaart combineert namen en kleuren. De tijdsbalk onderscheidt selectie, groepen en perioden ook door positie, tekst en randen.
+
+Het voorkeursformaat van primaire aanraakdoelen is minimaal 44 CSS-pixels. Bekijk het bovenste en het onderste deel van het scherm afzonderlijk bij liggende oriëntatie. De mobiele knoppenbalk houdt de veilige onderrand vrij. De instellingen en het besturingssysteem kunnen beweging verminderen. Gebruik één hoofdgebied, vaste teruglinks en een eigen titel per bestemming.
+
+## Archief · technische voorbereiding voor fase 06
 
 1. Gebruik `buildings` uit v2/catalog.mjs als bron voor de zeven gebouwnamen. Maak een afzonderlijke koppeling naar de bestaande hashrouter in academy/app.js. Houd een gewone lijst van links als toegankelijke basis. Selectie en focus horen bij de route en worden door beide weergaven gedeeld.
 2. Laad de 3D-laag pas na het openen van de wijk en een succesvolle apparaattest. Gebruik één scène en één camera. Bij navigatie naar Paideia moet een annuleerbare camerabeweging eindigen op de kaartweergave. Bij teruggaan, schermrotatie of verminderde beweging herstelt de route direct de juiste selectie.

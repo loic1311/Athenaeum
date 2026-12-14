@@ -19,3 +19,12 @@ Schema 2 behoudt bestaande sleutels en voegt toetsdoelen, bewerkingscodes en pre
 ## Fase 05B · 13 december 2026
 
 Behoud de oude doel-ID’s en voeg een eigen laag voor gedeelde kenniscomponenten toe. Sleutel broncodes samen met de les-ID. Scheid een vraagrecord van de inhoudelijke variant. Versieer de beoordeling met de bewijsbasis. Gebruik een vervangbare lokale SQLite-index naast de besloten lesbestanden en een expliciete lokale voortgangsoverdracht. Stel online synchronisatie, adaptieve planning en afgeschermde toetsafname uit tot de daarvoor bestemde fasen. Zie [kennisarchitectuur](KNOWLEDGE_ARCHITECTURE.md) en [overdracht](SESSION_HANDOFF.md).
+
+## Fase 06 · 14 december 2026
+
+- De opstartkeuze in besluit 01 geldt voor de funderingsfase. Nu opent de ontwikkelbranch de wijk. Oude hashadressen blijven intact. De nieuwe cacheversie komt uitsluitend in de ontwikkelomgeving voor.
+- Eén WebGL 2-context met eigen geometrie en shaders past bij de bestaande ES-modules, zonder externe engine, betaalde modellen, CDN of extra bouwketen. Heroverweeg een engine bij complex riggingwerk of grote externe modelcollecties. Houd de camera- en routecontracten onafhankelijk van de renderer.
+- HTML-links zijn de primaire bediening. De scène projecteert de locaties. Een SVG-plattegrond gebruikt dezelfde links. Softwarematige rendering krijgt in automatische modus minder geometrie en een lichtere overgang. Een expliciete kwaliteitskeuze blijft mogelijk.
+- De kaart toont hedendaagse kustlijnen en zoekpunten. Gebiedslagen, titelthema’s en periodebakens zijn navigatiehulpen. Ze voegen geen historische bewering, exact nieuw jaartal of academisch validatieoordeel toe.
+- Werkelijke activiteiten bepalen het raamlicht. De afwezigheid van data blijft zichtbaar. Een score voor beheersing wacht op versiegebonden toetsgegevens.
+- De browser ontvangt privémetadata uitsluitend op de vertrouwde lokale oorsprong. Geen privécache in de PWA. De los te openen ontwikkelpreview blijft een persoonlijk bestand.
