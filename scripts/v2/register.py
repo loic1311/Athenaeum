@@ -284,7 +284,9 @@ def district_data(folder):
         lesson = read(folder / ("les" + suffix + ".private.json"), {})
         if lesson.get("id") != route["id"]:
             continue
-        courses.append(dict(**route, year=lesson.get("axisYear"), period=lesson.get("period",""),
+        courses.append(dict(id=route["id"], title=route["title"], slug=slug,
+                            year=lesson.get("axisYear"), period=lesson.get("period",""),
+                            exams=sum(bool(q.get("exam")) for q in lesson["questions"]),
                             questions=len(lesson["questions"]), version=lesson["version"],
                             goals=sum(len(u.get("components", [])) for u in lesson["units"])))
     config=read(folder / "wijk.private.json", {})

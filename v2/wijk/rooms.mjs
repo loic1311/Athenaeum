@@ -208,6 +208,7 @@ async function timeline(view,env,i){
 
 import {emblem} from './art.mjs';
 function readLesson(view,env){
+ const exam=env.path[4]==='toets';
  const {tab,local,profileCode}=env,c=local.courses.find(x=>x.id===tab);
  if(!c){view.innerHTML='<a class="secondary" href="#wijk/paideia/rome">Besloten editie niet beschikbaar · naar Rome</a>';return}
  const state=viewState.get(3)||readState(3,eras[3]);
@@ -229,6 +230,10 @@ function readLesson(view,env){
      const style=doc.createElement('style');
      style.textContent=':root{--dark:#163532;--cream:#f6f0e2;--red:#883b30}.top{min-height:54px}#home{font-size:0}#home svg{display:none}#home:before{content:"← Rome";font:18px Georgia,serif;color:#fce1a9}#layout{padding-top:2rem}';
      doc.head.append(style);
+     if(exam){
+       style.textContent+='#home:before{content:"← Examens"}';
+       [...doc.querySelectorAll('#tabs button')].find(el=>el.textContent==='Toets')?.click();
+     }
      doc.addEventListener('click',e=>{
        const a=e.target.closest('a');
        if(!a)return;
@@ -236,8 +241,8 @@ function readLesson(view,env){
        else if(a.pathname==='/'&&a.origin===location.origin){a.target='_blank';a.rel='noopener noreferrer'}
      });
      const home=doc.querySelector('#home');
-     home.setAttribute('aria-label','Terug naar de Romeinse tijdsbalk');
-     home.addEventListener('click',e=>{e.stopImmediatePropagation();env.go(pathURL(3))},true);
+     home.setAttribute('aria-label',exam?'Terug naar Examens':'Terug naar de Romeinse tijdsbalk');
+     home.addEventListener('click',e=>{e.stopImmediatePropagation();env.go(exam?'wijk/examens':pathURL(3))},true);
    }catch{env.note('De les is buiten de lokale omgeving geopend.')}
  });
 }
@@ -245,7 +250,7 @@ const groups=[
  ['Klassieke talen','Vijf fasen · van vormleer tot zelfstandige tekstlectuur',[['talen/la','Latijn','Grammatica en vertaling'],['talen/grc','Oudgrieks','Alfabet en tekstlectuur']]],
  ['Moderne talen','ERK A1–C2 · bestaande oefeningen per taal',[['talen/it','Italiaans','Vanaf A1'],['talen/fr','Frans','Instaptoets en gevorderde oefeningen'],['','Academisch Engels','In voorbereiding · fase 09']]]
 ];
-const science=[['Geschiedenis','paideia'],['Archeologie','les/k2-relatieve-datering'],['Filosofie','les/k2-argumenten'],['Geografie','les/kaart-schaal-en-projectie'],['Wiskunde en statistiek','les/gemiddelde-mediaan-procenten'],['Natuurkunde','les/k2-licht-spectra'],['Scheikunde',''],['Biologie','les/k2-voedselweb'],['Economie','les/k2-prijsindex'],['Politicologie','les/eu-instellingen'],['Sociologie',''],['Psychologie',''],['Geneeskunde en farmacie','']];
+const science=[['Geschiedenis','paideia'],['Archeologie','les/wereld-lapita-kust-en-eilandnetwerken'],['Filosofie','les/k2-argumenten'],['Geografie','les/kaart-schaal-en-projectie'],['Wiskunde en statistiek','les/gemiddelde-mediaan-procenten'],['Natuurkunde','les/k2-licht-spectra'],['Scheikunde',''],['Biologie','les/k2-voedselweb'],['Economie','les/k2-prijsindex'],['Politicologie','les/eu-instellingen'],['Sociologie',''],['Psychologie',''],['Geneeskunde en farmacie','']];
 function historiai(view,env){
  const tabs=[['Personen',/caesar|pompeius|augustus|karel de grote|hadrianus/i],['Steden',/rome\b|athene|uruk|marseille|stad\b/i],['Gebeurtenissen',/oorlog|slag |revolutie/i],['Instituties',/senaat|raad|burgerrecht|magistra|rechtspraak/i],['Processen',/handel|verovering|migratie|slavernij/i]];
  view.innerHTML=`<section class="study arrival"><span class="caps">Paideia · Verdieping</span><h1>Historiai</h1><p>Ingangen naar bestaande lessen op titel. De zelfstandige onderzoeksdossiers volgen later.</p><div class="eras">${tabs.map(([title],i)=>`<button data-index="${i}">${title}</button>`).join('')}</div><div class="subjects"></div></section>`;
@@ -280,15 +285,16 @@ export async function exhibit(view,env){
  const [type,title,desc]=copy[idx];
  let body='';
  if(idx===1)body=groups.map(([name,note,rows])=>`<h3>${name}</h3><p>${note}</p>${list(rows)}`).join('')+link('talen','Alle taaloefeningen');
+ const registerURL=env.profileCode==='lokaal'?'/':'/?profiel='+encodeURIComponent(env.profileCode);
  if(idx===2){
    body=local.books?`<div class="filters"><input type="search" aria-label="Zoek in de bibliotheek" placeholder="Titel of auteur"><select aria-label="Vakgebied"><option value="">Alle vakgebieden</option>${[...new Set(local.books.flatMap(b=>b.fields))].sort().map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
      <p class="summary"></p><div class="volumes"></div>`:`<p>Open Bibliotheca in de lokale ontwikkelomgeving voor het besloten bronnenregister.</p>`;
    body+=link('studiegids','Studiegids')+link('importeren','Eigen studiemateriaal');
-   if(local.register)body=`<a href="/" class="primary">Open volledig register ${icon('right')}</a>`+body;
+   if(local.register)body=`<a href="${registerURL}" class="primary">Open volledig register ${icon('right')}</a>`+body;
  }
  if(idx===3)body=link('zoeken','Gericht opzoeken')+link('paideia/knowledge','Algemene kennis · alle lessen')+`<h3>Leerpaden en toepassingen</h3>`+science.map(([title,href])=>href?link(href,title,'Naar beschikbare leerstof'):pending(title,'In voorbereiding')).join('');
  if(idx===4)body=link('traditio','Alle cycli en verhalen','Bronnen en varianten')+'<h3>Kies een traditie</h3>'+['Egypte','Griekenland','Rome','Tenach','Christendom','Islam','Mesopotamië','Noords'].map((name,i)=>link('traditio/'+['egypte','griekenland','rome','tenach','christendom','islam','mesopotamie','noords'][i],name)).join('')+'<p>Leg per getuigenis vast wat de tekst verhaalt, welke praktijk elders is geattesteerd en hoe een onderzoeker die gegevens interpreteert.</p>';
- if(idx===5)body=link('toetsen','Beschikbare examens','Thematisch, wekelijks en maandelijks')+link('voortgang','Planning en resultaten','Studiegeschiedenis en voortgang')+link('dagles','Dagelijkse oefening')+local.courses.map(c=>link('wijk/paideia/les/'+c.id,c.title,'Tab Toets · '+c.goals+' leerdoelen · rubrieken en resultaten')).join('');
+ if(idx===5)body=link('toetsen','Beschikbare examens','Thematisch, wekelijks en maandelijks')+link('voortgang','Planning en resultaten','Studiegeschiedenis en voortgang')+link('dagles','Dagelijkse oefening')+local.courses.map(c=>link('wijk/paideia/les/'+c.id+'/toets',c.title,c.goals+' leerdoelen · '+c.exams+' voorbehouden toetsvragen · rubrieken en resultaten')).join('');
  if(idx===6)body=list([['scriptorium','Scriptorium','Schrijfomgeving en bibliografie'],['onderzoek','Bronnenanalyse','Materiaal, getuigenissen en vergelijking'],['importeren','Eigen materiaal','Documenten en studiekaarten'],['paideia/atlas/alles','Historische atlas','Bestaande versie'],['paideia/chronologie/alles','Algemene tijdlijn','Bestaande versie'],['meer','Andere instrumenten en instellingen']]);
  view.innerHTML=`<div class="interior room${idx} arrival"><div class="wall"><span class="caps">${type}</span><h1>${buildings[idx]}</h1>${emblem(idx)}<p>${states[idx].label}</p></div><div class="shelf"><h2>${title}</h2><p>${desc}</p>${body}</div></div>`;
  if(idx===2&&local.books){
@@ -300,7 +306,7 @@ export async function exhibit(view,env){
      view.querySelector('.summary').textContent=books.length+' uitgaven · '+local.indexed+' van '+local.total+' items technisch geïndexeerd';
      vol.innerHTML=books.slice(offset,offset+12).map(b=>`<details><summary>${esc(b.title)}<small>${esc(b.authors.join(', '))}</small></summary>
        <p>${esc(b.status)} · ${b.count} hoofdstukrecords · ${b.claims} geanalyseerde passages</p>${b.gaps.length?'<p>Ontbrekende pagina’s '+b.gaps.join(', ')+'</p>':''}
-       ${local.register?'<a class="secondary" href="/#'+b.sha+'">Dossier en leeskwaliteit →</a>':''}</details>`).join('')+
+       ${local.register?'<a class="secondary" href="'+registerURL+'#'+esc(b.sha)+'">Dossier en leeskwaliteit →</a>':''}</details>`).join('')+
        `<div class="pages">${offset?'<button class="secondary" data-delta="-12">Vorige</button>':''}${books.length>offset+12?'<button class="secondary" data-delta="12">Volgende</button>':''}</div>`;
    }
    input.oninput=select.onchange=()=>{offset=0;show()};

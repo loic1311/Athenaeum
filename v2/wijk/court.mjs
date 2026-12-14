@@ -46,10 +46,11 @@ export function mount(root,env){
  for(const rec of records)if(profile&&rec.profile===profile.id&&rec.kind==='exam')state[5].push(rec.at);
  const states=state.map(arr=>activity(arr));
  const prefs=getPrefs(),reduce=media();
- const parent=sub==='les'?'wijk/paideia/rome':sub?'wijk/paideia':page?'wijk':'vandaag';
+ const exam=sub==='les'&&path[4]==='toets';
+ const parent=exam?'wijk/examens':sub==='les'?'wijk/paideia/rome':sub?'wijk/paideia':page?'wijk':'vandaag';
  const go=target=>{if(location.hash==='#'+target)env.refresh();else location.hash=target};
  const crumb=sub==='les'?local.courses.find(c=>c.id===tab)?.title:sub==='historiai'?'Historiai':sub==='rome'?'Rome':null;
- const label=page?titles[page]+(sub?'  /  '+(crumb||paths[Number(sub)]?.name||''):''):'Academische wijk';
+ const label=page?(exam?'Examens':titles[page])+(sub?'  /  '+(crumb||paths[Number(sub)]?.name||''):''):'Academische wijk';
  root.dataset.page=page;
  root.className=(prefs.still||reduce.matches)?'still':'';
  root.innerHTML=`<header class="hud ${page?'':'glaze'}">

@@ -86,6 +86,9 @@ function details(entry) {
   return wrapper;
 }
 async function load() {
+  const profileCode=new URLSearchParams(location.search).get('profiel');
+  const home=document.querySelector('a.brand[href="/app/#wijk/bibliotheca"]');
+  if(home&&profileCode)home.href='/app/?profiel='+encodeURIComponent(profileCode)+'#wijk/bibliotheca';
   const response = await fetch('/register.json');
   if (!response.ok) throw Error('Register onbeschikbaar');
   const {entries,queue,course,courses} = await response.json();
