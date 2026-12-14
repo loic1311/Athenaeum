@@ -5,6 +5,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
  const items=[...host.querySelectorAll('[data-site]')];
  const bed=host.querySelector('.terrain');
  const plan=host.querySelector('.plan');
+ let fast=false,previous=0;
  const poseKey='athenaeum/wijk/view';
  try{
    const stored=JSON.parse(sessionStorage.getItem(poseKey));
@@ -13,6 +14,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
    }
  }catch{}
  function stop(){
+   fast=false;
    running?.();running=null;
    host.classList.remove('moving');
  }
@@ -20,15 +22,18 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
    if(dead||!w||!h||document.hidden)return;
    cam=camera(w,h,view);
    if(render){
-     const ratio=low?Math.min(.95,800/w):Math.min(devicePixelRatio,1.65,2050/w);
+     const ratio=fast?Math.min(.7,660/w):low?Math.min(.95,800/w):Math.min(devicePixelRatio,1.65,2050/w);
      const W=Math.round(w*ratio),H=Math.round(h*ratio);
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
      render.draw(cam,light);
+     const origin=bed.getBoundingClientRect().top;
+     const min=Math.max(10,(host.querySelector('.hud')?.getBoundingClientRect().bottom??0)-origin+11);
+     const max=Math.min(h-34,(host.querySelector('.cam')?.getBoundingClientRect().top??h)-origin-38);
      for(const item of items){
        const i=+item.dataset.site,[x,z]=sites[i];
        const [u,v]=cam.project(x,.05,z+(i===0?7:4.97));
        item.style.left=clamp(u,item.offsetWidth/2+5,w-item.offsetWidth/2-5)+'px';
-       item.style.top=clamp(v,36,h-42)+'px';
+       item.style.top=clamp(v,min,max)+'px';
      }
    }
  }
@@ -49,12 +54,17 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,icon
  }
  function enter(i){
    if(dead)return;
-   stop();
+   stop();previous=0;
    if(!render||!motion){onEnter(i);return}
    selected=i;
    host.classList.add('moving');
    host.dataset.destination=String(i);
-   running=flight(850,t=>draw(transit(pose,sites[i],i,t)),()=>{running=null;onEnter(i)});
+   running=flight(900,t=>{
+     const now=performance.now();
+     if(quality==='auto'&&previous&&now-previous>54)fast=true;
+     previous=now;
+     draw(transit(pose,sites[i],i,t));
+   },()=>{running=null;onEnter(i)});
  }
  function adjust(zoom,turn,reset=false){
    stop();

@@ -12,6 +12,20 @@ const num=n=>String(n).padStart(2,'0');
 const link=(route,title,info='')=>`<a class="rowLink" href="#${esc(route)}"><span>${esc(title)}${info?'<small>'+esc(info)+'</small>':''}</span>${icon('right')}</a>`;
 const year=t=>Math.abs(t)+(t<0?' v.Chr.':' n.Chr.');
 const viewState=new Map();
+function readState(i,groups){
+ const init={at:i===3?1:0,filter:'',topic:'',q:'',size:1,current:null,list:false,offset:0};
+ try{
+   const s=JSON.parse(sessionStorage.getItem('athenaeum/wijk/as/'+i));
+   if(!s||!Number.isInteger(s.at)||!groups[s.at]||!Number.isInteger(s.size)||s.size<1||s.size>6||
+     typeof s.q!=='string'||typeof s.filter!=='string'||!['','0','1','2'].includes(s.topic)||
+     !Number.isSafeInteger(s.offset)||s.offset<0)return init;
+   return s;
+ }catch{return init}
+}
+function saveState(i,s){
+ viewState.set(i,s);
+ try{sessionStorage.setItem('athenaeum/wijk/as/'+i,JSON.stringify(s))}catch{}
+}
 async function resource(data,file){
  if(data)return data;
  const response=await fetch(new URL(file,import.meta.url));
@@ -44,12 +58,13 @@ async function atlas(view,env){
    const [x,y,w,h]=rect;
    field.style.aspectRatio=w+'/'+h;
    const lines=Array.from({length:37},(_,i)=>`<path d="M${i*30} 0v540 M0 ${i*30}h1080"/>`).join('');
-   field.innerHTML=`<svg viewBox="${rect.join(' ')}" aria-hidden="true"><defs>
+   const chart=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${rect.join(' ')}" aria-hidden="true"><defs>
    <pattern id="vellum" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#996433" stroke-width=".28" opacity=".34"/></pattern>
    <path id="coast" d="${coast}"/></defs>
    <use href="#coast" fill="#d8bf8c" stroke="#836838" stroke-width=".55" fill-rule="evenodd"/>
    <use href="#coast" fill="url(#vellum)" fill-rule="evenodd"/><g stroke="#c6d6c1" opacity=".48" stroke-width=".19">${lines}</g>
-   ${world?'':`<g fill="#685735" font-family="Georgia" font-style="italic" font-size="5" letter-spacing="2"><text x="549" y="114">EUROPA</text><text x="648" y="134">ASIA</text><text x="533" y="201">AFRICA</text></g>`}</svg>`+
+   ${world?'':`<g fill="#685735" font-family="Georgia" font-style="italic" font-size="5" letter-spacing="2"><text x="549" y="114">EUROPA</text><text x="648" y="134">ASIA</text><text x="533" y="201">AFRICA</text></g>`}</svg>`;
+   field.innerHTML=`<img draggable="false" alt="" src="data:image/svg+xml,${encodeURIComponent(chart)}">`+
    points.map(([a,b],i)=>{
      const left=((a+180)*3-x)/w*100,top=(270-b*3-y)/h*100;
      if(!areas[i].some(displayed)||(world?[1,2,4].includes(i):left<0||left>100))return '';
@@ -71,6 +86,16 @@ async function atlas(view,env){
    if(!signal.aborted)show();
  }catch{$('.mapField').textContent='Kustlijnen niet beschikbaar. Kies een leerpad uit de lijst.'}
 }
+export function dateWindow(row){
+ // Only unambiguous single-era intervals. Preserve the full label and its qualifications.
+ const m=/^(?:ca\.\s*)?(\d+)\s*[–-]\s*(\d+)\s*([vn])\.\s*Chr\./i.exec(row.period);
+ if(!m)return [row.date,row.date];
+ const sign=m[3].toLowerCase()==='v'?-1:1;
+ return [sign*Number(m[1]),sign*Number(m[2])].sort((a,b)=>a-b);
+}
+const themes=[['Bestuur en conflict',/oorlog|leger|imperium|macht|politiek|republiek|rijk|staat|keizer|bestuur|koning|wet|revolutie|senaat/i],
+ ['Samenleving en economie',/economie|handel|belasting|betaal|samenleving|social|slav|land|stad|arbeid|burger|geld/i],
+ ['Cultuur en bewijs',/goden|myth|cult|relig|kerk|kunst|bron|schrift|geloof|tempel|literatuur|taal/i]];
 const eras=[
  [[-5000,'Stad en schrift']], [[-4000,'Nijlvallei'],[-1000,'Laat en hellenistisch Egypte']],
  [[-2000,'Bronstijd'],[-800,'Archaïsche wereld'],[-480,'Klassieke periode'],[-323,'Hellenistische wereld'],[-30,'Romeinse tijd']],
@@ -94,9 +119,9 @@ async function timeline(view,env,i){
  if(signal.aborted)return;
  const items=timelineRows(periods,lessons,i,local.courses);
  const groups=eras[i];
- const state=viewState.get(i)||{at:i===3?1:0,filter:'',q:'',size:1,current:null,list:false,offset:0};
+ const state=viewState.get(i)||readState(i,groups);
  viewState.set(i,state);
- const timeline=()=>items.filter(row=>row.date>=groups[state.at][0]&&row.date<(groups[state.at+1]?.[0]??Infinity));
+ const timeline=()=>items.filter(row=>(state.at===0||row.date>=groups[state.at][0])&&row.date<(groups[state.at+1]?.[0]??Infinity));
  const studied=row=>row.private?!!courseEvents.get(row.id)?.length:progress.has(row.id);
  view.innerHTML=`<div class="chapter arrival" style="--colour:${colours[i]}"><div class="banner">${mural(i)}
  <div class="legend"><a class="caps" href="#wijk/paideia">Paideia &nbsp; / &nbsp; Historische kaart</a><h1>${paths[i].name}</h1><p>${items.length} lessen · ${dates[i]}</p></div></div>
@@ -104,57 +129,71 @@ async function timeline(view,env,i){
  <div class="filters"><button class="sq" data-step="-1" aria-label="Vorig tijdvak">${icon('back')}</button><button class="sq" data-step="1" aria-label="Volgend tijdvak">${icon('right')}</button>
  <input aria-label="Zoek in dit tijdvak" type="search" placeholder="Zoek in dit tijdvak" value="${esc(state.q)}">
  <select aria-label="Thematische reeks"><option value="">Alle reeksen</option>${[...new Set(items.map(x=>x.theme))].map(t=>`<option ${state.filter===t?'selected':''}>${t}</option>`).join('')}</select>
+ <select aria-label="Thema op titel" class="topic"><option value="">Alle thema’s</option>${themes.map(([t],k)=>`<option value="${k}" ${String(k)===state.topic?'selected':''}>${t}</option>`).join('')}</select>
  <button class="secondary" data-list></button><button class="sq" data-zoom="-1" aria-label="Kleinere schaal">${icon('out')}</button><button class="sq" data-zoom="1" aria-label="Grotere schaal">${icon('in')}</button></div>
- <div class="axis"></div><div class="pick"></div><section class="contents"></section>
+ <div class="axis" tabindex="0" role="region" aria-label="Chronologische as"></div><div class="parallel"></div><div class="pick" aria-live="polite"></div><section class="contents"></section>
  <a class="secondary" href="#wijk/paideia/historiai">Historiai · Dossiers ${icon('right')}</a></div></div>`;
  const $=s=>view.querySelector(s);
 
  function update(reset=false){
-   let rows=timeline().filter(x=>(!state.filter||state.filter===x.theme)&&x.title.toLowerCase().includes(state.q.trim().toLowerCase()));
+   let rows=timeline().filter(x=>(!state.filter||state.filter===x.theme)&&(!state.topic||themes[+state.topic][1].test(x.title))&&x.title.toLowerCase().includes(state.q.trim().toLowerCase()));
    if(reset){state.current=null;state.offset=0}
+   if(state.offset>=rows.length)state.offset=0;
    const chosen=rows.find(x=>x.href===state.current)||rows.find(x=>x.private&&x.date===-59)||rows.find(x=>x.private)||rows[0];
    state.current=chosen?.href;
+   saveState(i,state);
    view.querySelectorAll('[data-era]').forEach(n=>n.setAttribute('aria-pressed',String(+n.dataset.era===state.at)));
    view.querySelectorAll('[data-step]').forEach(n=>n.disabled=state.at+(+n.dataset.step)<0||state.at+(+n.dataset.step)>=groups.length);
    $('[data-list]').textContent=state.list?'Tijdsbalk':'Lijstweergave';
-   const start=groups[state.at][0],end=groups[state.at+1]?.[0]??Math.max(start+1,...timeline().map(x=>x.date));
+   const start=state.at===0?timeline().reduce((n,r)=>Math.min(n,r.date),groups[0][0]):groups[state.at][0],end=groups[state.at+1]?.[0]??Math.max(start+1,...timeline().map(x=>x.date));
    const width=state.size;
    const range=end-start;
-   const pos=n=>4+(n-start)/range*92;
-   const buckets=new Map();
+   const pos=n=>5+(n-start)/range*90;
+   const buckets=new Map();let last;
    for(const row of rows){
-     let key=Math.floor(pos(row.date)*width/6);
+     // Cluster by distance from the first mark so adjacent buckets never collide.
+     let key=last;
+     if(key===undefined||pos(row.date)-key>=7/width)last=key=pos(row.date);
      if(!buckets.has(key))buckets.set(key,[]);
      buckets.get(key).push(row);
    }
    $('.axis').hidden=state.list||!chosen;
-   $('.axis').innerHTML=`<div class="scale" style="width:${100*width}%">${Array.from({length:4*width+1},(_,n)=>{
+   $('.axis').innerHTML=`<div class="scale" style="width:${100*width}%;min-width:${840*width}px">${Array.from({length:4*width+1},(_,n)=>{
      const t=Math.round(start+n*range/(4*width))||1;
      return `<span style="left:${pos(t)}%">${year(t)}</span>`
    }).join('')}${[...buckets.values()].map(group=>{
       const active=group.includes(chosen);
       const first=active?chosen:group[0];const next=active?group[(group.indexOf(first)+1)%group.length]:first;
-      return `<button style="left:${pos(first.date)}%" data-mark="${next.href}" title="${esc(next.title)}" aria-label="${esc(next.title)}" aria-pressed="${active}">${group.length>1?group.length:'◆'}</button>`;
+      return `<button style="left:${pos(group[0].date)}%" data-mark="${next.href}" title="${esc(next.title)}" aria-label="${esc(next.title)}" aria-pressed="${active}">${group.length>1?group.length:'◆'}</button>`;
     }).join('')}</div>`;
    const active=$('.scale [aria-pressed=true]');
+   const related=chosen?rows.filter(x=>x.private&&x!==chosen):[];
+   const spans=chosen?[chosen,...rows.filter(x=>x!==chosen&&dateWindow(x)[0]<=chosen.date&&dateWindow(x)[1]>=chosen.date)].slice(0,4):[];
+   $('.parallel').innerHTML=state.list?'':spans.map(x=>{
+     const [a,b]=dateWindow(x);
+     if(a===b||b<start||a>end)return '';
+     return `<button data-mark="${x.href}" class="range" style="--a:${pos(Math.max(start,a))}%;--b:${pos(Math.min(end,b))}%"><span>${esc(x.period)} · ${esc(x.title)}</span></button>`;
+   }).join('');
    if(active&&!state.list)$('.axis').scrollLeft=active.offsetLeft-$('.axis').clientWidth/2;
    $('.pick').innerHTML=!chosen?'<p>Geen lessen voor deze selectie.</p>':state.list?'':`<article>
     <div><p class="caps">${esc(chosen.period||year(chosen.date))}</p><h2>${esc(chosen.title)}</h2>
     <p>${chosen.private?'Besloten proefles · versie '+esc(chosen.version)+' · '+chosen.goals+' leerdoelen · '+chosen.questions+' vragen':'Beschikbaar · '+chosen.theme}${studied(chosen)?' · Activiteit geregistreerd':''}</p></div>
-    <a class="primary" href="#${chosen.href}">Open les ${icon('right')}</a></article>`;
+    <a class="primary" href="#${chosen.href}">Open les ${icon('right')}</a></article>`+(related.length?`<div class="adjacent">${related.map(x=>`<button data-mark="${x.href}">Ook in dit tijdvak · ${esc(x.title)} ${icon('right')}</button>`).join('')}</div>`:'');
    const page=rows.slice(state.offset,state.offset+18);
    $('.contents').innerHTML=`<div class="caps">${rows.length} lessen &nbsp; · &nbsp; ${groups[state.at][1]}</div>`+page.map(x=>`<div class="entry ${x===chosen?'chosen':''}"><button data-mark="${x.href}" aria-label="Toon op de as · ${esc(x.title)}">${year(x.date)}</button>${link(x.href,x.title,(x.private?'Besloten proefles · '+x.questions+' vragen':x.theme)+(studied(x)?' · bestudeerd':''))}</div>`).join('')+
    `<div class="pages">${state.offset?'<button class="secondary" data-turn="-18">Vorige lessen</button>':''}${rows.length>state.offset+18?'<button class="secondary" data-turn="18">Meer lessen</button>':''}</div>`;
  }
  update();
  $('input').oninput=e=>{state.q=e.target.value;update(true)};
+ $('.topic').onchange=e=>{state.topic=e.target.value;update(true)};
  $('select').onchange=e=>{state.filter=e.target.value;update(true)};
  view.onclick=e=>{
+   const anchor=e.target.closest('a.rowLink');if(anchor){state.current=anchor.hash.slice(1);saveState(i,state)}
    const el=e.target.closest('button');if(!el)return;
    const d=el.dataset;
    if(d.era!=null||d.step){
      state.at=d.step?state.at+(+d.step):+d.era;
-     state.q=state.filter=$('input').value=$('select').value='';update(true);return;
+     state.topic=$('.topic').value=state.q=state.filter=$('input').value=$('select').value='';update(true);return;
    }
    if(d.turn)state.offset+=+d.turn;
    else if(d.zoom)state.size=clamp(state.size+(+d.zoom),1,6);
@@ -171,6 +210,12 @@ import {emblem} from './art.mjs';
 function readLesson(view,env){
  const {tab,local,profileCode}=env,c=local.courses.find(x=>x.id===tab);
  if(!c){view.innerHTML='<a class="secondary" href="#wijk/paideia/rome">Besloten editie niet beschikbaar · naar Rome</a>';return}
+ const state=viewState.get(3)||readState(3,eras[3]);
+ const target='wijk/paideia/les/'+c.id;
+ if(state.current!==target){
+   const at=eras[3].findLastIndex(([start])=>c.year>=start);
+   saveState(3,{...state,at:Math.max(at,0),current:target,offset:0,topic:'',filter:'',q:'',list:false});
+ }
  const frame=document.createElement('iframe');
  frame.className='reader';frame.title=c.title;
  frame.referrerPolicy='no-referrer';
@@ -184,6 +229,12 @@ function readLesson(view,env){
      const style=doc.createElement('style');
      style.textContent=':root{--dark:#163532;--cream:#f6f0e2;--red:#883b30}.top{min-height:54px}#home{font-size:0}#home svg{display:none}#home:before{content:"← Rome";font:18px Georgia,serif;color:#fce1a9}#layout{padding-top:2rem}';
      doc.head.append(style);
+     doc.addEventListener('click',e=>{
+       const a=e.target.closest('a');
+       if(!a)return;
+       if(a.id==='back'){e.preventDefault();env.go('wijk/bibliotheca')}
+       else if(a.pathname==='/'&&a.origin===location.origin){a.target='_blank';a.rel='noopener noreferrer'}
+     });
      const home=doc.querySelector('#home');
      home.setAttribute('aria-label','Terug naar de Romeinse tijdsbalk');
      home.addEventListener('click',e=>{e.stopImmediatePropagation();env.go(pathURL(3))},true);

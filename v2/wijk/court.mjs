@@ -26,8 +26,8 @@ export function mount(root,env){
      const arr=JSON.parse(localStorage.getItem('athenaeum/paideia/local/'+c.id+'/'+c.version+'/'+(profileCode==='lokaal'?'':'profiel/'+encodeURIComponent(profileCode)+'/')+'events')||'[]');
      const dates=arr.filter(x=>x.read||x.question).map(x=>x.time);
      courseEvents.set(c.id,dates);
-     state[0].push(...dates);
-     state[5].push(...arr.filter(x=>x.exam).map(x=>x.time));
+     for(const t of dates)state[0].push(t);
+     for(const e of arr)if(e.exam)state[5].push(e.time);
    }catch{}
  }
  const byId=new Map(lessons.map(l=>[l.id,l]));
@@ -63,7 +63,8 @@ export function mount(root,env){
    select('Seizoen','season',[['','Lokaal seizoen'],['lente','Lente'],['zomer','Zomer'],['herfst','Herfst'],['winter','Winter'],['uit','Geen decoratie']],prefs.season)+
    `<label>Minder beweging<input data-option="still" type="checkbox" ${prefs.still||reduce.matches?'checked':''} ${reduce.matches?'disabled':''}></label>
    <p>${reduce.matches?'Je toestel vraagt om minder beweging. ':''}Bij minder beweging opent de plattegrond. Je leest en oefent op dezelfde plaats verder.</p>
-   <button class="primary" data-save>Toepassen</button><a href="#meer">Alle instellingen en offlinebestanden →</a>`;
+   <button class="primary" data-save>Toepassen</button>
+   ${location.protocol!=='file:'&&navigator.serviceWorker?'<button class="secondary" data-offline>3D offline bewaren of herstellen</button><p class="feedback" role="status"></p>':''}<a href="#meer">Alle instellingen en offlinebestanden →</a>`;
  }
  async function pane(key){
    const headings={settings:'Weergave',sun:'Licht en seizoen',moon:'Licht en seizoen',search:'Zoeken',bars:'Studieactiviteit',user:'Mijn profiel'};
@@ -109,6 +110,16 @@ export function mount(root,env){
    const el=e.target.closest('button,a');
    if(!el)return;
    if(el.dataset.pane)pane(el.dataset.pane);
+   if(el.hasAttribute('data-offline')){
+     const status=sheet.querySelector('.feedback'),worker=navigator.serviceWorker?.controller;
+     if(!worker){status.textContent='Herlaad eerst online om offlinegebruik te activeren.';return}
+     const channel=new MessageChannel();
+     const done=text=>{clearTimeout(timer);channel.port1.close();el.disabled=false;status.textContent=text};
+     const timer=setTimeout(()=>done('Geen reactie. Probeer opnieuw zodra je online bent.'),20000);
+     el.disabled=true;status.textContent='3D-bestanden ophalen…';
+     channel.port1.onmessage=e=>done(e.data.ok?'3D is opgeslagen. Herlaad om een herstelde versie te openen.':'Download onderbroken. Probeer opnieuw zodra je online bent.');
+     worker.postMessage({type:'CACHE_DISTRICT'},[channel.port2]);
+   }
    if(el.hasAttribute('data-dismiss')||el.tagName==='A')sheet.close();
    if(el.hasAttribute('data-profile')){sheet.close();env.account()}
    if(el.dataset.mode)change({quality:el.dataset.mode});

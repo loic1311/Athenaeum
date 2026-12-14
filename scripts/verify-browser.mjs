@@ -651,3 +651,68 @@ test('Een lokale les behoudt de oude route en werkt zelfstandig met feedback en 
     assert.deepEqual(errors,[]);
   } finally {await context.close();await rm(folder,{recursive:true,force:true});}
 });
+
+for (const engine of ['chromium','webkit']) {
+  test('Wijk en Rome met toetsenbord en 2D · '+engine, {timeout:55_000}, async()=>{
+    const runner=engine==='webkit'?await webkit.launch():browser;
+    const context=await runner.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
+    try {
+      const page=await context.newPage(),errors=[];
+      page.setDefaultTimeout(7500);
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.goto(baseURL);
+      const pins=page.locator('#court .pin');
+      await pins.first().waitFor();
+      assert.equal(await pins.count(),7);
+      assert.equal(await page.locator('#court canvas').count(),0);
+      for(const size of [[320,610],[390,844],[820,1180],[1440,920],[1920,1080],[844,390]]){
+        await page.setViewportSize({width:size[0],height:size[1]});
+        const misses=await pins.evaluateAll(items=>items.filter(b=>{
+          const r=b.getBoundingClientRect();
+          return !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }).map(b=>b.textContent));
+        assert.deepEqual(misses,[],size.join('x'));
+      }
+      await page.setViewportSize({width:390,height:844});
+      for(let i=6;i>=0;i--){
+        await pins.nth(i).focus();
+        await page.keyboard.press('Enter');
+        await page.locator(i?'.wall h1':'.pathList').waitFor();
+        await noOverflow(page,'Wijk '+i);
+        if(i)await page.locator('#court .sig').click();
+      }
+      await page.locator('[data-region="0"]').click();
+      assert.equal(await page.locator('.pathEntry').count(),4);
+      await page.locator('.layers select').selectOption('0');
+      await page.locator('[data-region="0"]').click();
+      assert.equal(await page.locator('.pathEntry').count(),1);
+      await page.locator('.pathEntry').click();
+      await page.locator('.scale').waitFor();
+      assert.equal(await page.locator('.chapter h1').innerText(),'Rome');
+      await page.locator('[data-zoom="1"]').click();
+      await page.locator('[data-list]').click();
+      await page.locator('.contents a').first().click();
+      await page.waitForURL('**/#les/*');
+      await page.goBack();
+      await page.locator('.contents a').first().waitFor();
+      assert.equal(await page.locator('.scale').isVisible(),false);
+      await page.locator('#court .back').click();
+      await page.locator('.pathList').waitFor();
+      assert.deepEqual(errors,[]);
+    } finally {await context.close();if(runner!==browser)await runner.close()}
+  });
+}
+test('Geen 3D-download beschikbaar houdt de wijk bruikbaar', {timeout:20_000},async()=>{
+  const context=await browser.newContext({serviceWorkers:'block',reducedMotion:'no-preference'});
+  try {
+    const page=await context.newPage();
+    await page.route('**/wijk/scene.mjs',r=>r.abort());
+    await page.goto(baseURL+'#wijk');
+    await page.locator('#court .pin').first().waitFor();
+    await page.locator('#court button[data-mode="high"]').click();
+    await page.locator('#court .message:not(:empty)').waitFor({timeout:6000});
+    assert.equal(await page.locator('#court .pin').count(),7);
+    await page.locator('#court .pin').first().click();
+    await page.locator('.pathList').waitFor();
+  } finally {await context.close()}
+});
