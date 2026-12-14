@@ -279,23 +279,22 @@ function leaveCourt() {
 }
 async function renderCourt(path,focus){
   if(activeCourt===location.hash && !focus && document.getElementById('court'))return;
-  leaveCourt();
-  const token=courtToken;
+  const token=++courtToken;
   activeCourt=location.hash;
-  displayMain('<div id="court"><p role="status">Athenaeum opent…</p></div>',{focus});
+  if(!document.getElementById('court'))displayMain('<div id="court"><p role="status">Athenaeum opent…</p></div>',{focus});
   const el=document.getElementById('court');
   const local=location.hostname==='127.0.0.1' && location.pathname==='/app/';
   if(local&&!privateIndex)privateIndex=fetch('/wijk-data',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
   try{
-    const [{mount},{readingProgress},privateData]=await Promise.all([
+    const [{navigate},{readingProgress},privateData]=await Promise.all([
       import('../v2/wijk/court.mjs'),import('../v2/catalog.mjs'),privateIndex]);
     if(local&&!privateData)privateIndex=null;
     if(token!==courtToken||!el.isConnected)return;
     document.body.classList.add('in-court');
-    closeCourt=mount(el,{path,records,profile,privateData,lessons:summaries,
+    closeCourt=navigate(el,{path,records,profile,privateData,lessons:summaries,
       progress:profile?readingProgress(records,profile.id).latest:new Map(),
       account:()=>document.querySelector('#account').click(),
-      refresh:()=>render(true)});
+      refresh:()=>render(true)},closeCourt);
   }catch(error){
     if(token===courtToken){
       leaveCourt();applyNavigation('vandaag');

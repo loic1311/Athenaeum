@@ -35,11 +35,23 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      const max=Math.min(h-34,(host.querySelector('.cam')?.getBoundingClientRect().top??h)-origin-38);
      // Batch all layout reads before moving the labels.
      const margins=items.map(node=>node.offsetWidth/2+5);
+     const placed=[];
      items.forEach((item,index)=>{
        const i=+item.dataset.site,[x,z]=sites[i];
        const [u,v]=cam.project(x,.05,z+(i===0?7:4.97));
-       item.style.left=clamp(u,margins[index],w-margins[index])+'px';
-       item.style.top=clamp(v,min,max)+'px';
+       const margin=margins[index],top=clamp(v,min,max);
+       let left=clamp(u,margin,w-margin);
+       // Foreshortening in landscape can place two touch targets on top
+       // of each other. Use the nearest clear slot on the same row.
+       const near=placed.filter(p=>Math.abs(p.top-top)<44);
+       const free=a=>a>=margin&&a<=w-margin&&near.every(p=>Math.abs(p.left-a)>=margin+p.margin);
+       if(!free(left)){
+         const options=near.flatMap(p=>[p.left+p.margin+margin,p.left-p.margin-margin]);
+         left=options.filter(free).sort((a,b)=>Math.abs(a-u)-Math.abs(b-u))[0]??left;
+       }
+       placed.push({top,left,margin});
+       item.style.left=left+'px';
+       item.style.top=top+'px';
      });
    }
  }
@@ -74,16 +86,16 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      const outbound=i===0;
      if(outbound)draw({...pose,zoom:pose.zoom*.48});
      else draw();
-     const dst=outbound?'scale(1)':`translate(${(w/2-x)*1.6}px,${(h/2-y)*1.6}px) scale(1.95)`;
-     const anim=canvas.animate([{transform:outbound?'scale(2.08333)':'scale(1)'},{transform:dst}],{
-       duration:790,fill:'both',easing:'cubic-bezier(.39,0,.19,1)'});
+     const dst=outbound?'scale(1)':`translate(${(w/2-x)*2.35}px,${(h/2-y)*2.35}px) scale(2.42)`;
+     const anim=canvas.animate([{transform:outbound?'scale(2.08333)':'scale(1)'},...(outbound?[{transform:'translateY(12%) scale(2.37)',offset:.22}]:[]),{transform:dst}],{
+       duration:outbound?1750:1480,fill:'both',easing:'cubic-bezier(.39,0,.19,1)'});
      running=()=>{anim.onfinish=null;anim.cancel()};
      anim.onfinish=()=>{if(!dead&&running){running=null;onEnter(i)}};
      return;
    }
-   running=flight(900,t=>{
+   running=flight(i===0?1850:1540,t=>{
      const now=performance.now();
-     if(quality==='auto'&&previous&&now-previous>54)fast=true;
+     if(previous&&now-previous>54&&(quality==='auto'||render.software))fast=true;
      previous=now;
      draw(transit(pose,sites[i],i,t));
    },()=>{running=null;onEnter(i)});
@@ -167,6 +179,6 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      on(canvas,'wheel',e=>{if(!e.ctrlKey){e.preventDefault();adjust(-Math.sign(e.deltaY)*.06,0)}},{passive:false});
    }catch(error){fallback('3D is niet beschikbaar. De plattegrond blijft bruikbaar.')}
  }
- start();
- return {destroy(){dead=true;stop();observer.disconnect();abort.abort();dispose?.()},refresh(time){Object.assign(light,time);draw()},adjust,enter};
+ const ready=start();
+ return {ready,destroy(){dead=true;stop();observer.disconnect();abort.abort();dispose?.()},refresh(time){Object.assign(light,time);draw()},adjust,enter};
 }

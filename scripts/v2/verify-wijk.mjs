@@ -106,3 +106,29 @@ test('No private or optional scene assets enter required learning caches',()=>{
   assert.ok(m.initial.includes('./v2/wijk/court.mjs'));
   assert.ok(!JSON.stringify(m).match(/private|wijk-data|sqlite|register\.json/));
 });
+
+import {journey} from '../../v2/wijk/court.mjs';
+import {orthographic,turnDistance,regions} from '../../v2/wijk/globe.mjs';
+test('The globe puts each choice on the visible surface and turns via the shortest arc',()=>{
+ assert.equal(regions.length,areas.length);
+ for(const [lon,lat,,edge] of regions){
+   const [x,y,z]=orthographic(lon,lat,lon,lat);
+   assert.ok(Math.hypot(x,y,z-1)<1e-8);
+   assert.ok(orthographic(lon+180,-lat,lon,lat)[2]<0);
+   assert.ok(edge.length>=4);
+ }
+ assert.equal(turnDistance(179,-179),2);
+ assert.equal(turnDistance(-179,179),-2);
+});
+test('Arrival, orbit, descent and reader have explicit return journeys',()=>{
+ const a='wijk',b=a+'/paideia',c=b+'/rome',d=b+'/les/example';
+ assert.deepEqual([journey(a,b),journey(b,c),journey(c,d),journey(d,c),journey(c,b),journey(b,a)],
+ ['rise','dive','read','close','orbit','land']);
+ assert.equal(journey(a,a),'');
+ assert.equal(journey('wijk/lingua',a),'retreat');
+ for(const [i,site] of layout(1400,900).sites.entries()){
+   const middle=transit(neutral,site,i,.5),end=transit(neutral,site,i,1);
+   assert.ok(i?end.zoom>middle.zoom&&end.tilt<0:middle.z<end.z&&end.tilt>0);
+   assert.ok(Math.abs(transit(neutral,site,i,.999).zoom-end.zoom)<1e-6);
+ }
+});

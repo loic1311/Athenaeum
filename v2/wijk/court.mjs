@@ -46,12 +46,15 @@ export function mount(root,env){
  for(const rec of records)if(profile&&rec.profile===profile.id&&rec.kind==='exam')state[5].push(rec.at);
  const states=state.map(arr=>activity(arr));
  const prefs=getPrefs(),reduce=media();
+ root.dataset.lite=String(prefs.quality==='low'||innerWidth<700);
  const exam=sub==='les'&&path[4]==='toets';
  const parent=exam?'wijk/examens':sub==='les'?'wijk/paideia/rome':sub?'wijk/paideia':page?'wijk':'vandaag';
  const go=target=>{if(location.hash==='#'+target)env.refresh();else location.hash=target};
  const crumb=sub==='les'?local.courses.find(c=>c.id===tab)?.title:sub==='historiai'?'Historiai':sub==='rome'?'Rome':null;
  const label=page?(exam?'Examens':titles[page])+(sub?'  /  '+(crumb||paths[Number(sub)]?.name||''):''):'Academische wijk';
+ const hud=root.querySelector('.hud');
  root.dataset.page=page;
+ delete root.dataset.destination;
  root.className=(prefs.still||reduce.matches)?'still':'';
  root.innerHTML=`<header class="hud ${page?'':'glaze'}">
  <a class="sig" href="#wijk" aria-label="Athenaeum · Naar de wijk">${icon('temple')}<span>Athenaeum</span></a>
@@ -59,6 +62,11 @@ export function mount(root,env){
  <nav class="tools" aria-label="Snel naar">${tiny('search','Zoeken',null,'Zoeken').replace('data-pane','class="finder" data-pane')}${tiny('book','Vandaag','vandaag','Vandaag')}${tiny('bars','Studievoortgang')}${tiny('bell','Meldingen','meer/meldingen')}${tiny('settings','Beeld en instellingen')}${tiny('user','Profiel')}</nav></header>
  <section class="court-view" tabindex="-1" aria-label="${esc(label)}"></section>
  <dialog class="sheet" aria-labelledby="sheet-title"></dialog><div class="message" role="status"></div>`;
+ if(hud){
+   hud.classList.toggle('glaze',!page);
+   hud.querySelector('.trail').replaceWith(root.querySelector('.trail'));
+   root.querySelector('.hud').replaceWith(hud);
+ }
  const view=root.querySelector('.court-view'),sheet=root.querySelector('dialog'),notice=root.querySelector('.message');
  const abort=new AbortController(),{signal}=abort;
  let live,interval,noteTimer,closed=false;
@@ -111,6 +119,7 @@ export function mount(root,env){
    Object.assign(prefs,options);
    const saved=setPrefs(prefs);
    sheet.close();
+   root.dataset.lite=String(prefs.quality==='low'||innerWidth<700);
    if(page){root.classList.toggle('still',!!prefs.still||reduce.matches);note(saved?'Weergave bewaard':'Bewaren niet beschikbaar');return}
    live?.destroy();view.querySelector('canvas')?.remove();showZone();
    if(!saved)note('Deze voorkeur geldt alleen voor de geopende weergave.');
@@ -164,14 +173,67 @@ export function mount(root,env){
        if(label)label.textContent=t.phase+(season==='uit'?'':' · '+season);
      }
    },60000);
+   return live.ready;
  }
- if(!page){root.dataset.mode='plan';showZone()}
+ if(!page){root.dataset.mode='plan';clean.ready=showZone()}
  else{
    current=idx;
-   exhibit(view,{...env,idx,local,key,tab,courseEvents,profileCode,signal,note,go,states}).catch(error=>{
+   clean.ready=exhibit(view,{...env,lite:prefs.quality==="low"||innerWidth<700,idx,local,key,tab,courseEvents,profileCode,signal,note,go,states}).catch(error=>{
      if(!closed){view.innerHTML='<p style="padding:2em">Dit onderdeel kon niet laden. <a href="#wijk">Terug naar de wijk</a></p>';note('Probeer het opnieuw zodra de verbinding is hersteld.');console.error(error)}
    });
  }
  view.focus({preventScroll:true});
+ return clean;
+}
+
+// Preserve the shell and HUD. Only the spatial viewport participates in the
+// transition. Dispose the old GPU resources before loading the next scene.
+export function journey(from,to){
+ if(!from||from===to)return '';
+ if(from==='wijk')return to==='wijk/paideia'?'rise':'enter';
+ if(to==='wijk')return from==='wijk/paideia'?'land':'retreat';
+ if(from==='wijk/paideia')return 'dive';
+ if(to==='wijk/paideia')return 'orbit';
+ return from.startsWith('wijk/paideia/les/')?'close':'read';
+}
+export function navigate(root,env,previous){
+ const before=root.dataset.route,to=env.path.join('/'),kind=journey(before,to);
+ const prefs=getPrefs(),html=document.documentElement;
+ const animate=previous&&kind&&!media().matches&&!prefs.still&&prefs.quality!=='plan';
+ let remove,transition,closed=false;
+ previous?.finish();
+ function update(){
+   if(closed)return;
+   previous?.();previous=null;
+   root.dataset.route=to;
+   remove=mount(root,{...env,backToAtlas:kind==='orbit'});
+   return remove.ready;
+ }
+ function finish(){
+   if(!transition)return;
+   transition.skipTransition();
+   end();
+ }
+ function end(){
+   if(!transition)return;
+   transition=null;
+   delete html.dataset.journey;
+   document.removeEventListener('keydown',escape,true);
+ }
+ function escape(e){if(e.key==='Escape'){finish();e.stopPropagation()}}
+ function clean(){closed=true;finish();(remove||previous)?.()}
+ clean.finish=finish;
+ if(animate&&document.startViewTransition){
+   html.dataset.journey=kind;
+   document.addEventListener('keydown',escape,true);
+   transition=document.startViewTransition(update);
+   transition.ready.catch(()=>{});
+   transition.finished.then(end,end);
+ }else{
+   update();
+   if(animate)root.querySelector('.court-view').animate?.([
+     {opacity:.25,transform:'scale('+(kind==='rise'||kind==='orbit'?1.13:.93)+')'},
+     {opacity:1,transform:'scale(1)'}],{duration:680,easing:'cubic-bezier(.22,.6,.23,1)'});
+ }
  return clean;
 }

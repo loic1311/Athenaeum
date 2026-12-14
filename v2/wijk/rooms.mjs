@@ -1,3 +1,4 @@
+import {sphere,regions} from './globe.mjs';
 import {buildings,paths} from '../catalog.mjs';
 import {icon,mural,compass} from './art.mjs';
 import {activity,clamp} from './model.mjs';
@@ -36,55 +37,85 @@ export function coastlines(geo){
  const xy=([x,y])=>[(x+180)*3,270-y*3].map(Math.round).join(' ');
  return geo.geometries.map(g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(poly=>poly.map(r=>'M'+r.map(xy).join('L')+'Z').join('')).join('')).join('');
 }
+let atlasState,medallion;
 async function atlas(view,env){
  const {signal,local}=env;
- view.innerHTML=`<div class="atlasView arrival"><section class="sea"><div class="latitudes"><span class="caps">Paideia &nbsp; / &nbsp; Atlas</span><button class="secondary extent">Wereld</button></div>
- <div class="mapField"><div class="globe"></div></div><div class="key">${compass(52)}<span>Indicatieve zoekgebieden<br>Geen historische staatsgrenzen</span></div></section>
+ const saved=env.backToAtlas?atlasState:null;
+ let area=saved?.area??-1,flat=saved?.flat??false,earth,coast;
+ view.innerHTML=`<div class="atlasView"><section class="sea">
+ <div class="latitudes"><span class="caps">Paideia · Atlas</span><button class="secondary extent">Vlakke kaart</button></div>
+ <div class="mapField"><div class="globe">
+ <canvas tabindex="0" aria-label="Wereldbol. Sleep of draai met de pijltoetsen. Home herstelt het overzicht."></canvas>
+ <svg class="threads" aria-hidden="true"></svg>
+ ${areaNames.map((name,i)=>`<button class="zoneName" data-region="${i}" hidden>${name}</button>`).join('')}</div>
+ <div class="flatMap" hidden></div></div>
+ <div class="turns"><button class="sq" aria-label="Draai westwaarts">${icon('back')}</button><button class="recenter">Overzicht</button><button class="sq" aria-label="Draai oostwaarts">${icon('right')}</button></div>
+ <div class="key">${compass(43)}<span>Indicatieve leergebieden · geen historische grenzen</span></div></section>
  <div class="folio"><span class="caps">Paideia &nbsp; / &nbsp; Geschiedenis</span><h1>Kies je leerpad</h1>
  <div class="layers"><select aria-label="Periode"><option value="-1">Alle periodes</option><option value="0">Oudheid</option><option value="1">Middeleeuwen</option><option value="2">Vroegmodern</option><option value="3">Modern</option></select>
- <button class="secondary reset">Alle regio’s</button></div>
+ <select aria-label="Zoekgebied" class="regionFilter"><option value="-1">Alle regio’s</option>${areaNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
+ <button class="secondary reset" aria-label="Wis filters">Wis</button></div>
  <p class="map-title" aria-live="polite"></p><div class="pathList"></div>
  <a href="#wijk/paideia/historiai" class="primary">Historiai · Dossiers ${icon('right')}</a> <a class="secondary" href="#paideia">Alle vakken</a></div></div>`;
- const $=s=>view.querySelector(s),field=$('.globe'),select=$('select');
- let world=false,area=-1,coast='';
- const points=[[12.5,41.9],[24,38],[31,26],[44,33],[-1,49],[-61,23],[112,33]];
+ const $=s=>view.querySelector(s),field=$('.globe'),select=$('select'),filter=$('.regionFilter');
+ select.value=saved?.layer||'-1';
+ const displayed=i=>+select.value===-1||(+select.value===0?i<4:i===+select.value+3);
+ const visible=i=>areas[i].some(displayed);
  function show(){
-   const layer=Number(select.value);
-   const displayed=i=>layer===-1||(layer===0?i<4:i===layer+3);
+   filter.value=String(area);
+   for(const option of filter.options)option.disabled=+option.value>=0&&!visible(+option.value);
    $('.pathList').innerHTML=paths.map((_,i)=>displayed(i)&&(area<0||areas[area].includes(i))?pathLink(i):'').join('')||'<p>Geen leerpad voor deze combinatie.</p>';
    $('.map-title').textContent=area===-1?'Alle zoekgebieden':areaNames[area]+' · beschikbare tijdlagen';
-   $('.extent').textContent=world?'Middellandse Zee':'Wereld';
-   const rect=world?[0,0,1080,540]:[485,77,260,165];
-   const [x,y,w,h]=rect;
-   field.style.aspectRatio=w+'/'+h;
-   const lines=Array.from({length:37},(_,i)=>`<path d="M${i*30} 0v540 M0 ${i*30}h1080"/>`).join('');
-   const chart=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${rect.join(' ')}" aria-hidden="true"><defs>
-   <pattern id="vellum" width="3" height="3" patternUnits="userSpaceOnUse"><path d="M0 3L3 0" stroke="#996433" stroke-width=".28" opacity=".34"/></pattern>
-   <path id="coast" d="${coast}"/></defs>
-   <use href="#coast" fill="#d8bf8c" stroke="#836838" stroke-width=".55" fill-rule="evenodd"/>
-   <use href="#coast" fill="url(#vellum)" fill-rule="evenodd"/><g stroke="#c6d6c1" opacity=".48" stroke-width=".19">${lines}</g>
-   ${world?'':`<g fill="#685735" font-family="Georgia" font-style="italic" font-size="5" letter-spacing="2"><text x="549" y="114">EUROPA</text><text x="648" y="134">ASIA</text><text x="533" y="201">AFRICA</text></g>`}</svg>`;
-   field.innerHTML=`<img draggable="false" alt="" src="data:image/svg+xml,${encodeURIComponent(chart)}">`+
-   points.map(([a,b],i)=>{
-     const left=((a+180)*3-x)/w*100,top=(270-b*3-y)/h*100;
-     if(!areas[i].some(displayed)||(world?[1,2,4].includes(i):left<0||left>100))return '';
-     return `<button class="locus" data-region="${i}" style="left:${left}%;top:${top}%;--colour:${colours[areas[i].find(displayed)]}" aria-label="${areaNames[i]}" title="${areaNames[i]}" aria-pressed="${area===i}"><i></i>${world?'':'<span>'+areaNames[i]+'</span>'}</button>`;
-   }).join('');
+   $('.extent').textContent=flat?'Wereldbol':'Vlakke kaart';
+   field.hidden=flat;$('.turns').hidden=flat;$('.flatMap').hidden=!flat;
+   if(flat&&coast){
+     const layer=regions.map(([a,b,col,poly],i)=>visible(i)?`<polygon tabindex="0" role="button" aria-label="${areaNames[i]}" data-flat="${i}" points="${poly.map(([x,y])=>[(180+x)*3,270-y*3].join(',')).join(' ')}" fill="${col}" stroke="${area===i?'white':'#143234'}" stroke-width="2"/>`:'').join('');
+     $('.flatMap').innerHTML=`<svg viewBox="0 0 1080 540" aria-label="Vlakke wereldkaart"><path fill="#d2bd8e" fill-rule="evenodd" d="${coast}"/>${layer}</svg>`;
+   }
+   atlasState={area,flat,layer:select.value};
  }
- select.onchange=()=>{area=-1;show()};
- $('.reset').onclick=()=>{area=-1;select.value='-1';show()};
- $('.extent').onclick=()=>{world=!world;area=-1;show()};
- field.onclick=e=>{
-   const button=e.target.closest('[data-region]');if(!button)return;
-   area=Number(button.dataset.region);show();
-   const target=$('.pathEntry')||$('.reset');target.focus({preventScroll:true});
-   if(innerWidth<900)target.scrollIntoView({block:'center'});
- };
+ function choose(i){
+   area=i;show();
+   if(i<0)earth?.reset();else earth?.focus(i);
+ }
+ select.onchange=()=>choose(-1);
+ filter.onchange=()=>choose(+filter.value);
+ $('.reset').onclick=()=>{select.value='-1';choose(-1)};
+ $('.extent').onclick=()=>{flat=!flat;show()};
+ $('.recenter').onclick=()=>choose(-1);
+ $('.turns').firstElementChild.onclick=()=>{area=-1;show();earth?.move(-40)};
+ $('.turns').lastElementChild.onclick=()=>{area=-1;show();earth?.move(40)};
+ function act(e){
+   const el=e.target.closest('[data-region],[data-flat]');if(!el)return;
+   choose(+(el.dataset.region??el.dataset.flat));
+   if(!e.detail)$('.pathEntry')?.focus({preventScroll:true});
+ }
+ $('.mapField').onclick=act;
+ $('.flatMap').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();act(e)}};
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.querySelector('dialog[open]'))choose(-1)},{signal});
  show();
  try{
    coast=local.coast||coastlines(await resource(null,'../../academy/content/atlas-land.json?v=13r9'));
-   if(!signal.aborted)show();
- }catch{$('.mapField').textContent='Kustlijnen niet beschikbaar. Kies een leerpad uit de lijst.'}
+   if(signal.aborted)return;
+   earth=sphere(field,coast,{visible,select:choose,signal,still:()=>view.closest('.still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
+     lightweight:env.lite,initial:area<0?[19,29,1]:[...regions[area].slice(0,2),1.68]});
+   if(area>=0)earth.focus(area);
+   view.addEventListener('click',e=>{
+     if(!e.target.closest('.pathEntry'))return;
+     medallion=null;
+     if(flat)return;
+     const tile=document.createElement('canvas');
+     tile.width=tile.height=192;
+     tile.getContext('2d').drawImage(field.querySelector('canvas'),0,0,192,192);
+     medallion=tile;
+   },{capture:true,signal});
+   show();
+ }catch{
+   if(signal.aborted)return;
+   $('.extent').hidden=true;
+   if(coast){flat=true;show()}
+   else $('.sea').innerHTML='<p>Kaart niet beschikbaar. Kies een leerpad uit de lijst.</p>';
+ }
 }
 export function dateWindow(row){
  // Only unambiguous single-era intervals. Preserve the full label and its qualifications.
@@ -124,7 +155,7 @@ async function timeline(view,env,i){
  const timeline=()=>items.filter(row=>(state.at===0||row.date>=groups[state.at][0])&&row.date<(groups[state.at+1]?.[0]??Infinity));
  const studied=row=>row.private?!!courseEvents.get(row.id)?.length:progress.has(row.id);
  view.innerHTML=`<div class="chapter arrival" style="--colour:${colours[i]}"><div class="banner">${mural(i)}
- <div class="legend"><a class="caps" href="#wijk/paideia">Paideia &nbsp; / &nbsp; Historische kaart</a><h1>${paths[i].name}</h1><p>${items.length} ${items.length===1?'les':'lessen'} · ${dates[i]}</p></div></div>
+ <div class="legend"><a class="caps" href="#wijk/paideia">Paideia &nbsp; / &nbsp; Wereldbol</a><h1>${paths[i].name}</h1><p>${items.length} ${items.length===1?'les':'lessen'} · ${dates[i]}</p></div></div>
  <div class="reading"><nav class="eras" aria-label="Tijdvakken">${groups.map(([,title],n)=>`<button data-era="${n}">${title}</button>`).join('')}</nav>
  <div class="filters"><button class="sq" data-step="-1" aria-label="Vorig tijdvak">${icon('back')}</button><button class="sq" data-step="1" aria-label="Volgend tijdvak">${icon('right')}</button>
  <input aria-label="Zoek in dit tijdvak" type="search" placeholder="Zoek in dit tijdvak" value="${esc(state.q)}">
@@ -134,6 +165,12 @@ async function timeline(view,env,i){
  <div class="axis" tabindex="0" role="region" aria-label="Chronologische as"></div><div class="pick" aria-live="polite"></div><section class="contents"></section>
  <a class="secondary" href="#wijk/paideia/historiai">Historiai · Dossiers ${icon('right')}</a></div></div>`;
  const $=s=>view.querySelector(s);
+ if(medallion){
+   const thumb=document.createElement('a');
+   thumb.href='#wijk/paideia';thumb.className='orbitLink';
+   thumb.setAttribute('aria-label','Terug naar de wereldbol');
+   thumb.append(medallion);$('.banner').append(thumb);
+ }
 
  function update(reset=false){
    let rows=timeline().filter(x=>(!state.filter||state.filter===x.theme)&&(!state.topic||themes[+state.topic][1].test(x.title))&&x.title.toLowerCase().includes(state.q.trim().toLowerCase()));

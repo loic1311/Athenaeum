@@ -42,7 +42,8 @@ void main(){
    vec2 xy=world.xz*1.35;
    xy.x+=floor(xy.y)*.5;
    vec2 seam=abs(fract(xy)-.5);
-   albedo*=1.-.068*smoothstep(.4,.5,max(seam.x,seam.y));
+   albedo*=.98+.046*fract(dot(floor(xy),vec2(.618,.379)));
+   albedo*=1.-.09*smoothstep(.4,.5,max(seam.x,seam.y));
  }
  if(material==2.)albedo*=.93+.07*smoothstep(.0,.32,fract(world.y*3.));
  if(material==3.)albedo*=.91+.09*step(.22,fract(world.y*4.4));
@@ -52,7 +53,10 @@ void main(){
  if(material==4.) col=mix(col,vec3(1.,.72,.31),.44+.56*(1.-day));
  if(material==5.) col=mix(col,vec3(1.,.83,.47),1.-day*.91);
  if(material==6.) col+=vec3(.56,.25,.04)*(1.-day);
- if(material==7.) col+=.062*sin(22.*world.z+sin(world.x*3.));
+ if(material==7.){
+   float ripple=sin(21.*length(world.xz)+sin(world.x*3.));
+   col+=vec3(.5,.82,1.)*(.04*ripple+.15*smoothstep(.78,1.,ripple)*(.4+.6*day));
+ }
  float mist=smoothstep(29.,74.,length(world.xz));
  vec3 fog=mix(vec3(.08,.14,.24),mix(vec3(.81,.85,.77),vec3(1.,.72,.46),gold),day);
  col=mix(col,fog,mist*.91);

@@ -686,7 +686,14 @@ for (const engine of ['chromium','webkit']) {
       }
       await page.locator('[data-region="0"]').click();
       assert.equal(await page.locator('.pathEntry').count(),4);
-      await page.locator('.layers select').selectOption('0');
+      const earth=page.locator('.globe canvas');
+      await page.locator('.globe canvas[data-lon="12"]').waitFor();
+      await earth.press('ArrowRight');
+      await page.locator('.globe canvas[data-lon="42"]').waitFor();
+      await page.locator('.extent').click();
+      assert.equal(await page.locator('.flatMap [data-flat="0"]').isVisible(),true);
+      await page.locator('.extent').click();
+      await page.locator('.layers select[aria-label="Periode"]').selectOption('0');
       await page.locator('[data-region="0"]').click();
       assert.equal(await page.locator('.pathEntry').count(),1);
       await page.locator('.pathEntry').click();

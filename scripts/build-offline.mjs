@@ -10,7 +10,7 @@ const local = (spec, base=root) => {
 const initial = new Set(['./','./index.html','./leer/','./apps/paideia/index.html','./classic.html']);
 for (const match of shell.matchAll(/(?:href|src)="(\.\/[^"#]+)"/g)) initial.add(match[1]);
 // The district is the development landing view. Keep 3D out of the installation.
-for(const f of ['model.mjs','court.mjs','rooms.mjs','art.mjs','zone.mjs','periods.json'])initial.add('./v2/wijk/'+f);
+for(const f of ['model.mjs','globe.mjs','court.mjs','rooms.mjs','art.mjs','zone.mjs','periods.json'])initial.add('./v2/wijk/'+f);
 initial.add('./academy/content/atlas-land.json?v=13r9');
 const seen = new Set();
 async function visit(spec, initialGraph) {
