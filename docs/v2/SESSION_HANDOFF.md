@@ -1,4 +1,30 @@
-# Overdracht · 14 december 2026
+# Overdracht · 15 december 2026
+
+## Fase 06C · Installatieversie 218
+
+Basis `a22bb7c2a246381379666f1c928beeee73a84ef3` (209). Actuele applicatiecode `4601cc8da481260a19826be98742201409231ded` (218). De documentatie volgt apart. Controleer het actuele uiteinde met `git log -1`. Werk alleen op `dev/athenaeum-2.0`. De eenmalige nachttaak is beëindigd en uitgeschakeld. De hervatting heeft voortgebouwd op de vijf bestaande commits tot `e6518a3`. Geen productiepublicatie of start van 07.
+
+- 210–214. Deurcamera, gelaagde ontvangstruimtes, gebonden atlas en tijdsbalk, directe zaalopbouw, beplanting en terugkeer vanuit de lezer.
+- 215–218. Drie herleidbare Romeinse momentopnamen, vijf platen, grotere toetsbare vlakken, glas en papier in de ingebedde lezer, herlaadbare atlasstand, mobiele zichtlijnen en een eigen decor per zaal. Zie [WIJK.md](WIJK.md) voor de gegevens en bediening.
+- Bewijs op 218. Lokale JavaScript- en TypeScript-controle, herbouw van catalogus en offlinebestanden, vergelijking met `351cc56`, 74 Node- en 19 Python-tests en 26 browsertests geslaagd. Chromium 158 met softwareweergave en WebKit 26.5 met uitgeschakelde compositie. Proef met fictieve gegevens, toetsconcepten, les, bron en terug, onderbroken en beschadigde cache, contextverlies en een zelfstandige opname zonder netwerk. De privébeelden, details en logs blijven buiten Git. Zie [prestaties](PERFORMANCE_BUDGET.md).
+- Nog open. Fysieke telefoon, tablet en GPU, echte browserzoom 200%, schermlezer, onafhankelijke visuele aanvaarding en inhoudelijke broncontrole. Geen live database, productiesynchronisatie, CI-run of publicatie uitgevoerd. Klassieke vervolgpagina’s behouden hun bestaande vormgeving. Bij ontbrekende serviceworker de losse proef gebruiken.
+
+### Exact hervatten
+
+1. Controleer `git status -sb`, `git diff`, `git diff --cached`, `git log -10 --oneline` en `git ls-remote origin refs/heads/dev/athenaeum-2.0`. Controleer bij onbereikbare Git-transportlaag de ref op GitHub. Bewaar alle lokale verschillen, vergelijk nieuwe commits en werk alleen bij via een gecontroleerde fast-forward. Geen reset.
+2. Lees AGENTS.md en de actuele documenten in docs/v2. Gebruik voor de proef een nieuwe map en een leeg browserprofiel. Open de besloten HTML of volg LEESMIJ.txt bij het aparte pakket met de exacte code-zip van 218. Voor een bestaande lokale index gelden [de lokale startinstructies](WIJK.md). Geen privébestanden in de webroot of repository plaatsen.
+3. Start voor de publieke controles met Node 24, Python 3.11+ en Poppler. Draai `bash scripts/v2/check.sh`, `node scripts/build-catalog.mjs`, `node scripts/build-offline.mjs` en `git diff --check`. Controleer dat gegenereerde bestanden ongewijzigd zijn. Met Playwright 1.62.1 en beide browsers beschikbaar voer je uit wat hieronder staat.
+4. Beoordeel eerst met fysieke bediening het plein, de deuropening van ieder huis en de mobiele leesbaarheid. Controleer in Paideia de drie kaartjaren, de tijdvakfoto, de privéles, het bronvenster, herladen, terug en eventueel verlies van WebGL. Vergelijk met de besloten opnamen. Start alleen na een nieuwe opdracht verdere ontwikkeling.
+5. Terugweg voor visuele vergelijking via `git worktree add --detach ../wijk209 a22bb7c2a246381379666f1c928beeee73a84ef3` en een apart profiel op een andere lokale poort. De eerder bewaarde privéversie kan daarnaast open. Bewaar voortgang en exports. Geen schemawijziging om terug te draaien.
+
+```bash
+basis="$(mktemp -d)"
+git archive 351cc56dff6af311b2c543d6cfef67fc66d705fd | tar -x -C "$basis"
+node scripts/verify-release.mjs "$basis"
+ATHENAEUM_BASELINE="$basis" node --test scripts/verify-browser.mjs
+```
+
+## Archief · 14 december 2026
 
 ## Fase 06 · Verfijning, installatieversie 209
 

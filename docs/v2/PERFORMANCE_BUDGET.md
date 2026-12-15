@@ -90,3 +90,25 @@ De kern groeide met 24.027 B of 7.933 B na gzip. In de lokale browsercache telde
 De proef wacht op een pixeluitlezing en twee framecallbacks per stap. Dit meet kosten van softwarematige hertekening. Het meet geen zichtbare framerate van een telefoon. In de losse proef duurde de selectie van Italië 1.042 en 1.004 ms, met respectievelijk 30 en 25 canvasupdates. De langste tussenpoos op smal scherm was 236 ms. Controleer het opschalen aan het einde op echte hardware vóór verdere verzwaring.
 
 Tien wissels tussen plattegrond en bol met gereduceerde beweging. Met door Playwright vastgehouden elementverwijzingen stegen de buffers na opruiming tot 103.476.569 B. Bij wachten op booleans zonder elementverwijzingen bleven ze op beide formaten na 1, 5 en 10 rondgangen 10.164.536 B met telkens 35 luisteraars. Op desktop steeg het aantal DOM-knopen bij de laatste meting van 410 naar 660, mobiel bleef het 411. Een langere controle met actieve animaties en GPU-profiel blijft nodig. Deze cijfers bewijzen geen lekvrije applicatie.
+
+## 06C · Installatieversie 218 tegenover 209
+
+Gemeten op dezelfde uitvoerder met Chromium 158.0.8127.0 en ANGLE SwiftShader. Lege context per proef, lokale HTML offline, vaste zomertijd op de klok van de wijk, hoge 3D-kwaliteit en één meting per combinatie. Geen hardware-GPU. Deze meting is een regressiesignaal en voorspelt geen framerate op een fysiek toestel.
+
+| Venster en versie | Canvas gereed in ms | Tien gesynchroniseerde camerastappen in ms | Italië kiezen in ms | Bolupdates | Langste tussenpoos in ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1440 × 920 · 209 | 3701 | 12500 | 1189 | 16 | 215 |
+| 1440 × 920 · 218 | 3071 | 13026 | 1345 | 10 | 294 |
+| 390 × 844 · 209 | 1851 | 4494 | 1005 | 28 | 131 |
+| 390 × 844 · 218 | 2029 | 4079 | 1038 | 25 | 200 |
+
+Start tot zichtbaar canvas plus twee framecallbacks. De tien draaiopdrachten wisselden links en rechts af met readPixels en een tweede framecallback per stap. De bolmeting volgde wijzigingen van data-lon tot de scherpe weergave van Italië. De intervallen sluiten de tijd vóór de eerste wijziging uit. De bol leverde in beide vensters minder tussenbeelden. Controleer de projectiekosten en CSS-compositie op echte hardware vóór vrijgave. De lichte modus, 2D en verminderde beweging blijven beschikbaar.
+
+| Manifestgroep | 209 bestanden / bytes / gzip | 218 bestanden / bytes / gzip |
+| --- | ---: | ---: |
+| Eerste installatie | 67 / 904122 / 312760 | 68 / 951980 / 327074 |
+| Optionele geometrie en seizoenen | 4 / 18704 / 8337 | 4 / 20525 / 9108 |
+| Alle leerbestanden inclusief eerste installatie | 142 / 3777977 / 1314265 | 148 / 3971947 / 1465930 |
+| Waarvan historische platen | 0 / 0 / 0 | 5 / 146112 / 137351 |
+
+Elke manifest-URL afzonderlijk, inclusief mapadressen als index.html. Gzip niveau 9 per bestand, zonder HTTP-headers. Dit is geen netwerktrace. De wijkdownload neemt tegelijk de vier optionele bestanden en de vijf publieke platen mee. In een schone proef ging de cache van 68 bestanden en 951980 bytes naar 77 bestanden en 1118617 bytes. Controle op afwezigheid van privé-URL’s, afbreken, beschadigde module, herstel en offline herstart geslaagd. De privéproef zelf is een afzonderlijk bestand van 1071002 bytes.

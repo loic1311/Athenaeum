@@ -44,3 +44,11 @@ Bij de controle op een liggend scherm van 844 × 390 bleek de papierkleur zichtb
 - Gebruik een eigen orthografische projectie met de lokale kustlijnen. De CPU berekent het zichtbare halfrond op lagere resolutie tijdens beweging en op hogere resolutie bij stilstand. Er is geen externe kaartendienst, sleutel of licentiebetaling nodig. De navigatievlakken en hun kleuren vormen een aparte laag.
 - Maak onderscheid tussen een annuleerbare vlucht vóór navigatie en het overslaan van de animatie nadat het adres gewijzigd is. Bewaar regio en periode in geheugen, gescheiden van studieactiviteit en lesversie.
 - Houd de private proef en de opnames buiten de repository. De codebasis voor de afzonderlijke proef is `5182729`. De bijbehorende installatiecache is 209.
+
+## 15 december 2026 · Fase 06C
+
+- Behoud de hashrouter en dezelfde HUD. Gebruik een gedeelde architectuurtekening op de drempel en in de zaal. Sla overgangen over bij een expliciete plattegrond of minder beweging. Bij contextverlies heeft bereikbaarheid van de zeven bestemmingen voorrang.
+- Bewaar de camera en publieke filters van de atlas in de eigen tab, met bereikcontrole bij herstel. Bewaar geen afbeelding, les, profiel, zoekterm of persoonlijk antwoord in dit atlasobject. De atlas herstelt bij terugkeer uit de tijdsbalk. Een nieuwe intrede vanuit de wijk begint bij het overzicht.
+- Beperk politieke reconstructies tot beschikbare gedateerde geometrie. De Romeinse tijdlagen 60 v.Chr., 117 en 200 n.Chr. komen uit een afzonderlijke afgeleide ODbL-dataset. De primaire zoekgebieden blijven redactionele navigatie. Gebruik de platen als historische illustraties met hun eigen herkomst en onzekerheden.
+- Houd de openbare code, de lokale gegevens en de besloten controlebeelden gescheiden. De routebeweging en het uiterlijk van de iframe veranderen. Datamodel, lesversies, identiteiten en beoordelingslogica blijven behouden.
+- Laat de zes ontvangstruimtes aansluiten op bestaande detailroutes. Praktijktests met dagelijkse korte studie, fysieke toestellen en schermlezers blijven nodig. Geen start van fase 07 en geen productiehandeling.

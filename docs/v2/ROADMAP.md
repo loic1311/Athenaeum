@@ -1,6 +1,12 @@
 # Roadmap
 
-## Fase 06 · Actuele volgorde vanaf 14 december 2026
+## Fase 06C · Stand op 15 december 2026
+
+Codecheckpoint `4601cc8` (218). De ruimtelijke route, de Romeinse reconstructies en de presentatie van de ingebedde lezer zijn beschikbaar op de ontwikkelbranch. Zie [overdracht](SESSION_HANDOFF.md) en [wijk](WIJK.md). Artistieke acceptatie en validatie op fysieke toestellen blijven open.
+
+De productrichting is dagelijkse academische studie met een duidelijk begin en eind. Behoud de bestaande Vandaag-ingang en terugweg. Ephemeris, microlearning en adaptieve planning zijn gereserveerd voor een afzonderlijk vrijgegeven fase 07. Er is geen wijziging aan het leermodel in 06C.
+
+### Eerder checkpoint
 
 Versie 209 verbindt de wijk met de wereldbol en de gekozen tijdsbalk. [Technische controle](https://github.com/loic1311/Athenaeum/actions/runs/49378897659) op `5182729`. De besloten proef herneemt de route in de echte lesomgeving. Beoordeel eerst op een fysieke telefoon en tablet de terugbeweging, leesbaarheid, draaibediening en vertraging bij de laatste scherpe weergave. Behoud de lichtere variant en controleer geheugen over een langere sessie. Fase 07 blijft afzonderlijk.
 

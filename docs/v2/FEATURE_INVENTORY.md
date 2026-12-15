@@ -59,3 +59,14 @@ De leeszaal toont twaalf uitgaven per pagina. Combineer zoektekst, geverifieerde
 ## Navigatie in versie 209
 
 De zeven gebouwen behouden één kop met gereedschappen. Het centrale beeld gaat via een cameravlucht over in de binnenruimte. Paideia geeft toegang tot zeven indicatieve zoekgebieden met zichtbare naam, contour en gekleurde vulling. Vanuit de tijdsbalk brengt een miniatuur de lezer terug naar de gekozen regio. Vanuit directe links blijft de tekstuele terugweg beschikbaar. De twee lokale lesversies delen deze route. Klassieke onderdelen gebruiken hun bestaande weergave. Alle rechten, profielgrenzen en opslagcodes blijven behouden.
+
+## Aanvulling 06C · 15 december 2026
+
+| Route | Beschikbaar | Beperking |
+| --- | --- | --- |
+| Wijk | Zeven locaties, beperkte draaiing en zoom, annuleerbare nadering, deur en zaal, 2D bij uitval | Geen vrij lopen. Softwareweergave kan een eenvoudiger camerabeweging kiezen |
+| Paideia | Bol met sleepbediening, pijlen, zeven zoekgebieden, kaartlaag per jaar, vlakke kaart, tekstalternatief | De drie gedateerde reconstructies betreffen alleen Rome |
+| Rome | Chronologische as, parallelle intervallen, verschuivend decor, vijf platen met vergroting en bron, mobiele focus op het actieve tijdvak | De overige leerpaden hebben gestileerde illustraties |
+| Lokale lezer | Glas en papier, heen en terug via les, bron en toets | De besloten inhoud blijft apart. De oude publieke detailroutes houden hun eigen vormgeving |
+| Overige zes huizen | Taalloge met vaandels, bibliotheek met titelzoeker, sterrenzaal, vertelpodium, examenbanken, werktafel met passer | Geïllustreerde ontvangstruimtes met bestaande functies, geen simulatie van een volledig interieur |
+| Offline | De losse voorvertoning werkt lokaal. De wijkknop bewaart ook alle vijf platen met de vier optionele 3D-bestanden | De serviceworker bewaart geen privélessen of registerantwoorden |
