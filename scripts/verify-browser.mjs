@@ -848,3 +848,26 @@ test('Gedateerd Rome op bol en vlakke kaart, tijdvak en terugweg', {timeout:3000
    assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });
+
+test('Romeinse platen openen met bron, periode blijft zichtbaar en een ontbrekende foto blokkeert geen les', {timeout:30000},async()=>{
+ const context=await browser.newContext({viewport:{width:320,height:620},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage();
+   page.setDefaultTimeout(7500);
+   await page.route('**/plate-082.jpg',route=>route.abort());
+   await page.goto(baseURL+'#wijk/paideia/rome');
+   await page.locator('.plate.visible').click();
+   await page.locator('.printRoom[open] .credit').waitFor();
+   assert.match(await page.locator('.printRoom').innerText(),/Stobart/);
+   await page.keyboard.press('Escape');
+   await page.locator('.printRoom').waitFor({state:'detached'});
+   await page.locator('[data-step="1"]').click();
+   await page.locator('.plate.visible[data-id="032"]').waitFor();
+   await page.locator('[data-step="1"]').click();
+   await page.locator('.plate[data-id="082"] img[hidden]').waitFor({state:'attached'});
+   const tab=await page.locator('[data-era="3"]').boundingBox();
+   assert.ok(tab.x>=0&&tab.x+tab.width<=320);
+   assert.ok(await page.locator('.pick a').isVisible());
+   await noOverflow(page,'Rome met beeld op klein scherm');
+ }finally{await context.close()}
+});

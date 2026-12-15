@@ -572,3 +572,36 @@ html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-jo
  #court .sea .latitudes{gap:4px;padding-inline:16px}
  #court .sea .epoch{padding-inline:6px;font-size:13px}
 }
+
+/* A plate belongs to an era. Its folio stays accessible even without the JPEG. */
+#court .banner .plate{
+ position:absolute;right:26%;top:9%;height:80%;width:clamp(128px,16vw,218px);
+ border-radius:18px;border:1px solid #f5d394a1;padding:5px;overflow:hidden;
+ background:linear-gradient(145deg,#fff1ce3d,#12263588 62%,#31282287);
+ backdrop-filter:var(--frost);box-shadow:inset 0 1px 3px #fff5,0 12px 35px #06141c88;
+ transform:perspective(780px) rotateY(-12deg);transition:transform .35s;
+}
+#court .plate img{border-radius:13px;width:100%;height:100%;object-fit:cover;object-position:center 21%;opacity:0;filter:sepia(.26)}
+#court .plate.visible img{opacity:1}
+#court .plate span{position:absolute;bottom:0;left:0;right:0;padding:24px 4px 10px;background:linear-gradient(transparent,#05131bec 75%);color:#fff0d0;font:16px var(--face)}
+#court .plate:is(:hover,:focus-visible){transform:perspective(780px) rotateY(0deg) scale(1.04)}
+#court .printRoom{max-width:min(91vw,570px);max-height:88dvh;overflow:auto;background:linear-gradient(145deg,#28434af7,#071723fa);border:1px solid #fbe0ad69;box-shadow:0 20px 70px #0009,inset 0 1px 2px #fff3;border-radius:22px;color:#fff4db;line-height:1.55;padding:clamp(16px,3vw,32px);margin:auto}
+#court .printRoom::backdrop{background:#031019c4;backdrop-filter:var(--frost)}
+#court .printRoom img{display:block;max-height:46dvh;max-width:100%;margin:12px auto;border-radius:8px}
+#court .printRoom form{text-align:right}
+#court .printRoom .credit{font-size:14px;color:#d0dfdf}
+#court .printRoom a{color:#ffe0a2;text-decoration:underline;text-underline-offset:3px}
+#court .legend:has(~.plate){padding-right:44%}
+@media(max-width:700px){
+ #court .banner .plate{right:22%;width:24%;height:68%;top:15%;border-radius:13px;padding:3px}
+ #court .plate img{border-radius:10px}
+ #court .plate span{font-size:12px}
+ #court .legend:has(~.plate){padding-right:47%}
+ #court .legend:has(~.plate) p{font-size:12px}
+ #court .banner:has(.plate) .orbitLink{right:3%;width:17%}
+}
+@media(prefers-reduced-motion:no-preference){
+ #court:not(.still,[data-mode=plan]) .plate.visible img{animation:developPrint 1.15s cubic-bezier(.18,.62,.22,1) both}
+}
+@keyframes developPrint{from{opacity:0;transform:translateY(12%) scale(.87)}}
+#court.still .plate,#court[data-mode=plan] .plate{transition:none;transform:none}

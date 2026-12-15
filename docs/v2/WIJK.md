@@ -71,3 +71,17 @@ Kies in Paideia linksboven de kaartlaag. De zeven gekleurde vlakken in de standa
 | 200 n.Chr. | roman_empire_ce_200_extent | 11716b6fedd637e1cae77fd952b40af208ee6f93 |
 
 Reproductie per bestand in Shapely. Lees met from_geojson, herstel met make_valid, neem union_all over get_parts en vereenvoudig topologiebehoudend met tolerantie 0,17 graad. Laat polygonen en ringen van hoogstens 0,12 vierkante graad weg. Sla de overige buiten- en binnenringen zonder het herhaalde eindpunt op, in afgeronde tienden van graden lengte en breedte. Teken met even-odd-vulling. De drempel is een grafische keuze en geen historische onzekerheidsmarge. Geen interpolatie tussen jaren. Voor onderzoek op regionale schaal blijven een nadere bronnenvergelijking en controle van de datering nodig.
+
+## 06C · Beeld op de tijdsbalk
+
+Bij Rome licht per tijdvak een plaat uit [J.C. Stobart, *The Grandeur That Was Rome* (1912)](https://www.gutenberg.org/files/56747/56747-h/56747-h.htm) op. Het detailvenster vermeldt de fotograaf, plaat en gedrukte paginaverwijzing uit de platenlijst. Bekijk de gehele opname in dat venster. De uitsnede in de kop dient voor oriëntatie. Een latere foto of traditionele identificatie bewijst geen gebeurtenis of onbetwiste identiteit. Bij de als Caesar gepubliceerde kop betwijfelde Stobart zelf de authenticiteit. De foto van de bogen toont rechts Constantijn.
+
+| Onderwerp | Plaat bij gedrukte pagina | Foto | Bestandsnummer |
+| --- | --- | --- | --- |
+| Via Appia | VIII, p. 40 | Anderson | 012 |
+| Pompeius | XIV, p. 104 | Tryde | 020 |
+| Caesar? | XIX, p. 136 | Graphic Gesellschaft | 027 |
+| Augustus van Prima Porta | XXIV, p. 148 | Anderson | 032 |
+| Bogen van Titus en Constantijn | LXXI, p. 258 | R. C. Smith | 082 |
+
+Oude druk, gedigitaliseerd als Project Gutenberg nr. 56747. Bronbestanden uit [GITenberg](https://github.com/GITenberg/The-Grandeur-That-Was-Rome_56747/tree/master/56747-h/images) met de naam imageNNN_sml.jpg, ongewijzigd overgenomen als plate-NNN.jpg. Alleen het geopende beeld wordt bij gewoon gebruik opgevraagd. De volledige offlinebundel bevat de vijf foto's. Bij een ontbrekende afbeelding blijven beschrijving en les bereikbaar.

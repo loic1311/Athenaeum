@@ -39,6 +39,8 @@ while (pending.length) {
 }
 for (const p of catalogPacks) if (p.url) seen.add(local(p.url));
 for (const p of ['./assets/sources/magna-carta-1215.jpg','./assets/logos/paideia-192.png','./assets/logos/scriptorium-192.png','./assets/icons/icon-512.png','./assets/logos/athenaeum-inverse.svg?v=14r1']) seen.add(p);
+// Plates are optional when opening a timeline. Do not fetch them at start.
+for(const id of ['012','020','027','032','082'])seen.add('./assets/sources/rome/plate-'+id+'.jpg');
 const district=['scene.mjs','stone.mjs','render.mjs','seasons.mjs'].map(x=>'./v2/wijk/'+x);
 for(const path of district)seen.delete(path);
 const release = JSON.parse(await readFile(new URL('version.json',root),'utf8')).version;

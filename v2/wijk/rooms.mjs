@@ -53,7 +53,7 @@ async function atlas(view,env){
  ${areaNames.map((name,i)=>`<button class="zoneName" data-region="${i}" hidden>${name}</button>`).join('')}</div>
  <div class="flatMap" hidden></div></div>
  <div class="turns"><button class="sq" aria-label="Draai westwaarts">${icon('back')}</button><button class="recenter">Overzicht</button><button class="sq" aria-label="Draai oostwaarts">${icon('right')}</button></div>
- <div class="key">${compass(43)}<span>Zoekgebieden · geen historische grenzen of invloedssferen</span></div></section>
+ <div class="key">${compass(43)}<span>Zoekgebieden zonder rijksgrenzen · kies bovenaan een jaar voor Rome</span></div></section>
  <div class="folio"><span class="caps">Paideia &nbsp; / &nbsp; Geschiedenis</span><h1>Kies je leerpad</h1>
  <div class="layers"><select aria-label="Periode"><option value="-1">Alle periodes</option><option value="0">Oudheid</option><option value="1">Middeleeuwen</option><option value="2">Vroegmodern</option><option value="3">Modern</option></select>
  <select aria-label="Zoekgebied" class="regionFilter"><option value="-1">Alle regio’s</option>${areaNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
@@ -175,6 +175,48 @@ export function timelineRows(periods,lessons,i,courses=[]){
  }
  return data.sort((a,b)=>a.date-b.date||Number(!!b.private)-Number(!!a.private));
 }
+// The book's attributions are historical metadata, not authentication.
+const plates=[
+ ['012','Via Appia',8,40,'Anderson','Gezicht op de weg met grafmonumenten. De foto toont de toestand van de weg ten tijde van de opname.'],
+ ['027','Caesar?',19,136,'Graphic Gesellschaft','De auteur betwijfelt zelf of dit als Caesar gepubliceerde portret uit de oudheid stamt. De afbeelding documenteert de toeschrijving in 1912.'],
+ ['032','Augustus',24,148,'Anderson','Augustus van Prima Porta. Welke indruk wekt de houding van de figuur?'],
+ ['082','De twee bogen',71,258,'R. C. Smith','Links de boog van Titus, rechts die van Constantijn. Alleen de rechterboog hoort bij dit late tijdvak.'],
+ ['020','Pompeius',14,104,'Tryde','Foto van het marmeren portret dat Stobart als Pompeius publiceerde. De afbeelding illustreert de portrettraditie.']
+];
+function showPlate(banner,era,chosen){
+ const [id,title,n,page,credit,caption]=plates[era===1&&/pompei/i.test(chosen?.title||'')?4:era];
+ if(banner.querySelector('.plate')?.dataset.id===id)return;
+ banner.querySelector('.plate')?.remove();
+ const button=document.createElement('button');
+ button.className='plate';button.dataset.id=id;
+ button.setAttribute('aria-label','Bekijk plaat '+n+' · '+title);
+ const src=new URL('../../assets/sources/rome/plate-'+id+'.jpg',import.meta.url).href;
+ const img=new Image();
+ img.alt='';img.decoding='async';
+ img.onload=()=>button.classList.add('visible');
+ img.onerror=()=>img.hidden=true;
+ img.src=src;
+ button.append(img);
+ const label=document.createElement('span');
+ label.textContent=title+' ↗';button.append(label);
+ button.onclick=()=>{
+   const dialog=document.createElement('dialog');
+   dialog.className='printRoom';
+   dialog.setAttribute('aria-labelledby','printName');
+   dialog.innerHTML=`<form method="dialog"><button class="secondary" autofocus>Sluiten</button></form>
+    <h2 id="printName">${title}</h2><p>${caption}</p>
+    <p class="credit">Foto · ${credit}<br>J.C. Stobart, <cite>The Grandeur That Was Rome</cite> (1912), plaat ${n}, bij p. ${page}.</p>
+    <a target="_blank" rel="noreferrer" href="https://www.gutenberg.org/files/56747/56747-h/56747-h.htm#plt_${n}">Bron en platenlijst ↗</a>`;
+   const full=new Image();full.alt=title;
+   full.onerror=()=>full.replaceWith('Plaat niet beschikbaar. Open dit tijdvak opnieuw met verbinding.');
+   full.src=src;
+   dialog.querySelector('form').after(full);
+   banner.append(dialog);
+   dialog.onclose=()=>dialog.remove();
+   dialog.showModal();
+ };
+ banner.append(button);
+}
 async function timeline(view,env,i){
  const {lessons,local,progress,courseEvents,signal}=env;
  const periods=await resource(local.periods,'./periods.json');
@@ -211,10 +253,16 @@ async function timeline(view,env,i){
    state.current=chosen?.href;
    saveState(i,state);
    view.querySelectorAll('[data-era]').forEach(n=>n.setAttribute('aria-pressed',String(+n.dataset.era===state.at)));
+   const strip=$('.eras'),currentEra=strip.querySelector('[aria-pressed=true]');
+   if(strip.scrollWidth>strip.clientWidth){
+     const tab=currentEra.getBoundingClientRect(),rail=strip.getBoundingClientRect();
+     strip.scrollLeft+=tab.left-rail.left+(tab.width-rail.width)/2;
+   }
    view.querySelectorAll('[data-step]').forEach(n=>n.disabled=state.at+(+n.dataset.step)<0||state.at+(+n.dataset.step)>=groups.length);
    $('[data-list]').textContent=state.list?'Tijdsbalk':'Lijstweergave';
    const start=state.at===0?timeline().reduce((n,r)=>Math.min(n,r.date),groups[0][0]):groups[state.at][0],end=groups[state.at+1]?.[0]??Math.max(start+1,...timeline().map(x=>x.date));
    const width=state.size;
+   if(i===3)showPlate($('.banner'),state.at,chosen);
    const layer=$('.banner .mural');
    layer.style.setProperty('--shift',((state.at/(groups.length-1||1))-.5)*7+'%');
    const range=end-start;
