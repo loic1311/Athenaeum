@@ -1,4 +1,4 @@
-importScripts('./sw-assets.js?v=216');
+importScripts('./sw-assets.js?v=217');
 const BASE = new URL(self.registration.scope);
 const CACHE_PREFIX = 'athenaeum-learning:' + BASE.pathname + ':';
 const VERSION = CACHE_PREFIX + self.learningAssets.version;
@@ -91,7 +91,7 @@ self.addEventListener('message', event => {
     }).catch(() => port?.postMessage({ ok: false })));
   }
   if (event.data?.type === 'CACHE_DISTRICT') {
-    event.waitUntil(preload(self.learningAssets.district || []).then(() => port?.postMessage({ok:true})).catch(() => port?.postMessage({ok:false})));
+    event.waitUntil(preload([...(self.learningAssets.district || []), ...REQUIRED.filter(p=>p.startsWith('./assets/sources/rome/'))]).then(() => port?.postMessage({ok:true})).catch(() => port?.postMessage({ok:false})));
   }
   if (event.data?.type === 'CACHE_LEARNING') {
     event.waitUntil(preload(REQUIRED).then(async () => {

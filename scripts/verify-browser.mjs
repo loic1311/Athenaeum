@@ -871,3 +871,29 @@ test('Romeinse platen openen met bron, periode blijft zichtbaar en een ontbreken
    await noOverflow(page,'Rome met beeld op klein scherm');
  }finally{await context.close()}
 });
+
+test('Wijkdownload bevat ook nog ongeopende Romeinse platen, zonder private gegevens', {timeout:30000},async()=>{
+ const context=await browser.newContext({reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage();
+   page.setDefaultTimeout(10000);
+   await page.goto(baseURL+'#wijk');
+   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   const count=()=>page.evaluate(async()=>{
+     const keys=await (await caches.open((await caches.keys()).at(-1))).keys();
+     return [keys.filter(k=>k.url.includes('/sources/rome/')).length,
+       keys.filter(k=>/private|wijk-data|register\.json|\.sqlite/.test(k.url)).length];
+   });
+   assert.deepEqual(await count(),[0,0]);
+   await page.locator('[data-pane="settings"]').click();
+   await page.locator('[data-offline]').click();
+   await page.locator('.feedback').filter({hasText:'opgeslagen'}).waitFor();
+   assert.deepEqual(await count(),[5,0]);
+   await context.setOffline(true);
+   await page.goto(baseURL+'#wijk/paideia/rome');
+   await page.reload();
+   await page.locator('.plate.visible').waitFor();
+   await page.locator('[data-era="3"]').click();
+   await page.locator('.plate.visible[data-id="082"]').waitFor();
+ }finally{await context.close()}
+});

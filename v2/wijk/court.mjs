@@ -81,7 +81,7 @@ export function mount(root,env){
    `<label>Minder beweging<input data-option="still" type="checkbox" ${prefs.still||reduce.matches?'checked':''} ${reduce.matches?'disabled':''}></label>
    <p>${reduce.matches?'Je toestel vraagt om minder beweging. ':''}Bij minder beweging opent de plattegrond. Je leest en oefent op dezelfde plaats verder.</p>
    <button class="primary" data-save>Toepassen</button>
-   ${location.protocol!=='file:'&&navigator.serviceWorker?'<button class="secondary" data-offline>3D offline bewaren of herstellen</button><p class="feedback" role="status"></p>':''}<a href="#meer">Alle instellingen en offlinebestanden →</a>`;
+   ${location.protocol!=='file:'&&navigator.serviceWorker?'<button class="secondary" data-offline>3D en Romeinse platen offline bewaren of herstellen</button><p class="feedback" role="status"></p>':''}<a href="#meer">Alle instellingen en offlinebestanden →</a>`;
  }
  async function pane(key){
    const headings={settings:'Weergave',sun:'Licht en seizoen',moon:'Licht en seizoen',search:'Zoeken',bars:'Studieactiviteit',user:'Mijn profiel'};
@@ -134,8 +134,8 @@ export function mount(root,env){
      const channel=new MessageChannel();
      const done=text=>{clearTimeout(timer);channel.port1.close();el.disabled=false;status.textContent=text};
      const timer=setTimeout(()=>done('Geen reactie. Probeer opnieuw zodra je online bent.'),20000);
-     el.disabled=true;status.textContent='3D-bestanden ophalen…';
-     channel.port1.onmessage=e=>done(e.data.ok?'3D is opgeslagen. Herlaad om een herstelde versie te openen.':'Download onderbroken. Probeer opnieuw zodra je online bent.');
+     el.disabled=true;status.textContent='3D en platen ophalen…';
+     channel.port1.onmessage=e=>done(e.data.ok?'3D en platen zijn opgeslagen. Herlaad om een herstelde versie te openen.':'Download onderbroken. Probeer opnieuw zodra je online bent.');
      worker.postMessage({type:'CACHE_DISTRICT'},[channel.port2]);
    }
    if(el.hasAttribute('data-dismiss')||el.tagName==='A')sheet.close();

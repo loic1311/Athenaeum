@@ -373,6 +373,44 @@ function readLesson(view,env){
        main{padding:19px 16px}
        main h1{font-size:clamp(1.95rem,7.5vw,3rem)}
      }`;
+     style.textContent+=`
+     @media screen {
+       #paper{font-size:.84rem;min-width:66px;color:#ffe7ab;border:1px solid #ffe4a95c;border-radius:26px;padding:.3rem .6rem;box-shadow:inset 0 1px 3px #ffffff38;background:#ffffff0d}
+       #paper[aria-pressed=true]{color:#252d29;background:#f8eed8}
+       .top{gap:clamp(8px,2vw,24px)}
+       html:not(.paper) :is(main,dialog){
+         --ink:#faf3e5;--red:#ffd690;--line:#b6dfec38;--muted:#c7d8da;
+         background:linear-gradient(145deg,#bce7ff13,transparent 42%,#c4865812),#0b202def;
+         border:1px solid #ffebc95c;color:var(--ink);box-shadow:inset 0 1px 2px #fff3,0 16px 46px #00121e6e;
+       }
+       html:not(.paper) dialog{background:#102734}
+       html:not(.paper) :is(.ref,.outline){color:#ffdc9d;border-color:#e1c89282;text-decoration-color:#ecce94aa}
+       html:not(.paper) .lead{color:#dbe5e1}
+       html:not(.paper) .primary{color:#172126;background:linear-gradient(#ffedc4,#edc181);border-radius:24px}
+       html:not(.paper) .outline{border-radius:24px}
+       html:not(.paper) :is(.summary,.outline:hover,.choice:has(:checked)){background:#f7d58d16}
+       html:not(.paper) :is(textarea,input[type=search],select){background:#0b1c28;border:1px solid #acc8c980;border-radius:14px;color:#fff4db;color-scheme:dark}
+       html:not(.paper) :is(textarea,input)::placeholder{color:#bbced5}
+       html:not(.paper) :focus-visible{outline-color:#95e3f1}
+       @media(max-width:1020px){#counter{font-size:.76rem}#tabs{gap:0}}
+       @media(prefers-reduced-transparency:reduce){html:not(.paper) main,aside{background:#102734}}
+     }`;
+     const paper=doc.createElement('button');
+     paper.id='paper';paper.type='button';paper.textContent='Papier';
+     paper.setAttribute('aria-label','Papier als leesachtergrond');
+     function readingMode(enabled){
+       doc.documentElement.classList.toggle('paper',enabled);
+       paper.setAttribute('aria-pressed',String(enabled));
+     }
+     let preferred=false;
+     try{preferred=sessionStorage.getItem('athenaeum/wijk/paper')==='1'}catch{}
+     readingMode(preferred);
+     paper.onclick=()=>{
+       const enabled=!doc.documentElement.classList.contains('paper');
+       readingMode(enabled);
+       try{sessionStorage.setItem('athenaeum/wijk/paper',enabled?'1':'0')}catch{}
+     };
+     doc.querySelector('#home').after(paper);
      doc.head.append(style);
      if(exam){
        style.textContent+='#home:before{content:"← Examens"}';
