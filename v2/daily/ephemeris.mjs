@@ -111,6 +111,10 @@ export async function ephemeris(view,env){
   const db=journal(profile,courses,cards),{prefs,saved}=db;
   let state,run=db.current(),page,stopVoice,localEvents,listen=false;
   const legacy=[...env.progress.values()].map(r=>r.at).filter(Number.isFinite);
+  const prerequisites=item=>(item.missing||[]).map(id=>{
+    const x=cards.find(card=>card.ks.some(k=>k.id===id));
+    return x?'<details><summary>Voorkennis · '+esc(x.part.title)+'</summary><p>'+esc(x.part.text)+'</p>'+evidence(x)+'</details>':'';
+  }).join('');
   const $=s=>view.querySelector(s);
   const now=()=>Date.now();
   function refresh(){localEvents=db.notes();state=replay(courses,db.logs(),localEvents,now())}
@@ -205,11 +209,11 @@ export async function ephemeris(view,env){
     show('overview',top()+heading('Rome · Paideia','Leren en examens')+
       '<div class="numbers"><div><strong>'+rows.length+'</strong>Geïntroduceerd</div><div><strong>'+count(k=>k.independent)+'</strong>Zelfstandig juist</div><div><strong>'+count(k=>k.mastered)+'</strong>Aangetoond</div></div>'+
       '<p>'+count(k=>k.count>1)+' herhaald · '+count(k=>k.self)+' met zelfbeoordeling · '+count(k=>k.weak)+' lastig · '+state.due.length+' aan herhaling toe</p>'+
-      '<p>Voor “aangetoond” vragen we drie juiste antwoorden zonder hulp, telkens minstens 24 uur uit elkaar, uit twee vraagfamilies en met een toepassing. Dit is een werkcriterium. Sommige onderdelen missen hiervoor nog vraagvarianten.</p>'+
+      '<p>Voor “aangetoond” vragen we drie juiste antwoorden zonder hulp, telkens minstens 24 uur uit elkaar, uit twee vraagfamilies en met een toepassing. Dit is een werkcriterium. Voor '+count(k=>k.eligible)+' van de '+list.length+' onderdelen bevat de huidige bank genoeg verschillende automatisch nagekeken opgaven.</p>'+
       '<h2>Kenniskaart</h2>'+ (rows.map(k=>{
         const x=cards.find(x=>x.skills.includes(k.id));
         return linkRow('one/'+x.id,k.description,[k.weak?'Opnieuw oefenen':k.mastered?'Aangetoond':k.independent?'Zelfstandig juist':k.self?'Zelfbeoordeling':'Gelezen',
-          k.count+' pogingen',k.due?(k.due<=state.now?'Herhaal nu':'Herhaal '+shortDate(k.due)):'Nog geen planning'].join(' · '));
+          k.count+' pogingen'+(k.eligible?'':' · beperkt toetsbaar'),k.due?(k.due<=state.now?'Herhaal nu':'Herhaal '+shortDate(k.due)):'Nog geen planning'].join(' · '));
       }).join('')||'<p>Je eerste gelezen kaart of poging verschijnt hier.</p>')+
       '<h2>Leerdoelen en toetsing</h2>'+courses.map(c=>'<details><summary>'+esc(c.title)+'</summary>'+
       c.units.map(u=>'<p><b>'+esc(u.title)+'</b> · '+((db.logs().get(c.id).some(a=>a.read&&a.unit===u.id&&a.time<=state.now&&state.now-a.time<30*day))?'Recent doorgenomen':'Geen recente leesmarkering')+'</p>'+
@@ -244,7 +248,7 @@ export async function ephemeris(view,env){
       if(!run.opened){db.observe('opened',x);run.opened=true;persist()}
       const first=x.sources.find(s=>s.pages)||x.sources[0];
       show('reading',bar+heading(item.reason+'  /  '+x.c.title,x.part.title)+
-        '<p class="readtext">'+esc(x.part.text)+'</p>'+visual(x)+
+        prerequisites(item)+'<p class="readtext">'+esc(x.part.text)+'</p>'+visual(x)+
         '<small class="refline">'+esc(first.label)+' · '+esc(x.u.status)+'</small>'+evidence(x)+
         '<div class="actions">'+button('quiz','Oefen dit inzicht '+icon('right'),'major')+
         button('mark','Gelezen · verder')+button('audio','Luisteren','soft')+'</div>'+
@@ -264,7 +268,7 @@ export async function ephemeris(view,env){
       if(!run.seen){db.observe('viewed',x,q);run.seen=true;persist()}
       const order=q.sequence?(run.order||[...q.sequence.slice(1),q.sequence[0]]):[];
       const input=q.options?q.options.map((option,j)=>'<label class="option"><input type="radio" name="choice" value="'+j+'" '+(run.selected===j?'checked':'')+' required><span>'+esc(option)+'</span></label>').join(''):
-        order.map((s,j)=>'<div class="order"><span>'+esc(s)+'</span>'+button('up/'+j,'↑')+button('down/'+j,'↓')+'</div>').join('');
+        order.map((s,j)=>'<div class="order"><span>'+esc(s)+'</span>'+button('up/'+j,'↑<span class="sr"> Naar boven · '+esc(s)+'</span>')+button('down/'+j,'↓<span class="sr"> Naar beneden · '+esc(s)+'</span>')+'</div>').join('');
       show('reading',bar+heading(levels[q.level-1]+' · '+q.type,q.prompt)+
         '<form id="task">'+input+'<div class="actions"><button class="major" type="submit">Controleer '+icon('right')+'</button>'+button('hint','Toon uitleg')+'</div></form>'+
         (run.hint?'<p class="readtext">'+esc(x.part.text)+'</p><small>Deze poging telt als oefening met hulp.</small>':'')+trail);
@@ -282,7 +286,7 @@ export async function ephemeris(view,env){
     const got=answer.earned===answer.max;
     const review=q.knows.map(k=>state.skills.get(k+'@'+x.c.knowledge.find(v=>v.id===k).version)?.due).filter(Boolean);
     show('reading',bar+heading(answer.hint?'Met uitleg':'Automatisch nagekeken',got?'Juist':'Bekijk de redenering')+
-      '<p class="readtext">'+esc(q.options?q.explain[answer.answer]:q.sequence.join(' → '))+'</p>'+
+      '<small>Jouw antwoord · '+esc(q.options?q.options[answer.answer]:answer.answer.join(' → '))+'</small><p class="readtext">'+esc(q.options?q.explain[answer.answer]:q.sequence.join(' → '))+'</p>'+
       '<div class="modelanswer"><small>Modelantwoord</small><p>'+esc(q.model)+'</p></div><p>'+esc(q.feedback)+'</p>'+
       (review.length?'<p>Volgende herhaling · '+shortDate(Math.min(...review))+'</p>':'')+
       '<div class="actions">'+button('next',i+1===n?'Sessie afronden':'Volgend inzicht →','major')+button('unit/'+x.id,'Verdiep in de les ↗','soft')+'</div>'+
@@ -308,7 +312,7 @@ export async function ephemeris(view,env){
       case 'today':case 'pauseRun':today();break;
       case 'start':listen=false;if(run)draw();else start(propose('daily'));break;
       case 'review':case 'discover':listen=false;start(propose(action).slice(0,action==='discover'?1:Infinity),action);break;
-      case 'listen':listen=true;if(run)draw();else start(propose('daily').slice(0,1),'listen');break;
+      case 'listen':listen=true;if(run&&run.phase!=='read'){note('Luisteren is beschikbaar tijdens het lezen. Hervat eerst je lopende oefening.');break}if(run)draw();else start(propose('daily').slice(0,1),'listen');break;
       case 'one':start(mini(byId.get(arg).block).filter(i=>i.id===arg),'one');break;
       case 'deep':case 'series':coursesPage(action);break;
       case 'unit':deepLink(byId.get(arg));break;

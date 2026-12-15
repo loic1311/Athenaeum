@@ -73,6 +73,17 @@ export function replay(courses,logs,observations,now,intervals=gaps){
     }
   }
   const all=[...skills.values()];
+  const capability=new Map(all.map(k=>[k.id,{families:new Set(),application:false}]));
+  for(const c of courses){
+    const keys=new Map(c.knowledge.map(k=>[k.id,keyOf(k)]));
+    for(const q of c.questions)if(!q.exam&&(q.sequence||q.options))for(const name of q.knows){
+      const item=capability.get(keys.get(name));
+      if(item){item.families.add(q.family||q.id);if(q.level>=3)item.application=true}
+    }
+  }
+  for(const k of all){
+    const row=capability.get(k.id);k.eligible=row.application&&row.families.size>=2;
+  }
   return {skills,attempts,exams,days,exposure,uses,families,levelsUsed,
     due:all.filter(k=>k.due&&k.due<=now),weak:all.filter(k=>k.weak),
     last:attempts.at(-1)?.q.id,now};
@@ -80,7 +91,7 @@ export function replay(courses,logs,observations,now,intervals=gaps){
 
 // Each editorial range addresses original paragraphs. No duplicated text or answer key.
 export function library(courses){
-  const cards=[],used=new Set(),texts=new Set();
+  const cards=[],used=new Set(),texts=new Set(),shortTexts=new Set();
   for(const c of courses){
     const refs=new Map(c.sources.map(s=>[s.id,s]));
     const units=new Map(c.units.map(u=>[u.id,u]));
@@ -99,16 +110,19 @@ export function library(courses){
       for(const [i,part] of block.parts.entries()){
         const id=[c.id,c.version,pack.version,u.id,part.id].join('/');
         const ps=part.refs.map(ref=>u.paragraphs.find(p=>p.id===ref));
-        if(!part.id||!part.title||used.has(id)||!ps.length||ps.some(p=>!p||!p.refs.length||p.refs.some(ref=>!refs.get(ref)?.entry)))throw Error('Onvolledige kaart');
+        if(!part.id||!part.title||!part.text?.trim()||used.has(id)||!ps.length||ps.some(p=>!p||!p.refs.length||p.refs.some(ref=>!refs.get(ref)?.entry)))throw Error('Onvolledige kaart');
         const norm=ps.map(p=>p.text).join('').toLowerCase().replace(/[^\p{L}\d]/gu,'');
         if(!norm||texts.has(norm))throw Error('Dubbele tekst');
+        const short=part.text.normalize('NFKC').toLowerCase().replace(/[^\p{L}\d]/gu,'');
+        if(!short||shortTexts.has(short))throw Error('Herhaalde kaart');
+        shortTexts.add(short);
         texts.add(norm);used.add(id);
         const ks=c.knowledge.filter(k=>k.paragraphs.some(pid=>part.refs.includes(pid))&&k.goals.some(g=>goals.has(g)));
         const pool=(byUnit.get(u.id)||[]).filter(q=>q.knows.some(k=>ks.some(x=>x.id===k)));
         if(!ks.length||ks.some(k=>!k.version)||!pool.length)throw Error('Ontbrekende oefenkoppeling');
         const sources=[...new Set(ps.flatMap(p=>p.refs))].map(r=>refs.get(r));
         cards.push({id,c,u,part,ps,ks,skills:ks.map(keyOf),pool,sources,block,i,
-          seconds:Math.ceil(ps.reduce((n,p)=>n+p.text.split(/\s+/).length,0)/3)+12});
+          seconds:Math.ceil(part.text.split(/\s+/).length/3)+22});
       }
     }
   }
@@ -129,6 +143,7 @@ export function choose(card,state,deep=false,avoid=''){
 }
 export function plan(cards,state,{minutes=5,mode='daily',focus='',saved=[],priority=false,review=50,first=''}={}){
   const {now,skills,exposure}=state;
+  if(!Number.isFinite(minutes)||minutes<=0||!Number.isFinite(review)||review<0||review>100)throw Error('Studietijd of verhouding ongeldig');
   const available=new Set([...skills.values()].filter(k=>k.intro).map(k=>k.original));
   let budget=60*minutes;
   const items=[];
@@ -149,7 +164,7 @@ export function plan(cards,state,{minutes=5,mode='daily',focus='',saved=[],prior
     const wantReview=reviewed<(items.length+1)*(review/100);
     const weight=r=>r.rank+([...r.needs].some(n=>!available.has(n))?45:0)+
       (mode==='daily'&&r.review!==wantReview?38:0)+(items.at(-1)?.unit===r.card.u.id?5:0);
-    const candidates=rows.filter(r=>!items.length||r.cost<=budget).sort((x,y)=>weight(x)-weight(y));
+    const candidates=rows.filter(r=>r.cost<=budget).sort((x,y)=>weight(x)-weight(y));
     if(!candidates.length)break;
     const r=candidates[0],{card,q}=r;
     const missing=[...r.needs].filter(k=>!available.has(k));

@@ -61,6 +61,26 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
  const pins=[...field.querySelectorAll('[data-region]')];
  let [lon,lat,zoom]=initial,active=selected,drag,frame,last=0;
  const targets=new Map();
+ const tags=new Map();
+ function leader(i,coords,path,color){
+   let tag=tags.get(i);
+   if(!tag){
+     const element=(name,attrs)=>{
+       const el=document.createElementNS('http://www.w3.org/2000/svg',name);
+       for(const [key,val] of Object.entries(attrs))el.setAttribute(key,val);
+       leaders.append(el);return el;
+     };
+     tag=[element('polygon',{'data-contour':i,stroke:'#fff4c4','stroke-dasharray':'3 4','stroke-width':2,
+       fill:regions[i][2],'fill-opacity':'.29'}),element('path',{stroke:'#021b21','stroke-opacity':'.6','stroke-width':2.7}),
+       element('path',{'stroke-width':1.25})];
+     tags.set(i,tag);
+   }
+   tag[0].setAttribute('opacity',lit===i?'1':'0');tag[0].setAttribute('points',coords);
+   tag[1].setAttribute('d',path);tag[2].setAttribute('d',path);tag[2].setAttribute('stroke',color);
+ }
+ function pruneTags(){
+   for(const [i,tag] of tags)if(!targets.has(i)){tag.forEach(el=>el.remove());tags.delete(i)}
+ }
  let scratch;
  const trig=new Map();
  function ringProjection(rings){
@@ -114,7 +134,7 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
    ctx.save();ctx.beginPath();ctx.arc(m,m,Math.min(r,s*.467),0,Math.PI*2);ctx.clip();
    const project=(a,b)=>{const [x,y,z]=orthographic(a,b,lon,lat);return [m+x*r,m+y*r,z]};
    const W=field.clientWidth,H=field.clientHeight;
-   const lines=[];
+
    targets.clear();
    const rings=extent();
    if(rings){
@@ -139,7 +159,7 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
      const pin=pins[0];
      delete pin.dataset.placed;pin.style.cssText='top:17%;left:1%;--tone:#ee8e65';
      if(pin.textContent!=='Rome')pin.textContent='Rome';
-     ctx.restore();leaders.innerHTML='';
+     ctx.restore();leaders.replaceChildren();tags.clear();
      return;
    }
    if(pins[0].textContent!=='Italië')pins[0].textContent='Italië';
@@ -160,8 +180,7 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
      });
      shape.closePath();
      targets.set(i,{shape,x,y});
-     const coords=edge.map(([u,v])=>[W/2+(u-m)*H/s,v*H/s].join(',')).join(' ');
-     lines.push(`<polygon data-contour="${i}" opacity="${lit===i?1:0}" points="${coords}" stroke="#fff4c4" stroke-dasharray="3 4" stroke-width="2" fill="${col}" fill-opacity=".29"/>`);
+     const coords=edge.map(([u,v])=>[(W/2+(u-m)*H/s).toFixed(1),(v*H/s).toFixed(1)].join(',')).join(' ');
      const tint=ctx.createRadialGradient(x,y,0,x,y,s*.08*zoom);
      tint.addColorStop(0,col+(hot?'ca':'87'));tint.addColorStop(1,col+'24');
      ctx.fillStyle=tint;ctx.shadowColor=col;ctx.shadowBlur=moving?0:s*(hot?.022:.008);ctx.fill(shape);
@@ -169,15 +188,15 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
      ctx.lineWidth=s*(hot?.004:.002);ctx.strokeStyle=hot?'#fff8df':col;ctx.stroke(shape);
      const [side,top]=slots[i],X=W/2+(x-m)*H/s,Y=y*H/s;
      const end=side?W*.93:W*.07,bend=side?W*.73:W*.27;
-     const path=`M${X} ${Y} L${bend} ${H*top} H${end}`;
-     lines.push(`<path stroke="#021b21" stroke-opacity=".6" stroke-width="2.7" d="${path}"/><path stroke="${hot?'#fff2bf':col}" stroke-width="1.25" d="${path}"/>`);
+     const path=`M${X.toFixed(1)} ${Y.toFixed(1)} L${bend} ${H*top} H${end}`;
+     leader(i,coords,path,hot?'#fff2bf':col);
      if(pin.dataset.placed!==String(i)){
      pin.dataset.placed=String(i);
      pin.style.top=top*100+'%';pin.style[side?'right':'left']='1%';
      pin.style.setProperty('--tone',col);
      }
    });
-   ctx.restore();leaders.innerHTML=lines.join('');
+   ctx.restore();pruneTags();
  }
  function stop(){cancelAnimationFrame(frame);frame=null}
  function focus(target,index=-1){
@@ -189,7 +208,7 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
      start??=time;
      const t=still()?1:Math.min(1,(time-start)/980),f=ease(t);
      lon=a+turn*f;lat=b+(target[1]-b)*f;zoom=k+(target[2]-k)*f;
-     if(t===1||time-last>30){paint(t<1);last=time}
+     if(t===1||time-last>(lightweight?23:30)){paint(t<1);last=time}
      if(t<1)frame=requestAnimationFrame(step);
      else frame=null;
    }

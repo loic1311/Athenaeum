@@ -155,3 +155,32 @@ test('Telegram v8 houdt de gewone sessieflow beschikbaar en weigert ongeconfigur
   assert.deepEqual(await request(path, { token:fixtures[0].token, body:{ mode:'session-check' } }),{ ok:true });
   await request(path, { body:{ mode:'schedule' }, status:403 });
 });
+
+// This file refuses non-loopback URLs above. Never enqueue a private edition in the app.
+import {sampleLesson} from './v2/sample-course.mjs';
+import {attemptEvent,transferAttempts} from '../v2/paideia/progress.mjs';
+test('Een oefenpoging bereikt alleen de aangemelde eigenaar, ook na herhaling en offline herstel',async()=>{
+  const owner=fixtures[0],other=fixtures[1],course=sampleLesson().data;
+  const attempt=attemptEvent(course,owner.profile,course.questions[0],0);
+  const payload={id:course.id,version:course.version,profile:owner.profile,events:[attempt]};
+  const key='daily-'+attempt.eid;
+  const path='/rest/v1/athenaeum_learning?select=record_id,payload&record_id=eq.'+key;
+  await storeRecords(owner.profile,[record('review',key,payload,attempt.time)]);
+  interruptOnce=true;
+  await assert.rejects(syncLearning(owner.profile),/Cloudserver niet bereikbaar/);
+  await syncLearning(owner.profile);
+  await syncLearning(owner.profile);
+  const rows=await request(path,{token:owner.token});
+  assert.equal(rows.length,1);
+  assert.deepEqual(rows[0].payload,JSON.parse(JSON.stringify(payload)));
+  assert.deepEqual(await request(path,{token:other.token}),[]);
+  const anonymous=await transport(new URL(path,api),{headers:{apikey:apiKey}});
+  if(anonymous.ok)assert.deepEqual(await anonymous.json(),[]);
+  else assert([401,403].includes(anonymous.status));
+  await syncLearning('second-device');
+  const copy=(await readRecords('second-device')).find(r=>r.id===key);
+  const plan=transferAttempts(course,copy.data,owner.profile,[]);
+  assert.equal(plan.added,1);
+  assert.equal(transferAttempts(course,copy.data,owner.profile,plan.events).added,0);
+  assert.throws(()=>transferAttempts(course,copy.data,other.profile,[]));
+});

@@ -61,8 +61,13 @@ export function journal(profile,courses,cards){
   function save(){put(base,{...prefs,saved:[...saved]})}
   function current(){
     const r=get(base+'/run',{});
-    if(!Array.isArray(r.items)||!r.items.length||!Number.isInteger(r.index)||r.index<0||r.index>=r.items.length||
-       r.profile!==profile||!r.items.every(v=>allowed.get(v?.id)?.pool.some(q=>q.id===v.question&&q.version===v.version)))return null;
+    if(!Array.isArray(r.items)||!r.items.length||!['read','quiz','result'].includes(r.phase)||
+       typeof r.token!=='string'||!/^[-a-zA-Z0-9]{1,90}$/.test(r.token)||!Number.isInteger(r.index)||r.index<0||r.index>=r.items.length||
+       r.profile!==profile||!r.items.every(v=>Number.isFinite(v?.seconds)&&v.seconds>0&&(!v.missing||Array.isArray(v.missing))&&
+         allowed.get(v.id)?.pool.some(q=>q.id===v.question&&q.version===v.version&&(q.options||q.sequence))))return null;
+    const item=r.items[r.index],q=allowed.get(item.id).pool.find(q=>q.id===item.question);
+    if(r.order&&(!Array.isArray(r.order)||!q.sequence||r.order.length!==q.sequence.length||
+      new Set(r.order).size!==r.order.length||r.order.some(v=>!q.sequence.includes(v))))return null;
     return r;
   }
   const hold=run=>put(base+'/run',run||{});

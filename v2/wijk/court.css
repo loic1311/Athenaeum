@@ -612,3 +612,8 @@ html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-jo
  #court .interior .wall{min-height:clamp(272px,51vw,410px);background:linear-gradient(125deg,#061322dd,transparent 83%);justify-content:flex-start}
  #court .wall .etch{width:140px;right:-20px;opacity:.5}
 }
+
+/* Keep invalidations inside the map while the projected surface changes. */
+#court .sea .mapField{isolation:isolate;contain:layout style}
+#court .globe .threads{contain:strict}
+#court .globe canvas{will-change:transform}

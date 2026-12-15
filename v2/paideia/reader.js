@@ -30,7 +30,7 @@ function persist(key,value) {
 let events = read('events',[]);
 let attempt = read('exam',null);
 let pending = read('pending',{});
-if(!Array.isArray(events)||events.some(a=>!a||!unit(a.unit)||(a.question&&question(a.question)?.version!==a.version))){
+if(!Array.isArray(events)||events.some(a=>!a||a.profile&&a.profile!==profile||!unit(a.unit)||(a.question&&question(a.question)?.version!==a.version))){
   warn(); events=[];
 }
 if(attempt&&(!Array.isArray(attempt.ids)||!Number.isInteger(attempt.index)||attempt.index<0||
@@ -42,7 +42,7 @@ function log(data) {
   const previous=events;
   if(!memory)try{
     const fresh=JSON.parse(localStorage.getItem(prefix+'events')||'[]');
-    if(Array.isArray(fresh)&&fresh.length>=events.length)events=fresh;
+    if(Array.isArray(fresh)&&fresh.length>=events.length&&fresh.every(a=>a&&unit(a.unit)&&(!a.profile||a.profile===profile)))events=fresh;
     else warn();
   }catch{warn()}
   if(memory)events=previous;
@@ -52,6 +52,13 @@ function log(data) {
   navigation();
 }
 const recent = u=>events.some(a=>a.read && a.unit===u.id && a.time<=Date.now() && Date.now()-a.time<30*day);
+function reviewDate(id){
+  if(!course.daily||typeof replay!=='function')return nextReview(events,id);
+  const s=replay([course],new Map([[course.id,events]]),[],Date.now());
+  const ids=unit(id).paragraphs.map(p=>p.id);
+  const dates=[...s.skills.values()].filter(k=>k.due&&k.paragraphs.some(pid=>ids.includes(pid))).map(k=>k.due);
+  return dates.length?Math.min(...dates):0;
+}
 const practice = u=>questions.filter(q=>q.unit===u.id && !q.exam);
 function el(tag,body,cls) {
   const x = document.createElement(tag);
@@ -295,7 +302,7 @@ function bank(skill=null) {
   const picked=pool.find(q=>q.id===read('active',null) &&
     (pending['oefen/'+q.id]||read('draft/oefen/'+q.id,null)!=null))??
     pool.find(q=>pending['oefen/'+q.id])??pool.find(q=>read('draft/oefen/'+q.id,null)!=null);
-  const due=units.filter(u=>pool.some(q=>q.unit===u.id)).sort((a,b)=>nextReview(events,a.id)-nextReview(events,b.id))[0];
+  const due=units.filter(u=>pool.some(q=>q.unit===u.id)).sort((a,b)=>reviewDate(a.id)-reviewDate(b.id))[0];
   main.append(kicker('Praeceptor   /   '+pool.length+' oefeningen'),el('h1',skill?course.knowledge.find(k=>k.id===skill).description:'Oefen gericht'),
     p('Toetsvarianten blijven apart. Na een fout komt het onderdeel sneller terug.','small'),box);
   if(skill)main.append(btn('Alle oefeningen',()=>bank()));
@@ -400,7 +407,7 @@ function historyView(start){
   }
   for(const u of units){
     const rows=list.filter(a=>a.unit===u.id);
-    const review=nextReview(events,u.id);
+    const review=reviewDate(u.id);
     main.append(fold(u.title+' · '+rows.length+' pogingen',
       p(review?'Herhalen vanaf '+date(review):'Nog niet geoefend.'),
       ...rows.reverse().map(a=>{
