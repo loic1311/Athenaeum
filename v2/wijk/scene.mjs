@@ -96,13 +96,18 @@ export function geometry(sites,states,palette,lite){
    for(let i=0;i<5;i++){
      const x=sign*(narrow?16.8:25.7+rand()*4.43),z=11+i*2.8;
      tree(x,z,4.28+rand()*2);
-     if(!narrow)tree(sign*(14+i*1.64),-3.63+rand()*.5,3.1+rand()*1.41,true);
+     if(!narrow){
+       // The portico sightline crosses this row at x ≈ ±16.
+       const offset=[11.6,12.9,19.5,20.8,22.1][i];
+       tree(sign*offset,-3.63+rand()*.5,3.1+rand()*1.41,true);
+     }
    }
    if(!narrow){
      for(const z of [-3.6,3.6]){
-       B(14.86*sign,0,z,5.48,.21,1.66,ash);
-       B(14.86*sign,.2,z,5.24,.66,1.43,hedge);
-       tree(16.79*sign,z,4.15);
+       const x=z<0?12.23:14.86, width=z<0?3.48:5.48;
+       B(x*sign,0,z,width,.21,1.66,ash);
+       B(x*sign,.2,z,width-.24,.66,1.43,hedge);
+       tree((z<0?10.95:16.79)*sign,z,4.15);
      }
      for(const z of [-5.7,9.52,13.21,17.13])tree(sign*(z<0?6.7:6.4),z,4.25,true);
    }
