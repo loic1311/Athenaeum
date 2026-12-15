@@ -605,3 +605,10 @@ html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-jo
 }
 @keyframes developPrint{from{opacity:0;transform:translateY(12%) scale(.87)}}
 #court.still .plate,#court[data-mode=plan] .plate{transition:none;transform:none}
+@media(max-aspect-ratio:4/5){
+ /* Keep the display bay in the frame when the instrument panel moves down. */
+ #court .gallery{background:linear-gradient(180deg,var(--shade) 28%,#081822 82%)}
+ #court .gallery svg{width:max(100%,558px);max-width:none;height:clamp(340px,65vw,520px);mask-image:linear-gradient(#000 73%,transparent)}
+ #court .interior .wall{min-height:clamp(272px,51vw,410px);background:linear-gradient(125deg,#061322dd,transparent 83%);justify-content:flex-start}
+ #court .wall .etch{width:140px;right:-20px;opacity:.5}
+}

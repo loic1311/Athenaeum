@@ -111,6 +111,41 @@ export function gallery(index){
    `<path d="M-86 -4h166L65 -25h-130Z" fill="#dfcead"/>`,
    `<path d="M-105 -4h186L67 -34h-132Z" fill="#cfb580"/><path d="M-60 -20L76 -162Q80 -86 9 -67Z" fill="#eedbbc"/><path d="M-80 -4l150 -144" stroke="#bf955f" stroke-width="4"/>`
  ][index];
+ // Keep the doorway and the live room on exactly the same projection.
+ const windows=index===1?bays+times(7,j=>`<g transform="translate(${60+j*220} 235)">
+   <path d="M-58 0V212L0 169L58 212V0Z" fill="${j%2?'#196468':'#8c3935'}" stroke="#f1ca82" stroke-width="3"/>
+   <path d="M-71 0H71M-50 7V195L0 156L50 195V7" fill="none" stroke="#efce8c" stroke-width="3"/>
+   <text y="110" text-anchor="middle" fill="#ffebba" font-family="Georgia,serif" font-size="66">${['Ω','文','Æ','Σ','字','A','Ψ'][j]}</text></g>`):
+ night?`<rect width="1440" height="670" fill="#081932"/>
+   <circle cx="595" cy="320" r="443" fill="url(#aura)" opacity=".32"/>
+   <g transform="translate(405 375) rotate(-17)" stroke="#97d6e5" fill="none">
+   ${times(6,j=>`<ellipse rx="${206+j*70}" ry="${139+j*44}" stroke-width="${j===4?4:1.5}" opacity=".54"/>`)}
+   ${times(44,j=>`<path d="M0 -383v${j%4?8:22}" stroke-width="3" transform="rotate(${j*360/44})"/>`)}
+   <path d="M-510 0H669M0 -430V446" stroke-dasharray="3 9"/>
+   <circle cx="-302" cy="-87" r="46" fill="url(#sun)"/><circle cx="252" cy="-211" r="24" fill="#d08d62"/>
+   <circle cx="207" cy="198" r="18" fill="#9ad0e4"/></g>
+   <path d="M0 645Q400 603 850 645T1440 620V669H0Z" fill="#04111e" stroke="#65a8bb" stroke-width="3"/>`:
+ story?`<rect width="1440" height="665" fill="url(#daybreak)"/>
+   <circle cx="587" cy="361" r="250" fill="url(#aura)"/><circle cx="587" cy="361" r="73" fill="#ffdf97"/>
+   <path d="M0 569L194 326L450 522L745 431L988 560L1440 346V667H0Z" fill="#9f5044"/>
+   <path d="M0 488L246 400L540 579L740 503L1140 599L1440 488V670H0Z" fill="#472134"/>
+   ${times(4,j=>`<g transform="translate(${j*715})"><path d="M0 0H320Q210 432 35 503L99 674H0Z" fill="#51152a"/>
+   ${times(7,k=>`<path d="M${k*42} 0Q${k*25} 331 27 485L${k*14} 669" stroke="${k%2?'#a4393b':'#742237'}" stroke-width="14" fill="none"/>`)}
+   <path d="M0 464L54 495" stroke="#dda467" stroke-width="10"/></g>`)}`:
+ index===5?`<rect width="1440" height="670" fill="url(#daybreak)"/>
+    ${times(10,j=>`<path d="M${j*156} 120v559" stroke="#101c2c" stroke-width="20"/>`)}
+    <path d="M0 305H1440M0 580H1440" stroke="#101c2c" stroke-width="14"/>
+    ${times(7,j=>`<path d="M${56+j*220} 0V245" stroke="#31343b" stroke-width="3"/><rect x="${j*220}" y="245" width="112" height="6" rx="3" fill="#ffefbc"/>`)}`:bays;
+ const benches=index===5?times(4,j=>`<g transform="translate(${(j%2)*-68} ${521+67*j}) scale(${1+.14*j})">
+   ${times(10,k=>`<path transform="translate(${k*168})" fill="#152233" stroke="#ab9071" stroke-width="2" d="M0 90V35L14 0H140L155 35V90ZM0 35H155"/><path transform="translate(${k*168})" d="M42 25L50 8H103L110 25Z" fill="#e1cf9d"/>`)}</g>`):
+ studio?`<g transform="translate(0 579)">
+    <path d="M0 192L72 42H683L829 192V218H0Z" fill="#583520" stroke="#b18654" stroke-width="6"/>
+    <path d="M12 171L94 56H626L704 171Z" fill="#e7ce8c"/>
+    <g fill="none" stroke="#875740" stroke-width="2" transform="translate(150 115) scale(1 .65)">
+      <circle r="71"/><circle r="54"/><path d="M-89 0H89M0 -78V78M-60 60L60 -60M60 60L-60 -60"/>
+      <path d="M126 0H383M126 12H366M126 24H372"/></g>
+    <path d="M528 147L619 4L666 147M539 113H656" stroke="#51301a" stroke-width="10" fill="none"/>
+    <circle cx="619" cy="4" r="21" fill="url(#flute)" stroke="#f1b753" stroke-width="4"/></g>`:'';
  return `<div class="gallery" aria-hidden="true" style="--stone:${stone};--shade:${shade}">
  <svg viewBox="0 0 1440 880" preserveAspectRatio="xMidYMid slice">
  <defs>${arch}${bookcase}
@@ -121,16 +156,17 @@ export function gallery(index){
  </defs>
  <rect width="1440" height="880" fill="${shade}"/>
  <g fill="none" stroke="${stone}">${times(6,j=>`<ellipse cx="720" cy="-180" rx="${1030-j*125}" ry="${369-j*35}" stroke-width="${j%2?2:11}"/>`)}</g>
- ${bays}
+ ${windows}
  <rect y="664" width="1440" height="216" fill="url(#daybreak)" opacity=".55"/>
  <g stroke="${shade}" stroke-width="2">${times(25,j=>`<path d="M${720+(j-12)*64} 664L${(j-12)*200+720} 950" opacity=".48"/>`)}
  ${[680,710,760,837].map(y=>`<path d="M0 ${y}h1440"/>`).join('')}</g>
  ${night||story?`<g fill="${light}">${lights}</g>`:''}
- ${index===5?'':lamps}
- <g transform="translate(357 673)"><ellipse cy="97" rx="226" ry="24" fill="${shade}" opacity=".8"/>
+ ${index===5||night||story?'':lamps}
+ ${benches}
+ <g transform="translate(357 673)" opacity="${studio||index===5?0:1}"><ellipse cy="97" rx="226" ry="24" fill="${shade}" opacity=".8"/>
  <path d="M-123 11h246v88h-246Z" fill="${shade}"/><path d="M-109 16h218v71h-218Z" fill="none" stroke="${stone}" stroke-width="4"/>
  <path d="M-164 0h328l-8 14h-312Z" fill="${stone}"/><path d="M-162 0h324" stroke="${light}" stroke-width="3"/>${object}</g>
- ${[-1,1].map(s=>`<g transform="translate(${720+s*533} 0)"><rect x="-46" width="92" height="768" fill="url(#flute)"/><path d="M-64 736H64M-76 779H76" stroke="${shade}" stroke-width="45"/><path d="M-68 752H68" stroke="${stone}" stroke-width="5"/></g>`).join('')}
+ ${night||story||index===5||studio?'':[-1,1].map(s=>`<g transform="translate(${720+s*533} 0)"><rect x="-46" width="92" height="768" fill="url(#flute)"/><path d="M-64 736H64M-76 779H76" stroke="${shade}" stroke-width="45"/><path d="M-68 752H68" stroke="${stone}" stroke-width="5"/></g>`).join('')}
  <path d="M0 0H1440V350Q720 -207 0 350Z" fill="${shade}"/><path d="M0 350Q720 -207 1440 350" stroke="${stone}" stroke-width="11" fill="none"/>
  <path d="M0 323Q720 -234 1440 323" stroke="${light}" opacity=".56" stroke-width="2" fill="none"/>
  </svg></div>`;

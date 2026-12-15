@@ -39,9 +39,23 @@ export function coastlines(geo){
  return geo.geometries.map(g=>(g.type==='Polygon'?[g.coordinates]:g.coordinates).map(poly=>poly.map(r=>'M'+r.map(xy).join('L')+'Z').join('')).join('')).join('');
 }
 let atlasState,medallion;
+// Only camera coordinates and public filters survive a reload in this tab.
+// Never serialize the scene, reader, path or profile in the atlas bookmark.
+const atlasKey='athenaeum/wijk/atlas';
+function atlasBookmark(){
+ try{
+   const s=JSON.parse(sessionStorage.getItem(atlasKey));
+   if(!s||!Number.isInteger(s.area)||s.area< -1||s.area>=areas.length||
+      typeof s.flat!=='boolean'||!['-1','0','1','2','3'].includes(s.layer)||
+      !['','-60','117','200'].includes(s.epoch)||!Array.isArray(s.pose)||
+      s.pose.length!==3||!s.pose.every(Number.isFinite))return;
+   const [lon,lat,z]=s.pose;
+   if(Math.abs(lon)<=36000&&Math.abs(lat)<=74&&z>=1&&z<=2.15)return s;
+ }catch{}
+}
 async function atlas(view,env){
  const {signal,local}=env;
- const saved=env.backToAtlas?atlasState:null;
+ const saved=env.backToAtlas?atlasState||atlasBookmark():null;
  let area=saved?.area??-1,flat=saved?.flat??false,earth,coast;
  view.innerHTML=`<div class="atlasView"><section class="sea">
  <div class="latitudes"><select class="epoch" aria-label="Kaartlaag">
@@ -124,7 +138,10 @@ async function atlas(view,env){
    if(signal.aborted)return;
    earth=sphere(field,coast,{extent,visible,select:choose,signal,still:()=>view.closest('.still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
      lightweight:env.lite,selected:area,initial:saved?.pose??(extent()?[17,39,2.14]:area<0?[19,29,1]:[...regions[area].slice(0,2),1.68])});
-   signal.addEventListener('abort',()=>{atlasState.pose=earth.position()},{once:true});
+   signal.addEventListener('abort',()=>{
+     atlasState.pose=earth.position();
+     try{sessionStorage.setItem(atlasKey,JSON.stringify(atlasState))}catch{}
+   },{once:true});
    view.addEventListener('click',e=>{
      if(!e.target.closest('.pathEntry'))return;
      if(extent()){

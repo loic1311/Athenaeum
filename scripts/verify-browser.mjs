@@ -840,7 +840,8 @@ test('Gedateerd Rome op bol en vlakke kaart, tijdvak en terugweg', {timeout:3000
    await epoch.selectOption('200');
    await layer.press('Enter');
    await page.locator('[data-era="2"][aria-pressed=true]').waitFor();
-   await page.locator('.back').click();
+   await page.reload();
+   await page.locator('.legend a').click();
    await layer.waitFor();
    assert.equal(await epoch.inputValue(),'200');
    await epoch.selectOption('');
