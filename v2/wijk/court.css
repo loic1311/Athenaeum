@@ -556,3 +556,19 @@ html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-jo
  #court .scale{height:116px}
  #court .pick article{padding-block:16px}
 }
+
+#court .message{pointer-events:none}
+@media(max-height:430px){
+ #court[data-mode=plan] .message{bottom:62px;left:8px;transform:none;width:calc(100% - 122px);text-align:center;padding:4px 8px;font-size:12px}
+}
+#court .sea .epoch{min-width:0;max-width:62%;padding:7px 12px;border-radius:22px;background:#102e3ece;color:#ffe8b3;border-color:#e4c28a70;font:14px var(--sans);box-shadow:inset 0 1px 3px #fdf2d21f}
+#court .epoch option,#court .epoch optgroup{background:#102e3e}
+#court .latitudes .extent{flex-shrink:0}
+#court .provenance{line-height:1.55;margin:22px auto;border-top:1px solid #e8c48652}
+#court .provenance small{color:#d8e6e2}
+#court .provenance a{color:#ffe0a2;text-decoration:underline;text-underline-offset:3px}
+#court .flatMap [data-flat]{cursor:pointer}
+@media(max-width:415px){
+ #court .sea .latitudes{gap:4px;padding-inline:16px}
+ #court .sea .epoch{padding-inline:6px;font-size:13px}
+}

@@ -1,3 +1,4 @@
+import {romanExtents} from './rome.mjs';
 import {sphere,regions} from './globe.mjs';
 import {buildings,paths} from '../catalog.mjs';
 import {icon,mural,compass} from './art.mjs';
@@ -43,7 +44,9 @@ async function atlas(view,env){
  const saved=env.backToAtlas?atlasState:null;
  let area=saved?.area??-1,flat=saved?.flat??false,earth,coast;
  view.innerHTML=`<div class="atlasView"><section class="sea">
- <div class="latitudes"><span class="caps">Paideia · Atlas</span><button class="secondary extent">Vlakke kaart</button></div>
+ <div class="latitudes"><select class="epoch" aria-label="Kaartlaag">
+ <option value="">Zoekgebieden</option><optgroup label="Romeins gebied · reconstructie">
+ <option value="-60">Rome · 60 v.Chr.</option><option value="117">Rome · 117 n.Chr.</option><option value="200">Rome · 200 n.Chr.</option></optgroup></select><button class="secondary extent">Vlakke kaart</button></div>
  <div class="mapField"><div class="globe">
  <canvas tabindex="0" aria-label="Wereldbol. Sleep of draai met de pijltoetsen. Home herstelt het overzicht."></canvas>
  <svg class="threads" aria-hidden="true"></svg>
@@ -55,33 +58,55 @@ async function atlas(view,env){
  <div class="layers"><select aria-label="Periode"><option value="-1">Alle periodes</option><option value="0">Oudheid</option><option value="1">Middeleeuwen</option><option value="2">Vroegmodern</option><option value="3">Modern</option></select>
  <select aria-label="Zoekgebied" class="regionFilter"><option value="-1">Alle regio’s</option>${areaNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
  <button class="secondary reset" aria-label="Wis filters">Wis</button></div>
+ <div class="provenance" hidden><p>De rode vlakken geven een vereenvoudigde reconstructie van Romeins gebied. De werkelijke controle kon lokaal variëren. Kleine eilanden en betwiste grenszones zijn op deze schaal niet afzonderlijk weergegeven.</p>
+ <small><a target="_blank" rel="noreferrer" href="https://github.com/AWMC/geodata/tree/7ecf8bccea2efe1e1e9df2daf6001942de73fb87/Cultural-Data/political_shading">Ancient World Mapping Center</a> · Barrington Atlas · © OpenStreetMap-bijdragers · <a target="_blank" rel="noreferrer" href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></small></div>
  <p class="map-title" aria-live="polite"></p><div class="pathList"></div>
  <a href="#wijk/paideia/historiai" class="primary">Historiai · Dossiers ${icon('right')}</a> <a class="secondary" href="#paideia">Alle vakken</a></div></div>`;
- const $=s=>view.querySelector(s),field=$('.globe'),select=$('select'),filter=$('.regionFilter');
+ const $=s=>view.querySelector(s),field=$('.globe'),epoch=$('.epoch'),select=$('.layers select'),filter=$('.regionFilter');
+ epoch.value=saved?.epoch||'';
+ const extent=()=>romanExtents[epoch.value];
+ const overview=$('.key span').textContent;
  select.value=saved?.layer||'-1';
  const displayed=i=>+select.value===-1||(+select.value===0?i<4:i===+select.value+3);
  const visible=i=>areas[i].some(displayed);
  function show(){
+   const rings=extent();
+   $('.layers').hidden=!!rings;
+   $('.provenance').hidden=!rings;
+   $('.key span').textContent=rings?'Romeins gebied · reconstructie van het AWMC':overview;
    filter.value=String(area);
    for(const option of filter.options)option.disabled=+option.value>=0&&!visible(+option.value);
    $('.pathList').innerHTML=paths.map((_,i)=>displayed(i)&&(area<0||areas[area].includes(i))?pathLink(i):'').join('')||'<p>Geen leerpad voor deze combinatie.</p>';
    $('.map-title').textContent=area===-1?'Alle zoekgebieden':areaNames[area]+' · beschikbare tijdlagen';
+   if(rings){
+     $('.map-title').textContent=epoch.selectedOptions[0].textContent;
+     $('.pathList').innerHTML=pathLink(3);
+   }
    $('.extent').textContent=flat?'Wereldbol':'Vlakke kaart';
    field.hidden=flat;$('.turns').hidden=flat;$('.flatMap').hidden=!flat;
    if(flat&&coast){
-     const layer=regions.map(([a,b,col,poly],i)=>visible(i)?`<polygon tabindex="0" role="button" aria-label="${areaNames[i]}" data-flat="${i}" points="${poly.map(([x,y])=>[(180+x)*3,270-y*3].join(',')).join(' ')}" fill="${col}" stroke="${area===i?'white':'#143234'}" stroke-width="2"/>`:'').join('');
+     const layer=rings?`<path role="button" tabindex="0" data-flat="0" aria-label="Rome" fill="#b4362a" stroke="#ffe0a2" stroke-width=".8" fill-rule="evenodd" d="${rings.map(r=>'M'+r.map(([x,y])=>[540+x*.3,270-y*.3].join(' ')).join('L')+'Z').join('')}"/>`:regions.map(([a,b,col,poly],i)=>visible(i)?`<polygon tabindex="0" role="button" aria-label="${areaNames[i]}" data-flat="${i}" points="${poly.map(([x,y])=>[(180+x)*3,270-y*3].join(',')).join(' ')}" fill="${col}" stroke="${area===i?'white':'#143234'}" stroke-width="2"/>`:'').join('');
      $('.flatMap').innerHTML=`<svg viewBox="0 0 1080 540" aria-label="Vlakke wereldkaart"><path fill="#d2bd8e" fill-rule="evenodd" d="${coast}"/>${layer}</svg>`;
    }
-   atlasState={area,flat,layer:select.value};
+   atlasState={area,flat,layer:select.value,epoch:epoch.value};
  }
+ epoch.onchange=()=>{
+   select.value='-1';area=-1;show();
+   if(extent())earth?.recenter();else earth?.reset();
+ };
  function choose(i){
+   if(extent()){
+     if(i<0)earth?.recenter();
+     else $('.pathEntry').click();
+     return;
+   }
    area=i;show();
    if(i<0)earth?.reset();else earth?.focus(i);
  }
  select.onchange=()=>choose(-1);
  filter.onchange=()=>choose(+filter.value);
  $('.reset').onclick=()=>{select.value='-1';choose(-1)};
- $('.extent').onclick=()=>{flat=!flat;show();if(!flat)area<0?earth?.reset():earth?.focus(area)};
+ $('.extent').onclick=()=>{flat=!flat;show();if(!flat)extent()?earth?.recenter():area<0?earth?.reset():earth?.focus(area)};
  $('.recenter').onclick=()=>choose(-1);
  $('.turns').firstElementChild.onclick=()=>{area=-1;show();earth?.move(-40)};
  $('.turns').lastElementChild.onclick=()=>{area=-1;show();earth?.move(40)};
@@ -97,11 +122,17 @@ async function atlas(view,env){
  try{
    coast=local.coast||coastlines(await resource(null,'../../academy/content/atlas-land.json?v=13r9'));
    if(signal.aborted)return;
-   earth=sphere(field,coast,{visible,select:choose,signal,still:()=>view.closest('.still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
-     lightweight:env.lite,selected:area,initial:saved?.pose??(area<0?[19,29,1]:[...regions[area].slice(0,2),1.68])});
+   earth=sphere(field,coast,{extent,visible,select:choose,signal,still:()=>view.closest('.still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
+     lightweight:env.lite,selected:area,initial:saved?.pose??(extent()?[17,39,2.14]:area<0?[19,29,1]:[...regions[area].slice(0,2),1.68])});
    signal.addEventListener('abort',()=>{atlasState.pose=earth.position()},{once:true});
    view.addEventListener('click',e=>{
      if(!e.target.closest('.pathEntry'))return;
+     if(extent()){
+       const group=+epoch.value<0?1:2;
+       const state=viewState.get(3)||readState(3,eras[3]);
+       if(state.at!==group||state.filter||state.q||state.topic||state.list)
+         saveState(3,{at:group,filter:'',topic:'',q:'',size:state.size,current:null,list:false,offset:0});
+     }
      medallion=null;
      if(flat)return;
      const tile=document.createElement('canvas');

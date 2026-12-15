@@ -55,3 +55,19 @@ Kies 3D · fijn om de hele camerabaan te zien. Op het plein breekt Escape een lo
 Kies Italië. Zonder tijdfilter verschijnen vier paden. Met Oudheid blijft Rome over. Via de bol in de kop van de tijdsbalk keer je terug naar dezelfde regio en periode. De miniatuur verschijnt bij binnenkomst vanuit de bol. Een directe link en de vlakke route gebruiken de tekstlink. Test ook terugkeer via de browser en het openen van de les vanuit Examens. De selectie blijft beschikbaar gedurende de navigatie in deze appinstantie. Een herstart mag geen persoonlijke routehistoriek uit deze selectie afleiden.
 
 Als de browser geen View Transitions ondersteunt, gebruikt het nieuwe deel een eenvoudige aankomstbeweging. Voorkeur voor minder beweging en de expliciete plattegrond slaan de ruimtelijke routeanimatie over. De wereldbol blijft zonder WebGL bruikbaar. De vlakke kaart, de keuzemenu’s en de lijst bieden onafhankelijke bediening.
+
+## 06C · Zoekgebieden en gereconstrueerd Rome
+
+Kies in Paideia linksboven de kaartlaag. De zeven gekleurde vlakken in de standaardweergave zijn zoekgebieden. Periode en regio filteren de leerpaden. De drie rode lagen zijn afzonderlijke momentopnamen van Romeins gebied, geen lokalisatie van een les, precieze grensmetingen of kaarten van informele invloed. Ze openen Rome in de Late Republiek of het Principaat. Dezelfde selectie werkt op de vlakke kaart en via de tekstlink. Terug herstelt de laag, de projectie en de positie. De moderne kustondergrond en de gegeneraliseerde historische kust kunnen plaatselijk afwijken.
+
+### Herkomst van de cartografie
+
+[Ancient World Mapping Center, UNC Chapel Hill](https://github.com/AWMC/geodata/tree/7ecf8bccea2efe1e1e9df2daf6001942de73fb87/Cultural-Data/political_shading), *Cultural-Data/political_shading*, ongepagineerde GeoJSON. De [verantwoording](https://github.com/AWMC/geodata/blob/7ecf8bccea2efe1e1e9df2daf6001942de73fb87/README.md) vermeldt Ryan Horne en Gabe Moss als voornaamste medewerkers, de Barrington Atlas en bewerkingen van © [OpenStreetMap-bijdragers](https://www.openstreetmap.org/copyright). De afgeleide gegevens in [rome.mjs](../../v2/wijk/rome.mjs) zijn beschikbaar onder de [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+| Moment | Map en gelijknamig GeoJSON-bestand | Git-blob van de invoer |
+| --- | --- | --- |
+| 60 v.Chr. | roman_empire_bce_60 | a06ecdb5585bba1f90ee934fb82754b8f12093ff |
+| 117 n.Chr. | roman_empire_ce_117_extent | d222cd315efbafacae8a5ed3aa17fa854acb6579 |
+| 200 n.Chr. | roman_empire_ce_200_extent | 11716b6fedd637e1cae77fd952b40af208ee6f93 |
+
+Reproductie per bestand in Shapely. Lees met from_geojson, herstel met make_valid, neem union_all over get_parts en vereenvoudig topologiebehoudend met tolerantie 0,17 graad. Laat polygonen en ringen van hoogstens 0,12 vierkante graad weg. Sla de overige buiten- en binnenringen zonder het herhaalde eindpunt op, in afgeronde tienden van graden lengte en breedte. Teken met even-odd-vulling. De drempel is een grafische keuze en geen historische onzekerheidsmarge. Geen interpolatie tussen jaren. Voor onderzoek op regionale schaal blijven een nadere bronnenvergelijking en controle van de datering nodig.

@@ -157,3 +157,16 @@ test('Close approaches aim at the actual front door in both layouts and preserve
    }
  }
 });
+
+import {romanExtents} from '../../v2/wijk/rome.mjs';
+test('Roman time slices retain distinct geometry in the offline graph',()=>{
+ const layers=[-60,117,200].map(y=>romanExtents[y]);
+ assert.equal(new Set(layers.map(x=>JSON.stringify(x))).size,3);
+ for(const rings of layers){
+   assert.ok(rings.length>1);
+   for(const ring of rings)assert.ok(ring.length>=3&&ring.every(([x,y])=>
+     Number.isInteger(x)&&Number.isInteger(y)&&x>=-100&&x<=440&&y>=220&&y<=570));
+ }
+ const m=JSON.parse(read('sw-assets.js').split('self.learningAssets = ')[1].trim().slice(0,-1));
+ assert.ok(m.initial.includes('./v2/wijk/rome.mjs'));
+});

@@ -761,6 +761,7 @@ test('3D-selectie kan afgebroken worden en contextverlies bewaart alle zeven lin
     await page.goBack();
     await canvas.waitFor({timeout:9000});
     assert.equal(before,await page.evaluate(()=>sessionStorage.getItem('athenaeum/wijk/view')));
+    await page.setViewportSize({width:568,height:320});
     await canvas.evaluate(el=>{
       const loss=el.getContext('webgl2').getExtension('WEBGL_lose_context');
       if(loss)loss.loseContext();
@@ -768,6 +769,11 @@ test('3D-selectie kan afgebroken worden en contextverlies bewaart alle zeven lin
     });
     await page.locator('#court[data-mode=plan] .pin').first().waitFor({timeout:7000});
     assert.equal(await page.locator('#court .pin').count(),7);
+    assert.equal(await page.locator('#court .message').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
+    assert.ok(await page.locator('#court .pin').evaluateAll(nodes=>nodes.every(n=>{
+      const r=n.getBoundingClientRect();
+      return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })));
     assert.equal(await canvas.count(),0);
   } finally {await context.close()}
 });
@@ -802,6 +808,43 @@ test('Globe contour, hover, dragged position and return in the reduced route', {
    await page.locator('.pathEntry[href="#wijk/paideia/rome"]').click();
    await page.locator('.orbitLink').click();
    assert.equal(await earth.getAttribute('data-lon'),lon);
+   assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Gedateerd Rome op bol en vlakke kaart, tijdvak en terugweg', {timeout:30000},async()=>{
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.setDefaultTimeout(7500);
+   await page.goto(baseURL+'#wijk/paideia');
+   const epoch=page.locator('.epoch');
+   await page.locator('.globe canvas[data-lon]').waitFor();
+   await epoch.selectOption('-60');
+   const earth=page.locator('.globe canvas[data-lon="17"]');
+   await earth.waitFor();
+   assert.equal(await page.locator('.pathEntry').count(),1);
+   const b=await earth.boundingBox();
+   // 12.5 E, 41.9 N, within the Italian peninsula.
+   await page.mouse.click(b.x+b.width*.442,b.y+b.height*.448);
+   await page.locator('[data-era="1"][aria-pressed=true]').waitFor();
+   await page.locator('.orbitLink').click();
+   await earth.waitFor();
+   assert.equal(await epoch.inputValue(),'-60');
+   await page.locator('.extent').click();
+   const layer=page.locator('.flatMap path[data-flat]');
+   const d=await layer.getAttribute('d');
+   await epoch.selectOption('117');
+   assert.notEqual(await layer.getAttribute('d'),d);
+   await epoch.selectOption('200');
+   await layer.press('Enter');
+   await page.locator('[data-era="2"][aria-pressed=true]').waitFor();
+   await page.locator('.back').click();
+   await layer.waitFor();
+   assert.equal(await epoch.inputValue(),'200');
+   await epoch.selectOption('');
+   assert.equal(await page.locator('.flatMap polygon').count(),7);
    assert.deepEqual(errors,[]);
  }finally{await context.close()}
 });

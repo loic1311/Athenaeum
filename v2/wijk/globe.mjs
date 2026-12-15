@@ -51,13 +51,16 @@ function vellum(coast){
  return pixels;
 }
 
-export function sphere(field,coast,{visible,select,signal,still,lightweight,initial,selected=-1}){
+export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,lightweight,initial,selected=-1}){
  const globe=field.querySelector('canvas'),ctx=globe.getContext('2d');
  const pixels=vellum(coast);
  const leaders=field.querySelector('svg');
  const pins=[...field.querySelectorAll('[data-region]')];
  let [lon,lat,zoom]=initial,active=selected,drag,frame,last=0;
  const targets=new Map();
+ // Dated reconstructions have their own camera. Even at the edge,
+ // clipping the visible hemisphere prevents picking a mirrored province.
+ const empireView=[17,39,2.14];
  let lit=-1;
  function highlight(id){
    if(id===lit)return;
@@ -95,6 +98,31 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
    const W=field.clientWidth,H=field.clientHeight;
    const lines=[];
    targets.clear();
+   const rings=extent();
+   if(rings){
+     const shape=new Path2D();
+     for(const ring of rings){
+       let started=false;
+       for(const [a,b] of ring){
+         const [x,y,z]=project(a/10,b/10);
+         if(z<=0)continue;
+         if(started)shape.lineTo(x,y);else shape.moveTo(x,y);
+         started=true;
+       }
+       if(started)shape.closePath();
+     }
+     ctx.fillStyle='#bc352db8';ctx.fill(shape,'evenodd');
+     ctx.lineJoin='round';ctx.lineWidth=s*.004;ctx.strokeStyle='#6b211c';ctx.stroke(shape);
+     ctx.lineWidth=s*.0018;ctx.strokeStyle='#ffdf99';ctx.stroke(shape);
+     targets.set(0,{shape});
+     pins.forEach((pin,i)=>pin.hidden=i!==0);
+     const pin=pins[0];
+     pin.style.cssText='top:17%;left:1%;--tone:#ee8e65';
+     pin.textContent='Rome';
+     ctx.restore();leaders.innerHTML='';
+     return;
+   }
+   pins[0].textContent='Italië';
    const slots=[[0,.40],[1,.27],[0,.84],[1,.56],[0,.18],[0,.63],[1,.81]];
    regions.forEach(([a,b,col,poly],i)=>{
      const [x,y,z]=project(a,b),pin=pins[i];
@@ -144,7 +172,7 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
    }
    frame=requestAnimationFrame(step);
  }
- function move(delta){focus([lon+delta,lat,1])}
+ function move(delta){focus([lon+delta,lat,extent()?empireView[2]:1])}
  // Prefer the actual projected contour. The halo only extends the target
  // on small displays and never overrides a neighbouring polygon.
  function hit(e){
@@ -153,7 +181,8 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
    if(Math.hypot(x-globe.width/2,y-globe.height/2)>globe.width*.467)return -1;
    let distance=19*k,nearest=-1;
    for(const [id,t] of targets){
-     if(ctx.isPointInPath(t.shape,x,y))return id;
+     if(ctx.isPointInPath(t.shape,x,y,'evenodd'))return id;
+     if(!('x' in t))continue;
      const d=Math.hypot(t.x-x,t.y-y);
      if(d<distance){nearest=id;distance=d}
    }
@@ -202,5 +231,5 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
  signal.addEventListener('abort',()=>{stop();watch.disconnect()},{once:true});
  pins.forEach((p,i)=>p.setAttribute('aria-pressed',String(i===active)));
  resize();
- return {move,reset:()=>focus(base),focus(i){focus([...regions[i].slice(0,2),1.68],i)},position:()=>[lon,lat,zoom],cancel:stop};
+ return {move,recenter:()=>focus(empireView,0),reset:()=>focus(base),focus(i){focus([...regions[i].slice(0,2),1.68],i)},position:()=>[lon,lat,zoom],cancel:stop};
 }
