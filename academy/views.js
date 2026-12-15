@@ -626,10 +626,14 @@ export function lessonPage(lesson, { journey = null, read = false, lessons = [],
   const courseHref = TRACKS[lesson.track].section === 'history' ? 'paideia' : 'talen';
   const sources = lessonSources(lesson);
   const programmes = relatedProgrammes(lesson);
+  const localPilot = lesson.id === 'triumviraat-consulaat-59'
+    && ['localhost','127.0.0.1'].includes(globalThis.location?.hostname)
+    && new URLSearchParams(globalThis.location.search).get('paideia') === 'local';
   return `<div class="row"><a class="text-link" href="#${courseHref}/${courseTrack}">${TRACKS[courseTrack].name}</a>
     ${journey?.inRoute ? `<a class="text-link" href="#${journey.back ?? timelineHref(journey.scope, journey.mode)}">${esc(journey.label ?? 'Tijdlijn · ' + historyScopeName(journey.scope))}</a>` : ''}</div>
     <div class="block"><br>${heading(lesson.title, '', [lesson.period, lesson.level, ROUTES[lesson.route]].filter(Boolean).join(' · '))}</div>
     <article class="panel stack">
+      ${localPilot ? '<a class="button primary" href="http://127.0.0.1:8765/paideia" rel="noreferrer">Paideia 2.0 · Open de lokale proefles</a>' : ''}
       ${studyPreparation(lesson)}
       ${lesson.primary ? '<h2>Bronfragment</h2>' + primaryPassage(lesson.primary, true) : ''}
       <h2>${lesson.primary ? 'Context en bronkritiek' : 'Uitleg'}</h2>

@@ -603,3 +603,298 @@ test('Een academisch examen gebruikt de gewone toetsroute en toont de rubric na 
     await context.close();
   }
 });
+
+test('Een lokale les behoudt de oude route en werkt zelfstandig met feedback en hervatten', {timeout:30000}, async()=>{
+  const {mkdtemp, writeFile, rm}=await import('node:fs/promises');
+  const {execFileSync}=await import('node:child_process');
+  const {tmpdir}=await import('node:os');
+  const {pathToFileURL}=await import('node:url');
+  const {sampleLesson}=await import('./v2/sample-course.mjs');
+  const folder=await mkdtemp(join(tmpdir(),'paideia-'));
+  const context=await browser.newContext({serviceWorkers:'block',viewport:{width:390,height:844}});
+  try {
+    const page=await context.newPage();
+    page.setDefaultTimeout(4500);
+    const errors=[];
+    page.on('pageerror',err=>errors.push(err.message));
+    const route='#les/triumviraat-consulaat-59';
+    const local=page.locator('a[href="http://127.0.0.1:8765/paideia"]');
+    await page.goto(baseURL+route);
+    await page.locator('.lesson-practice').waitFor();
+    assert.equal(await local.count(),0);
+    await page.goto(baseURL+'?paideia=local'+route);
+    await local.waitFor();
+    await writeFile(join(folder,'les.private.json'),JSON.stringify(sampleLesson().data));
+    execFileSync(process.execPath,[join(root,'scripts/v2/package.mjs'),folder]);
+    await page.goto(pathToFileURL(join(folder,'paideia.private.html')).href);
+    await page.getByText('Start de les',{exact:false}).click();
+    await page.locator('.ref').first().click();
+    await page.locator('dialog[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('input[type=radio]').first().check();
+    await page.locator('form .primary').click();
+    await page.getByRole('heading',{name:'Juist'}).waitFor();
+    await page.getByText('Gelezen · naar de toets',{exact:false}).click();
+    await page.getByText('Start de toets').click();
+    assert.equal(await page.locator('.model').count(),0);
+    await page.locator('textarea').fill('Mijn antwoord');
+    await page.locator('form .primary').click();
+    await page.reload();
+    await page.locator('#tabs button').filter({hasText:'Toets'}).click();
+    await page.locator('.model').waitFor();
+    assert.equal(await page.locator('textarea').inputValue(),'Mijn antwoord');
+    for (const select of await page.locator('.rubric select').all()) await select.selectOption('2');
+    await page.getByText('Bewaar zelfbeoordeling').click();
+    await page.getByText('Verder  →').click();
+    await page.getByText('Zelfbeoordeling · 4 / 4').waitFor();
+    await noOverflow(page,'Paideia');
+    assert.deepEqual(errors,[]);
+  } finally {await context.close();await rm(folder,{recursive:true,force:true});}
+});
+
+for (const engine of ['chromium','webkit']) {
+  test('Wijk en Rome met toetsenbord en 2D · '+engine, {timeout:55_000}, async()=>{
+    const runner=engine==='webkit'?await webkit.launch():browser;
+    const context=await runner.newContext({viewport:{width:390,height:844},reducedMotion:'reduce',serviceWorkers:'block'});
+    try {
+      const page=await context.newPage(),errors=[];
+      page.setDefaultTimeout(7500);
+      page.on('pageerror',e=>errors.push(e.message));
+      await page.goto(baseURL);
+      const pins=page.locator('#court .pin');
+      await pins.first().waitFor();
+      assert.equal(await pins.count(),7);
+      assert.equal(await page.locator('#court canvas').count(),0);
+      for(const size of [[320,610],[390,844],[820,1180],[1440,920],[1920,1080],[844,390]]){
+        await page.setViewportSize({width:size[0],height:size[1]});
+        const misses=await pins.evaluateAll(items=>items.filter(b=>{
+          const r=b.getBoundingClientRect();
+          return !b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
+        }).map(b=>b.textContent));
+        assert.deepEqual(misses,[],size.join('x'));
+      }
+      await page.setViewportSize({width:390,height:844});
+      await page.locator('#court .villa').nth(1).click();
+      await page.locator('.room1 .wall').waitFor();
+      await page.locator('#court .sig').click();
+      for(let i=6;i>=0;i--){
+        await pins.nth(i).focus();
+        await page.keyboard.press('Enter');
+        await page.locator(i?'.wall h1':'.pathList').waitFor();
+        await noOverflow(page,'Wijk '+i);
+        if(i)await page.locator('#court .sig').click();
+      }
+      await page.locator('[data-region="0"]').click();
+      assert.equal(await page.locator('.pathEntry').count(),4);
+      const earth=page.locator('.globe canvas');
+      await page.locator('.globe canvas[data-lon="12"]').waitFor();
+      await earth.press('ArrowRight');
+      await page.locator('.globe canvas[data-lon="42"]').waitFor();
+      await page.locator('.extent').click();
+      assert.equal(await page.locator('.flatMap [data-flat="0"]').isVisible(),true);
+      await page.locator('.extent').click();
+      await page.locator('.layers select[aria-label="Periode"]').selectOption('0');
+      await page.locator('[data-region="0"]').click();
+      assert.equal(await page.locator('.pathEntry').count(),1);
+      await page.locator('.pathEntry').click();
+      await page.locator('.scale').waitFor();
+      assert.equal(await page.locator('.chapter h1').innerText(),'Rome');
+      await page.locator('[data-zoom="1"]').click();
+      assert.equal(await page.locator('.axis').evaluate(axis=>{
+        const scale=axis.querySelector('.scale'), spans=axis.querySelector('.parallel');
+        return scale.clientWidth>axis.clientWidth && scale.clientWidth===spans.clientWidth
+          && scale.getBoundingClientRect().x===spans.getBoundingClientRect().x;
+      }),true);
+      await page.locator('[data-list]').click();
+      await page.locator('.contents a').first().click();
+      await page.waitForURL('**/#les/*');
+      await page.goBack();
+      await page.locator('.contents a').first().waitFor();
+      assert.equal(await page.locator('.scale').isVisible(),false);
+      await page.locator('#court .back').click();
+      await page.locator('.pathList').waitFor();
+      assert.deepEqual(errors,[]);
+    } finally {await context.close();if(runner!==browser)await runner.close()}
+  });
+}
+test('Geen 3D-download beschikbaar houdt de wijk bruikbaar', {timeout:20_000},async()=>{
+  const context=await browser.newContext({serviceWorkers:'block',reducedMotion:'no-preference'});
+  try {
+    const page=await context.newPage();
+    await page.route('**/wijk/scene.mjs',r=>r.abort());
+    await page.goto(baseURL+'#wijk');
+    await page.locator('#court .pin').first().waitFor();
+    await page.locator('#court button[data-mode="high"]').click();
+    await page.locator('#court .message:not(:empty)').waitFor({timeout:6000});
+    assert.equal(await page.locator('#court .pin').count(),7);
+    await page.locator('#court .pin').first().click();
+    await page.locator('.pathList').waitFor();
+  } finally {await context.close()}
+});
+
+test('3D-selectie kan afgebroken worden en contextverlies bewaart alle zeven links', {timeout:45_000},async()=>{
+  const context=await browser.newContext({viewport:{width:820,height:990},serviceWorkers:'block',reducedMotion:'no-preference'});
+  try {
+    const page=await context.newPage();
+    await page.addInitScript(()=>localStorage.setItem('athenaeum/v2/court',JSON.stringify({quality:'low'})));
+    await page.goto(baseURL+'#wijk');
+    await page.waitForSelector('#court canvas, #court .message:not(:empty)',{timeout:12000});
+    const canvas=page.locator('#court canvas');
+    if(!await canvas.count()){
+      assert.equal(await page.locator('#court[data-mode=plan] .pin').count(),7);
+      return;
+    }
+    await page.evaluate(()=>{
+      document.querySelector('[data-site="3"]').click();
+      document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));
+    });
+    await page.waitForTimeout(1000);
+    assert.ok(page.url().endsWith('#wijk'));
+    await page.locator('[data-camera=right]').click();
+    const before=await page.evaluate(()=>sessionStorage.getItem('athenaeum/wijk/view'));
+    assert.ok(JSON.parse(before).turn>0);
+    await page.evaluate(()=>{
+      document.querySelector('[data-site="2"]').click();
+      document.querySelector('[data-site="1"]').click();
+    });
+    await page.locator('.room1').waitFor({timeout:9500});
+    await page.goBack();
+    await canvas.waitFor({timeout:9000});
+    assert.equal(before,await page.evaluate(()=>sessionStorage.getItem('athenaeum/wijk/view')));
+    await page.setViewportSize({width:568,height:320});
+    await canvas.evaluate(el=>{
+      const loss=el.getContext('webgl2').getExtension('WEBGL_lose_context');
+      if(loss)loss.loseContext();
+      else el.dispatchEvent(new Event('webglcontextlost',{cancelable:true}));
+    });
+    await page.locator('#court[data-mode=plan] .pin').first().waitFor({timeout:7000});
+    assert.equal(await page.locator('#court .pin').count(),7);
+    assert.equal(await page.locator('#court .message').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
+    assert.ok(await page.locator('#court .pin').evaluateAll(nodes=>nodes.every(n=>{
+      const r=n.getBoundingClientRect();
+      return n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    })));
+    assert.equal(await canvas.count(),0);
+  } finally {await context.close()}
+});
+
+test('Globe contour, hover, dragged position and return in the reduced route', {timeout:30000},async()=>{
+ const context=await browser.newContext({viewport:{width:1280,height:860},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.setDefaultTimeout(7500);
+   await page.goto(baseURL+'#wijk/paideia');
+   const earth=page.locator('.globe canvas[data-lon]');
+   await earth.waitFor();
+   const box=await earth.boundingBox();
+   // An interior point of the Atlantic area, well outside the old centre target.
+   const point=await page.locator('[data-contour="5"]').evaluate(poly=>{
+     const list=Array.from(poly.points),b=poly.ownerSVGElement.getBoundingClientRect();
+     const mean=k=>list.reduce((s,p)=>s+p[k],0)/list.length;
+     return [b.x+mean('x'),b.y+mean('y')+30];
+   });
+   await page.mouse.move(...point);
+   await page.locator('[data-region="5"].lit').waitFor();
+   await page.mouse.click(...point);
+   await page.locator('.globe canvas[data-lon="-43"]').waitFor();
+   await page.locator('.recenter').click();
+   await page.locator('.globe canvas[data-lon="19"]').waitFor();
+   const x=box.x+box.width/2,y=box.y+box.height/2;
+   await page.mouse.move(x,y);await page.mouse.down();
+   await page.mouse.move(x+50,y,{steps:4});await page.mouse.up();
+   const lon=await earth.getAttribute('data-lon');
+   assert.notEqual(lon,'19');
+   await page.locator('.pathEntry[href="#wijk/paideia/rome"]').click();
+   await page.locator('.orbitLink').click();
+   assert.equal(await earth.getAttribute('data-lon'),lon);
+   assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Gedateerd Rome op bol en vlakke kaart, tijdvak en terugweg', {timeout:30000},async()=>{
+ const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.setDefaultTimeout(7500);
+   await page.goto(baseURL+'#wijk/paideia');
+   const epoch=page.locator('.epoch');
+   await page.locator('.globe canvas[data-lon]').waitFor();
+   await epoch.selectOption('-60');
+   const earth=page.locator('.globe canvas[data-lon="17"]');
+   await earth.waitFor();
+   assert.equal(await page.locator('.pathEntry').count(),1);
+   const b=await earth.boundingBox();
+   // 12.5 E, 41.9 N, within the Italian peninsula.
+   await page.mouse.click(b.x+b.width*.442,b.y+b.height*.448);
+   await page.locator('[data-era="1"][aria-pressed=true]').waitFor();
+   await page.locator('.orbitLink').click();
+   await earth.waitFor();
+   assert.equal(await epoch.inputValue(),'-60');
+   await page.locator('.extent').click();
+   const layer=page.locator('.flatMap path[data-flat]');
+   const d=await layer.getAttribute('d');
+   await epoch.selectOption('117');
+   assert.notEqual(await layer.getAttribute('d'),d);
+   await epoch.selectOption('200');
+   await layer.press('Enter');
+   await page.locator('[data-era="2"][aria-pressed=true]').waitFor();
+   await page.reload();
+   await page.locator('.legend a').click();
+   await layer.waitFor();
+   assert.equal(await epoch.inputValue(),'200');
+   await epoch.selectOption('');
+   assert.equal(await page.locator('.flatMap polygon').count(),7);
+   assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});
+
+test('Romeinse platen openen met bron, periode blijft zichtbaar en een ontbrekende foto blokkeert geen les', {timeout:30000},async()=>{
+ const context=await browser.newContext({viewport:{width:320,height:620},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage();
+   page.setDefaultTimeout(7500);
+   await page.route('**/plate-082.jpg',route=>route.abort());
+   await page.goto(baseURL+'#wijk/paideia/rome');
+   await page.locator('.plate.visible').click();
+   await page.locator('.printRoom[open] .credit').waitFor();
+   assert.match(await page.locator('.printRoom').innerText(),/Stobart/);
+   await page.keyboard.press('Escape');
+   await page.locator('.printRoom').waitFor({state:'detached'});
+   await page.locator('[data-step="1"]').click();
+   await page.locator('.plate.visible[data-id="032"]').waitFor();
+   await page.locator('[data-step="1"]').click();
+   await page.locator('.plate[data-id="082"] img[hidden]').waitFor({state:'attached'});
+   const tab=await page.locator('[data-era="3"]').boundingBox();
+   assert.ok(tab.x>=0&&tab.x+tab.width<=320);
+   assert.ok(await page.locator('.pick a').isVisible());
+   await noOverflow(page,'Rome met beeld op klein scherm');
+ }finally{await context.close()}
+});
+
+test('Wijkdownload bevat ook nog ongeopende Romeinse platen, zonder private gegevens', {timeout:30000},async()=>{
+ const context=await browser.newContext({reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage();
+   page.setDefaultTimeout(10000);
+   await page.goto(baseURL+'#wijk');
+   await page.waitForFunction(()=>!!navigator.serviceWorker.controller);
+   const count=()=>page.evaluate(async()=>{
+     const keys=await (await caches.open((await caches.keys()).at(-1))).keys();
+     return [keys.filter(k=>k.url.includes('/sources/rome/')).length,
+       keys.filter(k=>/private|wijk-data|register\.json|\.sqlite/.test(k.url)).length];
+   });
+   assert.deepEqual(await count(),[0,0]);
+   await page.locator('[data-pane="settings"]').click();
+   await page.locator('[data-offline]').click();
+   await page.locator('.feedback').filter({hasText:'opgeslagen'}).waitFor();
+   assert.deepEqual(await count(),[5,0]);
+   await context.setOffline(true);
+   await page.goto(baseURL+'#wijk/paideia/rome');
+   await page.reload();
+   await page.locator('.plate.visible').waitFor();
+   await page.locator('[data-era="3"]').click();
+   await page.locator('.plate.visible[data-id="082"]').waitFor();
+ }finally{await context.close()}
+});

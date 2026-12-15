@@ -1,0 +1,17 @@
+# Private local artefacts must also stay outside any served directory.
+.env
+.env.*
+*.sqlite*
+*.db
+*.db-*
+*.bundle
+*.pdf
+*.epub
+*.zip
+*.ocr
+*.jsonl
+drive-inventaris.json
+dubbels.json
+*.private.*
+__pycache__/
+node_modules/
