@@ -66,3 +66,7 @@ Geen migratie of nieuwe tabel. De oude catalogus, voortgang, SQLite-index, bronc
 `athenaeum/v2/court` bewaart alleen beeldvoorkeuren. `athenaeum/wijk/view` en `athenaeum/wijk/as/<pad>` zijn tabgebonden. Het activiteitenoverzicht leest bestaande gegevens per profiel, les-ID en versie. De zelfstandige lezer blijft eigenaar van antwoorden, toetsconcepten, rubrieken, resultaten en expliciete overdracht. Een los lokaal bestand en de loopbackserver delen geen opslag. Controleer bij verhuizing het profiel en gebruik de bestaande export. Voor fase 07 blijven cloudconflicten, identiteitscontrole en een expliciet bewaarbeleid voor concepten open.
 
 De losse HTML-variant werkt met een lokale bronbeschrijving en twee ingesloten lezers. Het aanvullende startpakket scheidt de bestandsboom van de app en de afgeleide gegevens in twee tijdelijke mappen. Het opent geen oorspronkelijke publicatie en wijzigt de bestaande index niet. Volledige tekstzoekopdrachten horen uitsluitend bij de oorspronkelijke werkmap. Gebruik op een gedeeld toestel een afzonderlijk, vertrouwd browserprofiel. Verwijder bij een normale update geen lokale opslag.
+
+## Dagroute 220
+
+Zie [opslag en overdracht](EPHEMERIS.md). Geen nieuw productieschema. De aparte test op de tijdelijke loopbackstack gebruikt uitsluitend een synthetische poging. Voer deze nooit tegen een live account uit. De server moet de eigenaar uit de sessie afleiden. Een lokale profielcode volstaat niet.

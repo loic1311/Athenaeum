@@ -1,5 +1,24 @@
 # Overdracht · 15 december 2026
 
+## Fase 07 · Dagelijkse studie, installatieversie 220
+
+De ontwikkelbranch is `dev/athenaeum-2.0`. Basis 06C `4a819bc59c957420b87753a92bc5f4977fdab127`. Hervat vanaf het nieuwste gecontroleerde GitHub-uiteinde. Dit document volgt op de drie codecommits.
+
+| Checkpoint | Verandering |
+|---|---|
+| `1e421c472aacfcc2a18192da2046069b8cdc7cdd` | Versiegebonden bewijs, overdracht van pogingen en controle van de redactionele koppeling |
+| `97a560e626b18df76ac19234114e0372b7e0629b` | Vandaag, Ephemeris, terugkeer uit de lezer, kaartmomenten en eerste optimalisatie |
+| `15047671f372d83b22126e613710b116e6481fc0` | 220. Sessies controleren, herhaling ook in de lezer, dekkingsgrens tonen, SVG hergebruiken, regressies en geïsoleerde accountcontrole |
+
+[GitHub Actions 55](https://github.com/loic1311/Athenaeum/actions/runs/49590235956) slaagde op de derde codecommit. 89 Node-tests met de nieuwe scenario’s, 19 Python-tests, 26 browsertests, één PostgreSQL-test en vier Supabase-tests. De 24 oudere Node-proeven zijn een deelverzameling. Lokaal zijn syntax, catalogus, installatiebestanden, vrijgavecontrole, Node-, Python- en browsertests herhaald. De privécontrole volgde de volledige route in Chromium en WebKit en afzonderlijk via de lokale server. Zie het besloten rapport voor inhoud, beelden, matrix en timing.
+
+1. Controleer Git-status en de actuele ref. Vergelijk bomen bij afwijkende lokale commit-ID’s. De GitHub-koppeling heeft de bomen van de drie lokale commits exact gecontroleerd. Hergebruik een oude scratchmap alleen na vergelijking. De oude 06C-map bleef onaangeroerd.
+2. Open het besloten pakket van fase 07 in een afzonderlijke browseromgeving. Gebruik de originele, ingesloten HTML voor offlinegebruik. De twee leespakketten, hun korte redacties en de vorige bronmatrix staan uitsluitend in het privéarchief. De originele index en publicaties blijven afzonderlijk. Houd ook alle gebruikersuitvoer buiten Git.
+3. Controleer `AGENTS.md`, [Praeceptor](PRAECEPTOR.md), [Ephemeris](EPHEMERIS.md) en [de routekaart](ROADMAP.md). Draai `bash scripts/v2/check.sh` en de relevante fasen van de bestaande workflow. Werk op een kopie van het privédossier. De inhoud van een openbare test moet fictief blijven.
+4. Maak per kenniscomponent zichtbaar welke tweede, onafhankelijk ontworpen vraag en welke toepassing ontbreekt. Test de eerste aanvulling met nieuwe en terugkerende profielen. Verlaag de beheersingsdrempel niet om meer statussen toe te kennen. Beoordeel de bron en de correctiesleutel afzonderlijk. Start nog geen fase 08.
+
+Geen productie-, migratie- of configuratiewijzigingen. Terugweg via het bewaarde pakket van 218 en gescheiden browseropslag. Exporteer vooraf vanuit Vandaag én de les. Geen automatische terugmigratie van nieuwe gebeurtenissen naar oudere software. Een actuele privésessie gebruikt nog lokale opslag. Voorkom gelijktijdige schrijvers. Uitgestelde gebruikersmetingen, echte 200%-zoom, schermlezer, fysieke toestellen, volledige interdisciplinaire selectie, stemkwaliteit en onafhankelijke broncontrole staan open.
+
 ## Fase 06C · Installatieversie 218
 
 Basis `a22bb7c2a246381379666f1c928beeee73a84ef3` (209). Actuele applicatiecode `4601cc8da481260a19826be98742201409231ded` (218). De documentatie volgt apart. Controleer het actuele uiteinde met `git log -1`. Werk alleen op `dev/athenaeum-2.0`. De eenmalige nachttaak is beëindigd en uitgeschakeld. De hervatting heeft voortgebouwd op de vijf bestaande commits tot `e6518a3`. Geen productiepublicatie of start van 07.

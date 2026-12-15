@@ -112,3 +112,14 @@ Start tot zichtbaar canvas plus twee framecallbacks. De tien draaiopdrachten wis
 | Waarvan historische platen | 0 / 0 / 0 | 5 / 146112 / 137351 |
 
 Elke manifest-URL afzonderlijk, inclusief mapadressen als index.html. Gzip niveau 9 per bestand, zonder HTTP-headers. Dit is geen netwerktrace. De wijkdownload neemt tegelijk de vier optionele bestanden en de vijf publieke platen mee. In een schone proef ging de cache van 68 bestanden en 951980 bytes naar 77 bestanden en 1118617 bytes. Controle op afwezigheid van privé-URL’s, afbreken, beschadigde module, herstel en offline herstart geslaagd. De privéproef zelf is een afzonderlijk bestand van 1071002 bytes.
+
+## Vergelijking van 218 en 220
+
+Chromium 158 met SwiftShader, in een leeg browserprofiel zonder netwerk. Drie afwisselende paren per formaat. Na de eerste weergave van de wereldbol volgde 1.950 ms rust. Meet daarna bij selectie van Italië het grootste interval tussen twee updates van `data-lon` tot de scherpe eindstand. Dit meet een DOM-signaal. De renderfrequentie van een telefoon of grafische kaart vergt een afzonderlijke proef.
+
+| Venster in CSS-pixels | 218 · intervallen in ms | 220 · intervallen in ms | Mediaan 218 → 220 |
+|---|---|---|---|
+| 1440 × 920 | 120, 123, 149 | 65, 80, 171 | 123 → 80 |
+| 390 × 844 | 128, 143, 107 | 125, 97, 96 | 128 → 97 |
+
+Desktop had met 220 ook een slechtere uitschieter. De eerste proef met 219 vertoonde op mobiel juist een hogere mediaan. Houd het oordeel voorlopig. Eén kusttextuur en een beeldbuffer blijven beschikbaar. Hergebruik de lijnobjecten en de sinus- en cosinuswaarden van de Romeinse polygonen. Verminder schaduwen en detail tijdens beweging. De eindweergave ging in deze desktopproef van 811 naar 800 monsters per zijde. Mobiel bleef ze op 420. Controleer het detail ook op een groter scherm.

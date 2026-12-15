@@ -1,5 +1,11 @@
 # Roadmap
 
+## Fase 07 · 15 december 2026
+
+[Installatieversie 220](https://github.com/loic1311/Athenaeum/commit/15047671f372d83b22126e613710b116e6481fc0) biedt dagelijkse studie in de lokale privéomgeving. De route is technisch getest. Onafhankelijke validatie, oefendekking en proeven op fysieke toestellen blijven open. [Overdracht](SESSION_HANDOFF.md) · [Leermotor](PRAECEPTOR.md) · [Redactie en herstel](EPHEMERIS.md).
+
+De eerstvolgende opdracht blijft binnen 07. Vul een onderbouwd tekort in de objectieve vraagfamilies aan en valideer met uitgestelde reproductie op een nieuwe casus. Beproef daarna transactioneel herstel van gelijktijdige wijzigingen in twee tabbladen. De bestaande geïsoleerde syncproef autoriseert geen productiesynchronisatie. De formele examenontwikkeling is nog niet gestart.
+
 ## Fase 06C · Stand op 15 december 2026
 
 Codecheckpoint `4601cc8` (218). De ruimtelijke route, de Romeinse reconstructies en de presentatie van de ingebedde lezer zijn beschikbaar op de ontwikkelbranch. Zie [overdracht](SESSION_HANDOFF.md) en [wijk](WIJK.md). Artistieke acceptatie en validatie op fysieke toestellen blijven open.

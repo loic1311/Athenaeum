@@ -70,3 +70,7 @@ De zeven gebouwen behouden één kop met gereedschappen. Het centrale beeld gaat
 | Lokale lezer | Glas en papier, heen en terug via les, bron en toets | De besloten inhoud blijft apart. De oude publieke detailroutes houden hun eigen vormgeving |
 | Overige zes huizen | Taalloge met vaandels, bibliotheek met titelzoeker, sterrenzaal, vertelpodium, examenbanken, werktafel met passer | Geïllustreerde ontvangstruimtes met bestaande functies, geen simulatie van een volledig interieur |
 | Offline | De losse voorvertoning werkt lokaal. De wijkknop bewaart ook alle vijf platen met de vier optionele 3D-bestanden | De serviceworker bewaart geen privélessen of registerantwoorden |
+
+## Fase 07
+
+`v2/daily/` bevat de planner, de adapter voor kaartactiviteit en de dagelijkse leesroute. De eigenlijke vraagpogingen delen de bestaande sleutel met de pakketlezer. Dagoverzicht, keuze van tijd, beperkte reeks, miniles, bronvenster, herhaling, persoonlijke verzameling, kenniskaart, lokale systeemspraak en overdracht zijn bereikbaar via de twee ingangen in de wijk. De klassieke vervolgschermen voor andere disciplines zijn behouden.

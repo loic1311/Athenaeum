@@ -52,3 +52,7 @@ Bij de controle op een liggend scherm van 844 × 390 bleek de papierkleur zichtb
 - Beperk politieke reconstructies tot beschikbare gedateerde geometrie. De Romeinse tijdlagen 60 v.Chr., 117 en 200 n.Chr. komen uit een afzonderlijke afgeleide ODbL-dataset. De primaire zoekgebieden blijven redactionele navigatie. Gebruik de platen als historische illustraties met hun eigen herkomst en onzekerheden.
 - Houd de openbare code, de lokale gegevens en de besloten controlebeelden gescheiden. De routebeweging en het uiterlijk van de iframe veranderen. Datamodel, lesversies, identiteiten en beoordelingslogica blijven behouden.
 - Laat de zes ontvangstruimtes aansluiten op bestaande detailroutes. Praktijktests met dagelijkse korte studie, fysieke toestellen en schermlezers blijven nodig. Geen start van fase 07 en geen productiehandeling.
+
+## 15 december 2026 · Dagelijkse studie
+
+Gebruik de bestaande lespogingen als enige bron voor scores. Leg leeshandelingen en het plan apart vast. Bewaar gebeurtenissen per versie en voeg alleen expliciet compatibele pogingen samen. Het selectiecriterium blijft controleerbaar. Een tekort aan objectieve varianten blijft zichtbaar. De dagroute verlaat de dure 3D-weergave. Houd de klassieke Vandaag-route beschikbaar voor de overige studiepaden. De gebruikersinterface start geen synchronisatie van de besloten collectie.

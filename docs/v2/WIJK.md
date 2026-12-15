@@ -85,3 +85,7 @@ Bij Rome licht per tijdvak een plaat uit [J.C. Stobart, *The Grandeur That Was R
 | Bogen van Titus en Constantijn | LXXI, p. 258 | R. C. Smith | 082 |
 
 Oude druk, gedigitaliseerd als Project Gutenberg nr. 56747. Bronbestanden uit [GITenberg](https://github.com/GITenberg/The-Grandeur-That-Was-Rome_56747/tree/master/56747-h/images) met de naam imageNNN_sml.jpg, ongewijzigd overgenomen als plate-NNN.jpg. Alleen het geopende beeld wordt bij gewoon gebruik opgevraagd. De volledige offlinebundel bevat de vijf foto's. Bij een ontbrekende afbeelding blijven beschrijving en les bereikbaar.
+
+## Routes in 220
+
+Gebruik `#wijk/vandaag` en `#wijk/ephemeris` voor de dagroute. De kop blijft zichtbaar. De app ruimt de 3D-scène op. `#vandaag` behoudt de klassieke studieschermen. De gekozen tijdvakken van Rome verwijzen naar beschikbare momentopnamen. De datering, bronversie, licentie, resolutie en onzekerheid staan in `mapMoments`. Interpoleer nooit tussen de drie polygonen. Een kaart uit 60 v.Chr. mag niet als reconstructie van 59 worden gelabeld.
