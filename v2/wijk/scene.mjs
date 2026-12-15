@@ -32,7 +32,7 @@ export function geometry(sites,states,palette,lite){
  for(let i=0;i<(lite?240:530);i++){
    const a=rand()*6.283,r=32+rand()*39;
    const x=r*Math.cos(a),z=r*Math.sin(a);
-   if(narrow&&Math.abs(x)<13&&z<0)continue;
+   if(narrow&&Math.abs(x)<13&&z<0&&(z>-34||Math.abs(x)<3.6))continue;
    tree(x,z,2+rand()*6.4,false,true);
  }
  for(const s of [-1,1]){
@@ -43,8 +43,8 @@ export function geometry(sites,states,palette,lite){
      if(j%2===0)tree(s*32.1,-28+j*2.7,4.2,true);
    }
  }
- B(0,-.045,0,5,.075,115,pave,1);
- for(const sign of [-1,1])B(sign*2.51,.012,0,.2,.043,100,stone);
+ B(0,-.045,0,5,.075,180,pave,1);
+ for(const sign of [-1,1])B(sign*2.51,.012,0,.2,.043,180,stone);
  B(0,-.04,0,70,.064,3.8,pave,1);
  for(const [x,z,r] of sites){
    const cx=x+Math.sin(r)*3,cz=z+Math.cos(r)*3;

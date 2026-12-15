@@ -50,7 +50,7 @@ async function atlas(view,env){
  ${areaNames.map((name,i)=>`<button class="zoneName" data-region="${i}" hidden>${name}</button>`).join('')}</div>
  <div class="flatMap" hidden></div></div>
  <div class="turns"><button class="sq" aria-label="Draai westwaarts">${icon('back')}</button><button class="recenter">Overzicht</button><button class="sq" aria-label="Draai oostwaarts">${icon('right')}</button></div>
- <div class="key">${compass(43)}<span>Indicatieve leergebieden · geen historische grenzen</span></div></section>
+ <div class="key">${compass(43)}<span>Zoekgebieden · geen historische grenzen of invloedssferen</span></div></section>
  <div class="folio"><span class="caps">Paideia &nbsp; / &nbsp; Geschiedenis</span><h1>Kies je leerpad</h1>
  <div class="layers"><select aria-label="Periode"><option value="-1">Alle periodes</option><option value="0">Oudheid</option><option value="1">Middeleeuwen</option><option value="2">Vroegmodern</option><option value="3">Modern</option></select>
  <select aria-label="Zoekgebied" class="regionFilter"><option value="-1">Alle regio’s</option>${areaNames.map((name,i)=>`<option value="${i}">${name}</option>`).join('')}</select>
@@ -81,7 +81,7 @@ async function atlas(view,env){
  select.onchange=()=>choose(-1);
  filter.onchange=()=>choose(+filter.value);
  $('.reset').onclick=()=>{select.value='-1';choose(-1)};
- $('.extent').onclick=()=>{flat=!flat;show()};
+ $('.extent').onclick=()=>{flat=!flat;show();if(!flat)area<0?earth?.reset():earth?.focus(area)};
  $('.recenter').onclick=()=>choose(-1);
  $('.turns').firstElementChild.onclick=()=>{area=-1;show();earth?.move(-40)};
  $('.turns').lastElementChild.onclick=()=>{area=-1;show();earth?.move(40)};
@@ -98,8 +98,8 @@ async function atlas(view,env){
    coast=local.coast||coastlines(await resource(null,'../../academy/content/atlas-land.json?v=13r9'));
    if(signal.aborted)return;
    earth=sphere(field,coast,{visible,select:choose,signal,still:()=>view.closest('.still')||matchMedia('(prefers-reduced-motion: reduce)').matches,
-     lightweight:env.lite,initial:area<0?[19,29,1]:[...regions[area].slice(0,2),1.68]});
-   if(area>=0)earth.focus(area);
+     lightweight:env.lite,selected:area,initial:saved?.pose??(area<0?[19,29,1]:[...regions[area].slice(0,2),1.68])});
+   signal.addEventListener('abort',()=>{atlasState.pose=earth.position()},{once:true});
    view.addEventListener('click',e=>{
      if(!e.target.closest('.pathEntry'))return;
      medallion=null;
@@ -184,6 +184,8 @@ async function timeline(view,env,i){
    $('[data-list]').textContent=state.list?'Tijdsbalk':'Lijstweergave';
    const start=state.at===0?timeline().reduce((n,r)=>Math.min(n,r.date),groups[0][0]):groups[state.at][0],end=groups[state.at+1]?.[0]??Math.max(start+1,...timeline().map(x=>x.date));
    const width=state.size;
+   const layer=$('.banner .mural');
+   layer.style.setProperty('--shift',((state.at/(groups.length-1||1))-.5)*7+'%');
    const range=end-start;
    const pos=n=>5+(n-start)/range*90;
    const buckets=new Map();let last;
@@ -259,13 +261,39 @@ function readLesson(view,env){
  frame.referrerPolicy='no-referrer';
  if(c.html)frame.srcdoc=c.html;
  else frame.src='/paideia?les='+encodeURIComponent(c.slug)+'&profiel='+encodeURIComponent(profileCode);
- view.append(frame);
+ // Keep the previous frame visible during the first paint of the local
+ // reader. Never hold navigation indefinitely if the local service is down.
+ return new Promise(resolve=>{
+ const timer=setTimeout(resolve,1400);
+ const ready=()=>{clearTimeout(timer);resolve()};
+ env.signal.addEventListener('abort',ready,{once:true});
  frame.addEventListener('load',()=>{
+   if(env.signal.aborted)return;
    try{
      const doc=frame.contentDocument;
      if(!doc?.querySelector('#tabs')){env.note('Les niet geladen. Herstel de verbinding of gebruik de zelfstandige lezer.');return}
      const style=doc.createElement('style');
      style.textContent=':root{--dark:#163532;--cream:#f6f0e2;--red:#883b30}.top{min-height:54px}#home{font-size:0}#home svg{display:none}#home:before{content:"← Rome";font:18px Georgia,serif;color:#fce1a9}#layout{padding-top:2rem}';
+     style.textContent+=`
+     @media screen {
+       body{background:radial-gradient(ellipse at 86% 0,#824d32,transparent 58%),linear-gradient(145deg,#193a42,#071823 75%) fixed;min-height:100vh}
+       header{background:#0b222db3;border-bottom:1px solid #ffdeac4a}
+       #layout{gap:clamp(20px,3vw,52px);padding-top:1.55rem}
+       main,aside,dialog{border-radius:24px;padding:clamp(20px,3vw,44px);box-shadow:0 20px 56px #0005,inset 0 1px 2px #fff8}
+       main{background:linear-gradient(125deg,#faf5e8,#efe8d8);border-top:4px solid #deb780}
+       aside{padding:18px;background:linear-gradient(140deg,#ffffff17,transparent 64%),#09212dc9;color:#f8eed8;--line:#f6e1ba3b;--red:#ffdc95;border:1px solid #e1fbff42;backdrop-filter:blur(9px)}
+       aside #toc [aria-current],aside #toc button:hover{background:#ffdeaa1a;color:#ffe1a5;border-radius:8px}
+       aside select{color:#152329}
+       dialog{border:2px solid #d5b77b}
+       dialog::backdrop{background:#05121c99;backdrop-filter:blur(6px)}
+       progress{accent-color:#e5b35c}
+     }
+     @media screen and (max-width:900px){
+       #layout{padding:10px 2.7% 3rem}
+       aside{margin:0 0 10px;padding:10px 15px;border-radius:16px}
+       main{padding:19px 16px}
+       main h1{font-size:clamp(1.95rem,7.5vw,3rem)}
+     }`;
      doc.head.append(style);
      if(exam){
        style.textContent+='#home:before{content:"← Examens"}';
@@ -281,6 +309,10 @@ function readLesson(view,env){
      home.setAttribute('aria-label',exam?'Terug naar Examens':'Terug naar de Romeinse tijdsbalk');
      home.addEventListener('click',e=>{e.stopImmediatePropagation();env.go(exam?'wijk/examens':pathURL(3))},true);
    }catch{env.note('De les is buiten de lokale omgeving geopend.')}
+   finally{frame.style.visibility='visible';ready()}
+ },{once:true});
+ frame.style.visibility='hidden';
+ view.append(frame);
  });
 }
 const groups=[

@@ -495,3 +495,46 @@ html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-jo
  #court .shelf,#court .folio{margin:0 clamp(8px,2vw,22px) 22px;padding:24px clamp(14px,4vw,36px);border-radius:24px}
  #court .interior,#court .atlasView{padding-bottom:1px}
 }
+
+/* A layered skyline stays in view behind the chronological rail. */
+#court .chapter{isolation:isolate;position:relative;background:radial-gradient(ellipse 85% 640px at 85% 230px,color-mix(in srgb,var(--colour,#527d74) 44%,#0d232e),transparent),linear-gradient(#142d34,#081d27 900px)}
+#court .chapter .banner{overflow:visible;background:none;min-height:clamp(200px,28vh,340px)}
+#court .chapter .banner .mural{height:calc(100% + 152px);width:100%;mask-image:linear-gradient(#000 24%,#000b 57%,transparent 99%);object-fit:cover}
+#court .banner .mural g:last-of-type{transform:translateX(var(--shift,0));transition:transform 1.05s cubic-bezier(.15,.55,.18,1)}
+#court .chapter .banner:after{bottom:-152px;mask-image:linear-gradient(black 66%,transparent);background:linear-gradient(90deg,#081c27f7,#0d2634bb 36%,transparent 84%),linear-gradient(transparent 30%,#0b212cd4 77%,transparent)}
+#court .reading,#court .study{position:relative;background:none}
+#court .legend{text-shadow:0 2px 6px #04161f}
+#court .eras{gap:clamp(17px,2.4vw,36px);border-color:#ffe6a856}
+#court .eras [aria-pressed=true]{color:#ffe7a4;background:none;box-shadow:inset 0 -3px #f7c988}
+#court .reading .filters{margin:14px 0 4px;padding:10px}
+#court .axis{scrollbar-color:#d6b47950 transparent}
+#court .scale{background:linear-gradient(90deg,transparent,#eccb89 5%,#ffeeba 50%,#eccb89 95%,transparent) center/100% 1px no-repeat,repeating-linear-gradient(90deg,#eacb8d85 0 1px,transparent 1px 10px) center/100% 13px no-repeat,radial-gradient(ellipse 55% 15% at 50% 50%,#ffb94130,transparent)}
+#court .scale span{color:#f2dec1;font-variant-numeric:tabular-nums}
+#court .scale button{background:linear-gradient(145deg,#34515c,#0c212d 72%);box-shadow:0 9px 16px #0006,inset 1px 2px 1px #fff3,0 0 0 4px #0e2332;border-color:#e6c28091}
+#court .scale button[aria-pressed=true],#court .scale button:hover:not([aria-pressed=true]){background:linear-gradient(130deg,#fff1c7,#dbad63);color:#182a2f;outline-color:#fed88d;box-shadow:0 0 0 4px var(--colour),0 0 28px #ffc55a7d}
+#court .range:before{background:color-mix(in srgb,var(--colour) 58%,white);box-shadow:0 0 9px color-mix(in srgb,var(--colour) 70%,white)}
+#court .pick article{position:relative;overflow:hidden;background:linear-gradient(105deg,#132f39ea,#102333a8),radial-gradient(ellipse at 73% 80%,var(--colour),#17302c)}
+#court .pick article:before{content:'';position:absolute;inset:0;pointer-events:none;background:repeating-radial-gradient(circle at 85% 160%,transparent 0 22px,#ffe29b22 23px,transparent 24px);mask-image:linear-gradient(90deg,transparent 24%,black)}
+#court .pick article>*{position:relative}
+#court .pick p:not(.caps){color:#d2dfdc}
+#court .entry button{color:#f4d293}
+#court .entry.chosen{background:linear-gradient(90deg,transparent,#edc4841f,transparent)}
+#court .reader{background:#0a1e2d}
+@media(min-width:901px){
+ html[data-journey=read] #court .pick article,html[data-journey=close] #court .pick article,
+ html:is([data-journey=read],[data-journey=close]) #court .reader{view-transition-name:volume}
+ html[data-journey]::view-transition-group(volume){animation-duration:.78s;animation-timing-function:cubic-bezier(.23,.05,.17,1);z-index:4}
+}
+@media(max-width:700px){
+ #court .chapter .banner{min-height:156px}
+ #court .chapter .banner .mural{height:calc(100% + 80px)}
+ #court .legend h1{max-width:100%;overflow-wrap:anywhere}
+ #court .pick article{padding:18px}
+ #court .legend p{font-size:14px}
+ #court .filters .sq{padding-inline:6px}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){
+ #court .shelf,#court .folio,#court .sheet,#court .filters,#court .pick article{background:#0b2330;backdrop-filter:none}
+}
+#court.still .banner .mural g,#court[data-mode=plan] .banner .mural g{transition:none}
+@media(prefers-reduced-motion:reduce){#court .banner .mural g{transition:none}}

@@ -771,3 +771,37 @@ test('3D-selectie kan afgebroken worden en contextverlies bewaart alle zeven lin
     assert.equal(await canvas.count(),0);
   } finally {await context.close()}
 });
+
+test('Globe contour, hover, dragged position and return in the reduced route', {timeout:30000},async()=>{
+ const context=await browser.newContext({viewport:{width:1280,height:860},serviceWorkers:'block',reducedMotion:'reduce'});
+ try{
+   const page=await context.newPage(),errors=[];
+   page.on('pageerror',e=>errors.push(e.message));
+   page.setDefaultTimeout(7500);
+   await page.goto(baseURL+'#wijk/paideia');
+   const earth=page.locator('.globe canvas[data-lon]');
+   await earth.waitFor();
+   const box=await earth.boundingBox();
+   // An interior point of the Atlantic area, well outside the old centre target.
+   const point=await page.locator('[data-contour="5"]').evaluate(poly=>{
+     const list=Array.from(poly.points),b=poly.ownerSVGElement.getBoundingClientRect();
+     const mean=k=>list.reduce((s,p)=>s+p[k],0)/list.length;
+     return [b.x+mean('x'),b.y+mean('y')+30];
+   });
+   await page.mouse.move(...point);
+   await page.locator('[data-region="5"].lit').waitFor();
+   await page.mouse.click(...point);
+   await page.locator('.globe canvas[data-lon="-43"]').waitFor();
+   await page.locator('.recenter').click();
+   await page.locator('.globe canvas[data-lon="19"]').waitFor();
+   const x=box.x+box.width/2,y=box.y+box.height/2;
+   await page.mouse.move(x,y);await page.mouse.down();
+   await page.mouse.move(x+50,y,{steps:4});await page.mouse.up();
+   const lon=await earth.getAttribute('data-lon');
+   assert.notEqual(lon,'19');
+   await page.locator('.pathEntry[href="#wijk/paideia/rome"]').click();
+   await page.locator('.orbitLink').click();
+   assert.equal(await earth.getAttribute('data-lon'),lon);
+   assert.deepEqual(errors,[]);
+ }finally{await context.close()}
+});

@@ -35,7 +35,11 @@ export function camera(w,h,pose){
     const [u,v,t]=axes.map(([i,j,k,l])=>x*i+y*j+z*k+l);
     return [w/2+u*scale/(1-t/165),h/2-v*scale/(1-t/165)];
   }
-  return {project,axes,scale:[2*scale/w,2*scale/h]};
+  // Shorten the near range at the doorway so a tree or neighbouring
+  // roof behind the visitor cannot hide the selected facade.
+  const approach=clamp(((pose.approach||0)-.5)*2,0,1);
+  const inverseDepth=1/110+approach*approach*.18;
+  return {project,axes,inverseDepth,scale:[2*scale/w,2*scale/h]};
 }
 export function transit(pose,site,i,t){
   const [x,z]=site;

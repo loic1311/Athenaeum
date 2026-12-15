@@ -47,6 +47,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      const W=Math.round(w*ratio),H=Math.round(h*ratio);
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
      render.draw(cam,light);
+     if(running)return;
      const origin=bed.getBoundingClientRect().top;
      const min=Math.max(10,(host.querySelector('.hud')?.getBoundingClientRect().bottom??0)-origin+11);
      const max=Math.min(h-34,(host.querySelector('.cam')?.getBoundingClientRect().top??h)-origin-38);
@@ -111,6 +112,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      anim.onfinish=()=>{if(!dead&&running){running=null;onEnter(i)}};
      return;
    }
+   fast=render.software||low;
    running=flight(i===0?1850:1540,t=>{
      const now=performance.now();
      if(previous&&now-previous>54&&(quality==='auto'||render.software))fast=true;

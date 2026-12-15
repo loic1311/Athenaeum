@@ -51,15 +51,25 @@ function vellum(coast){
  return pixels;
 }
 
-export function sphere(field,coast,{visible,select,signal,still,lightweight,initial}){
+export function sphere(field,coast,{visible,select,signal,still,lightweight,initial,selected=-1}){
  const globe=field.querySelector('canvas'),ctx=globe.getContext('2d');
  const pixels=vellum(coast);
  const leaders=field.querySelector('svg');
  const pins=[...field.querySelectorAll('[data-region]')];
- let [lon,lat,zoom]=initial,active=-1,drag,frame,last=0;
+ let [lon,lat,zoom]=initial,active=selected,drag,frame,last=0;
+ const targets=new Map();
+ let lit=-1;
+ function highlight(id){
+   if(id===lit)return;
+   lit=id;
+   pins.forEach((pin,i)=>pin.classList.toggle('lit',i===lit));
+   globe.style.cursor=id<0?'':'pointer';
+   leaders.querySelectorAll('[data-contour]').forEach(n=>n.style.opacity=+n.dataset.contour===id?'1':'0');
+ }
  const base=[19,29,1], ease=t=>t*t*t*(10+t*(-15+6*t));
  const on=(n,k,fn)=>n.addEventListener(k,fn,{signal});
  function paint(moving=false){
+   if(!field.clientHeight){previousSize='';return;}
    const s=Math.min(moving?(lightweight?224:344):(lightweight?620:1100),Math.max(240,Math.round(field.clientHeight*Math.min(2,devicePixelRatio*1.38))));
    if(globe.width!==s)globe.width=globe.height=s;
    const r=s*.467*zoom,m=s/2, c=Math.cos(lat*rad),d=Math.sin(lat*rad);
@@ -84,6 +94,7 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
    const project=(a,b)=>{const [x,y,z]=orthographic(a,b,lon,lat);return [m+x*r,m+y*r,z]};
    const W=field.clientWidth,H=field.clientHeight;
    const lines=[];
+   targets.clear();
    const slots=[[0,.40],[1,.27],[0,.84],[1,.56],[0,.18],[0,.63],[1,.81]];
    regions.forEach(([a,b,col,poly],i)=>{
      const [x,y,z]=project(a,b),pin=pins[i];
@@ -91,20 +102,23 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
      pin.hidden=!shown;
      if(!shown)return;
      const hot=active===i;
-     ctx.beginPath();
+     const shape=new Path2D();
      const edge=poly.map(([lng,phi])=>project(lng,phi));
      const [a0,b0]=edge.at(-1);
-     ctx.moveTo((a0+edge[0][0])/2,(b0+edge[0][1])/2);
+     shape.moveTo((a0+edge[0][0])/2,(b0+edge[0][1])/2);
      edge.forEach(([u,v],j)=>{
        const [p,q]=edge[(j+1)%edge.length];
-       ctx.quadraticCurveTo(u,v,(p+u)/2,(q+v)/2);
+       shape.quadraticCurveTo(u,v,(p+u)/2,(q+v)/2);
      });
-     ctx.closePath();
+     shape.closePath();
+     targets.set(i,{shape,x,y});
+     const coords=edge.map(([u,v])=>[W/2+(u-m)*H/s,v*H/s].join(',')).join(' ');
+     lines.push(`<polygon data-contour="${i}" opacity="${lit===i?1:0}" points="${coords}" stroke="#fff4c4" stroke-dasharray="3 4" stroke-width="2" fill="${col}" fill-opacity=".29"/>`);
      const tint=ctx.createRadialGradient(x,y,0,x,y,s*.08*zoom);
      tint.addColorStop(0,col+(hot?'ca':'87'));tint.addColorStop(1,col+'24');
-     ctx.fillStyle=tint;ctx.shadowColor=col;ctx.shadowBlur=s*(hot?.022:.008);ctx.fill();
-     ctx.shadowBlur=0;ctx.strokeStyle='#1f2c2899';ctx.lineWidth=s*.004;ctx.stroke();
-     ctx.lineWidth=s*(hot?.004:.002);ctx.strokeStyle=hot?'#fff8df':col;ctx.stroke();
+     ctx.fillStyle=tint;ctx.shadowColor=col;ctx.shadowBlur=s*(hot?.022:.008);ctx.fill(shape);
+     ctx.shadowBlur=0;ctx.strokeStyle='#1f2c2899';ctx.lineWidth=s*.004;ctx.stroke(shape);
+     ctx.lineWidth=s*(hot?.004:.002);ctx.strokeStyle=hot?'#fff8df':col;ctx.stroke(shape);
      const [side,top]=slots[i],X=W/2+(x-m)*H/s,Y=y*H/s;
      const end=side?W*.93:W*.07,bend=side?W*.73:W*.27;
      const path=`M${X} ${Y} L${bend} ${H*top} H${end}`;
@@ -116,7 +130,7 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
  }
  function stop(){cancelAnimationFrame(frame);frame=null}
  function focus(target,index=-1){
-   stop();active=index;drag=null;
+   stop();highlight(-1);active=index;drag=null;
    pins.forEach((p,i)=>p.setAttribute('aria-pressed',String(i===index)));
    const a=lon,b=lat,k=zoom,turn=turnDistance(a,target[0]);
    let start;
@@ -131,12 +145,33 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
    frame=requestAnimationFrame(step);
  }
  function move(delta){focus([lon+delta,lat,1])}
+ // Prefer the actual projected contour. The halo only extends the target
+ // on small displays and never overrides a neighbouring polygon.
+ function hit(e){
+   const b=globe.getBoundingClientRect(),k=globe.width/b.width;
+   const x=(e.clientX-b.left)*k,y=(e.clientY-b.top)*k;
+   if(Math.hypot(x-globe.width/2,y-globe.height/2)>globe.width*.467)return -1;
+   let distance=19*k,nearest=-1;
+   for(const [id,t] of targets){
+     if(ctx.isPointInPath(t.shape,x,y))return id;
+     const d=Math.hypot(t.x-x,t.y-y);
+     if(d<distance){nearest=id;distance=d}
+   }
+   return nearest;
+ }
+ pins.forEach((p,i)=>{
+   for(const type of ['pointerenter','focus'])on(p,type,()=>highlight(i));
+   for(const type of ['pointerleave','blur'])on(p,type,()=>highlight(-1));
+ });
+ on(globe,'pointerleave',()=>highlight(-1));
  on(globe,'pointerdown',e=>{
+   highlight(-1);
    stop();globe.setPointerCapture(e.pointerId);
    drag={x:e.clientX,y:e.clientY,a:lon,b:lat,id:e.pointerId};
  });
  on(globe,'pointermove',e=>{
-   if(!drag||drag.id!==e.pointerId)return;
+   if(!drag){if(!frame)highlight(hit(e));return}
+   if(drag.id!==e.pointerId)return;
    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
    if(!drag.moved&&Math.hypot(dx,dy)<5)return;
    drag.moved=true;
@@ -144,18 +179,12 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
    if(!frame)frame=requestAnimationFrame(()=>{frame=null;paint(true)});
  });
  on(globe,'pointerup',e=>{
-   if(!drag)return;
+   if(!drag||drag.id!==e.pointerId)return;
    if(!drag.moved){
-     const rect=globe.getBoundingClientRect();
-     const x=(e.clientX-rect.left)/rect.width-.5,y=(e.clientY-rect.top)/rect.height-.5;
-     let distance=.052,id=-1;
-     regions.forEach(([a,b],i)=>{
-       const [u,v,z]=orthographic(a,b,lon,lat),delta=Math.hypot(u*.467*zoom-x,v*.467*zoom-y);
-       if(visible(i)&&z>0&&delta<distance){distance=delta;id=i}
-     });
+     const id=hit(e);
      if(id>=0)select(id);
    }
-   if(drag.moved){stop();paint()}
+   if(drag?.moved){stop();paint()}
    drag=null;
  });
  on(globe,'pointercancel',()=>{drag=null;stop();paint()});
@@ -163,8 +192,15 @@ export function sphere(field,coast,{visible,select,signal,still,lightweight,init
    const dx=e.key==='ArrowRight'?30:e.key==='ArrowLeft'?-30:0;
    if(dx||e.key==='Home'){e.preventDefault();dx?move(dx):select(-1)}
  });
- const watch=new ResizeObserver(()=>paint());watch.observe(field);
+ let previousSize='';
+ function resize(){
+   const key=field.clientWidth+'x'+field.clientHeight;
+   if(key===previousSize||!field.clientHeight)return;
+   previousSize=key;paint();
+ }
+ const watch=new ResizeObserver(resize);watch.observe(field);
  signal.addEventListener('abort',()=>{stop();watch.disconnect()},{once:true});
- paint();
+ pins.forEach((p,i)=>p.setAttribute('aria-pressed',String(i===active)));
+ resize();
  return {move,reset:()=>focus(base),focus(i){focus([...regions[i].slice(0,2),1.68],i)},position:()=>[lon,lat,zoom],cancel:stop};
 }

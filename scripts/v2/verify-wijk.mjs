@@ -132,3 +132,28 @@ test('Arrival, orbit, descent and reader have explicit return journeys',()=>{
    assert.ok(Math.abs(transit(neutral,site,i,.999).zoom-end.zoom)<1e-6);
  }
 });
+
+import {gallery} from '../../v2/wijk/art.mjs';
+test('The six thresholds carry distinct, local illustrations into their rooms',()=>{
+ const rooms=ids.slice(1).map((_,i)=>gallery(i+1));
+ assert.equal(new Set(rooms).size,6);
+ for(const room of rooms){
+   assert.match(room,/class="gallery" aria-hidden="true"/);
+   assert.doesNotMatch(room,/undefined|NaN|https?:|<script|<image/);
+ }
+ assert.match(rooms[1],/fill="url\(#stack\)"/);
+});
+test('Close approaches aim at the actual front door in both layouts and preserve depth at rest',()=>{
+ for(const [w,h] of [[390,844],[1440,920]]){
+   const {sites}=layout(w,h);
+   assert.equal(camera(w,h,neutral).inverseDepth,1/110);
+   for(const [i,[x,z,a]] of sites.entries()){
+     if(!i)continue;
+     const pose=transit(neutral,sites[i],i,1);
+     const cam=camera(w,h,pose);
+     const [u,v]=cam.project(x+3.6*Math.sin(a),2.08,z+3.6*Math.cos(a));
+     assert.ok(Math.hypot(u-w/2,v-h/2)<.01);
+     assert.ok(cam.inverseDepth>.15);
+   }
+ }
+});
