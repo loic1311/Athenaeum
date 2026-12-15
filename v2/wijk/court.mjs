@@ -176,6 +176,7 @@ export function mount(root,env){
    },60000);
    return live.ready;
  }
+ view.focus({preventScroll:true});
  if(!page){root.dataset.mode='plan';clean.ready=showZone()}
  else{
    current=idx;
@@ -183,7 +184,6 @@ export function mount(root,env){
      if(!closed){view.innerHTML='<p style="padding:2em">Dit onderdeel kon niet laden. <a href="#wijk">Terug naar de wijk</a></p>';note('Probeer het opnieuw zodra de verbinding is hersteld.');console.error(error)}
    });
  }
- view.focus({preventScroll:true});
  return clean;
 }
 
@@ -224,7 +224,20 @@ export function navigate(root,env,previous){
  function escape(e){if(e.key==='Escape'){finish();e.stopPropagation()}}
  function clean(){closed=true;finish();(remove||previous)?.()}
  clean.finish=finish;
- if(animate&&document.startViewTransition){
+ // At a doorway the destination already fills the frame. Mount it
+ // synchronously and animate only the furnishings, avoiding an empty GPU
+ // snapshot between the final WebGL paint and the new interactive layer.
+ if(animate&&kind==='enter'&&ids.slice(1).includes(env.path[1])&&root.querySelector('.threshold .gallery')){
+   update();
+   html.dataset.journey=kind;
+   document.addEventListener('keydown',escape,true);
+   const actions=['.wall','.shelf'].map((selector,i)=>root.querySelector(selector)?.animate?.([
+     {opacity:0,transform:'translateY('+(i?32:14)+'px) scale(.96)'},
+     {opacity:1,transform:'none'}
+   ],{duration:540,delay:i*90,easing:'cubic-bezier(.2,.6,.22,1)',fill:'backwards'})).filter(Boolean);
+   transition={skipTransition(){actions.forEach(a=>a.cancel())}};
+   Promise.allSettled(actions.map(a=>a.finished)).then(end);
+ }else if(animate&&document.startViewTransition){
    html.dataset.journey=kind;
    document.addEventListener('keydown',escape,true);
    transition=document.startViewTransition(update);

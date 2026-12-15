@@ -47,7 +47,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      const W=Math.round(w*ratio),H=Math.round(h*ratio);
      if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H}
      render.draw(cam,light);
-     if(running)return;
+     if(running||host.classList.contains('moving'))return;
      const origin=bed.getBoundingClientRect().top;
      const min=Math.max(10,(host.querySelector('.hud')?.getBoundingClientRect().bottom??0)-origin+11);
      const max=Math.min(h-34,(host.querySelector('.cam')?.getBoundingClientRect().top??h)-origin-38);
@@ -101,7 +101,8 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
    // A GPU-less browser can take hundreds of milliseconds per redraw. Render the
    // wider scene once and run the change in field of view on the compositor.
    if(render.software&&canvas.animate&&quality!=='high'){
-     const [x,y]=cam.project(sites[i][0],2.2,sites[i][1]);
+     const [sx,sz,a]=sites[i];
+     const [x,y]=cam.project(sx+3.6*Math.sin(a),2.2,sz+3.6*Math.cos(a));
      const outbound=i===0;
      if(outbound)draw({...pose,zoom:pose.zoom*.48});
      else draw();

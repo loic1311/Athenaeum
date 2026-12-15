@@ -37,7 +37,7 @@ export function camera(w,h,pose){
   }
   // Shorten the near range at the doorway so a tree or neighbouring
   // roof behind the visitor cannot hide the selected facade.
-  const approach=clamp(((pose.approach||0)-.5)*2,0,1);
+  const approach=clamp(((pose.approach||0)-.32)/.54,0,1);
   const inverseDepth=1/110+approach*approach*.18;
   return {project,axes,inverseDepth,scale:[2*scale/w,2*scale/h]};
 }

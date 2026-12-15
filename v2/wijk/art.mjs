@@ -75,20 +75,6 @@ export function mural(i){
  <g fill="${ink}">${subject}<path d="M0 205Q540 154 900 222L1200 178V240H0Z"/></g></svg>`;
 }
 
-// The endpapers use the proportions of the buildings. Only draw the open room.
-export function endpaper(i){
- const bays=i===2?5:i===4?3:7, step=600/bays;
- const arches=times(bays,n=>`<g transform="translate(${n*step} 0)">
- <path d="M4 168V87a${step/2-4} 53 0 0 1 ${step-8} 0V168M0 94h10m${step-20} 0h10M0 160h${step}"/>
- ${i===2?times(4,k=>`<path d="M12 ${94+17*k}h96" stroke-width="2"/>${times(12,j=>`<path d="M${15+j*8} ${93+17*k}v-${9+(j+k*3)%6}" stroke-width="5"/>`)}`):''}</g>`);
- const vault=times(11,k=>`<path d="M300 -115L${k*100-200} 335"/>`);
- const rings=times(6,k=>`<ellipse cx="300" cy="-105" rx="${140+55*k}" ry="${150+27*k}"/>`);
- const stars=times(86,k=>`<circle cx="${(k*133)%594}" cy="${30+k*197%844}" r="${k%4===0?2:1}" fill="currentColor"/>`);
- return `<svg class="leaf" viewBox="0 0 600 900" preserveAspectRatio="none" fill="none" stroke="currentColor" aria-hidden="true">
- <g opacity=".63">${i===3?stars:vault}${rings}</g>
- <g transform="translate(0 715)">${arches}<path d="M0 168h600M0 172h600M0 177h600"/></g></svg>`;
-}
-
 // A single, unlabelled stage behind the live controls. Local references only.
 // The same perspective is used inside the doorway and at the destination.
 export function gallery(index){
