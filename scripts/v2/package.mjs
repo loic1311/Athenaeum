@@ -18,6 +18,14 @@ if(lesson.schemaVersion>=3){
   if(!report.technical || report.revision!==matrix.didactics?.[lesson.id]?.revision)throw Error('Herbouw de dekkingsmatrix');
   lesson.coverage=report.rows.map(({id,gaps,variants})=>({id,gaps,variants}));
   lesson.reviewed=report.ai;
+  const material=await readFile(join(folder,'dag'+suffix+'.private.json'),'utf8')
+    .catch(e=>{if(e.code!=='ENOENT')throw e});
+  if(material){
+    lesson.daily=JSON.parse(material);
+    if(lesson.daily.revision!==report.revision)throw Error('Verouderde kenniskaarten');
+    const {library}=await import('../../v2/daily/praeceptor.mjs');
+    library([lesson]);
+  }
 }
 const read = file=>readFile(new URL(file,web),'utf8');
 const progress=(await read('progress.mjs')).replace(/^import .*$/m,'').replace(/^export /gm,'');

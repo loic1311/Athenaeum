@@ -1,0 +1,164 @@
+import {day,score,points} from '../paideia/course.mjs';
+
+export const gaps=[1,3,7,14,30,90];
+const keyOf=k=>k.id+'@'+k.version;
+export const dayKey=ms=>{const d=new Date(ms);return [d.getFullYear(),d.getMonth()+1,d.getDate()].join('-')};
+export function streak(times,now){
+  const dates=new Set(times.filter(t=>t<=now).map(dayKey));
+  const d=new Date(now);
+  if(!dates.has(dayKey(now)))d.setDate(d.getDate()-1);
+  let n=0;
+  while(dates.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+export function replay(courses,logs,observations,now,intervals=gaps){
+  if(!intervals.length||intervals.some((g,i)=>!Number.isSafeInteger(g)||g<1||g>3650||(i&&g<=intervals[i-1])))throw Error('Ongeldig interval');
+  const skills=new Map(),attempts=[],exams=[],seen=new Set(),days=[],exposure=new Map(),uses=new Map(),families=new Map(),levelsUsed=new Map();
+  const coursesById=new Map(courses.map(c=>[c.id,c]));
+  for(const c of courses){
+    for(const k of c.knowledge){
+      const id=keyOf(k);
+      if(!skills.has(id))skills.set(id,{...k,id,original:k.id,intro:false,count:0,self:0,errors:0,success:0,
+        evidence:0,weak:false,due:0,last:0,independent:0,mastered:false,variants:new Set(),applied:false});
+    }
+    const bank=new Map(c.questions.map(q=>[q.id,q]));
+    const components=new Map(c.knowledge.map(k=>[k.id,keyOf(k)]));
+    for(const a of logs.get(c.id)||[]){
+      if(!a||!Number.isSafeInteger(a.time)||a.time<0||a.time>now||a.lesson&&a.lesson!==c.id||
+         a.release&&a.release!==c.version||a.eid&&seen.has(a.eid))continue;
+      if(a.eid)seen.add(a.eid);
+      if(a.read){
+        const unit=c.units.find(u=>u.id===a.unit);if(!unit)continue;
+        days.push(a.time);
+        for(const k of c.knowledge)if(unit.paragraphs.some(p=>k.paragraphs.includes(p.id)))skills.get(keyOf(k)).intro=true;
+        continue;
+      }
+      const q=bank.get(a.question);
+      if(!q||q.version!==a.version||a.unit!==q.unit||!!q.exam!==(a.exam!=null)||a.component!==q.component||
+         a.self!==!(q.options||q.sequence)||a.level!==q.level||points(q)!==a.max)continue;
+      try{if(score(q,a.answer,a.ratings)!==a.earned)continue}catch{continue}
+      const ids=q.knows.map(id=>components.get(id));
+      if(a.skills&&JSON.stringify(a.skills.map(([k,v])=>k+'@'+v))!==JSON.stringify(ids))continue;
+      days.push(a.time);
+      (q.exam?exams:attempts).push({a,q,ids,c});
+    }
+  }
+  for(const e of observations){
+    const course=coursesById.get(e.lesson);
+    if(!course||e.release!==course.version||e.time>now||!['read','marked'].includes(e.kind))continue;
+    for(const id of e.skills)if(skills.has(id))skills.get(id).intro=true;
+    days.push(e.time);exposure.set(e.card,Math.max(exposure.get(e.card)||0,e.time));
+  }
+  attempts.sort((x,y)=>x.a.time-y.a.time||String(x.a.eid).localeCompare(String(y.a.eid)));
+  for(const {a,q,ids} of attempts){
+    for(const [map,id] of [[uses,q.id],[families,q.family],[levelsUsed,q.level]])map.set(id,(map.get(id)||0)+1);
+    for(const id of ids){
+      const k=skills.get(id);if(!k)continue;
+      k.intro=true;k.count++;k.last=a.time;
+      if(a.self){k.self++;k.due=k.due||a.time+day;continue}
+      if(a.earned!==a.max||a.hint){
+        if(a.earned!==a.max)k.errors++;
+        k.weak=true;k.success=0;k.mastered=false;k.applied=false;k.variants.clear();
+        k.due=a.time+(k.errors>=2?day/4:day);continue;
+      }
+      k.independent++;
+      // Multiple choices in one sitting do not manufacture delayed evidence.
+      if(!k.evidence||a.time-k.evidence>=day){
+        k.evidence=a.time;k.success++;k.variants.add(q.family||q.id);
+        if(q.level>=3)k.applied=true;
+        k.weak=false;
+        k.mastered=k.success>=3&&k.applied&&k.variants.size>=2;
+        k.due=a.time+day*intervals[Math.min(intervals.length-1,k.success-1)];
+      }
+    }
+  }
+  const all=[...skills.values()];
+  return {skills,attempts,exams,days,exposure,uses,families,levelsUsed,
+    due:all.filter(k=>k.due&&k.due<=now),weak:all.filter(k=>k.weak),
+    last:attempts.at(-1)?.q.id,now};
+}
+
+// Each editorial range addresses original paragraphs. No duplicated text or answer key.
+export function library(courses){
+  const cards=[],used=new Set(),texts=new Set();
+  for(const c of courses){
+    const refs=new Map(c.sources.map(s=>[s.id,s]));
+    const units=new Map(c.units.map(u=>[u.id,u]));
+    const pack=c.daily;
+    if(!pack||pack.lesson!==c.id||pack.release!==c.version||!pack.version||!pack.revision||
+       !c.reviews.some(r=>r.revision===pack.revision&&r.accepted))throw Error('Controleer de lesrevisie');
+    const byUnit=new Map();
+    for(const q of c.questions)if(q.exam===false){
+      if(!byUnit.has(q.unit))byUnit.set(q.unit,[]);
+      byUnit.get(q.unit).push(q);
+    }
+    for(const block of pack.series){
+      const u=units.get(block.unit);
+      if(!u||!block.parts.length)throw Error('Onbekend onderdeel');
+      const goals=new Set(u.components.map(g=>g.id));
+      for(const [i,part] of block.parts.entries()){
+        const id=[c.id,c.version,pack.version,u.id,part.id].join('/');
+        const ps=part.refs.map(ref=>u.paragraphs.find(p=>p.id===ref));
+        if(!part.id||!part.title||used.has(id)||!ps.length||ps.some(p=>!p||!p.refs.length||p.refs.some(ref=>!refs.get(ref)?.entry)))throw Error('Onvolledige kaart');
+        const norm=ps.map(p=>p.text).join('').toLowerCase().replace(/[^\p{L}\d]/gu,'');
+        if(!norm||texts.has(norm))throw Error('Dubbele tekst');
+        texts.add(norm);used.add(id);
+        const ks=c.knowledge.filter(k=>k.paragraphs.some(pid=>part.refs.includes(pid))&&k.goals.some(g=>goals.has(g)));
+        const pool=(byUnit.get(u.id)||[]).filter(q=>q.knows.some(k=>ks.some(x=>x.id===k)));
+        if(!ks.length||ks.some(k=>!k.version)||!pool.length)throw Error('Ontbrekende oefenkoppeling');
+        const sources=[...new Set(ps.flatMap(p=>p.refs))].map(r=>refs.get(r));
+        cards.push({id,c,u,part,ps,ks,skills:ks.map(keyOf),pool,sources,block,i,
+          seconds:Math.ceil(ps.reduce((n,p)=>n+p.text.split(/\s+/).length,0)/3)+12});
+      }
+    }
+  }
+  return cards;
+}
+export function choose(card,state,deep=false,avoid=''){
+  const {skills,now,uses,families,levelsUsed}=state;
+  const ranked=card.pool.filter(q=>!q.exam&&(deep?!q.options&&!q.sequence:q.options||q.sequence));
+  function weight(q){
+    const ks=card.ks.filter(k=>q.knows.includes(k.id)).map(k=>skills.get(keyOf(k)));
+    const need=ks.some(k=>k.weak),target=deep?4:need?1:ks.some(k=>k.independent)?3:1;
+    return (q.id===avoid||q.id===state.last?10000:0)+Math.abs(q.level-target)*4+
+      Math.min(10,uses.get(q.id)||0)*7+Math.min(6,families.get(q.family)||0)*2+
+      Math.min(5,levelsUsed.get(q.level)||0)-15*Number(need)-12*Number(ks.some(k=>k.due&&k.due<=now))-
+      3*Number(ks.every(k=>!k.count))+q.knows.filter(k=>!card.ks.some(x=>x.id===k)).length*2;
+  }
+  return ranked.map(q=>({q,w:weight(q)})).sort((x,y)=>x.w-y.w)[0]?.q;
+}
+export function plan(cards,state,{minutes=5,mode='daily',focus='',saved=[],priority=false,review=50,first=''}={}){
+  const {now,skills,exposure}=state;
+  const available=new Set([...skills.values()].filter(k=>k.intro).map(k=>k.original));
+  let budget=60*minutes;
+  const items=[];
+  const rows=cards.map((card,index)=>{
+    const ks=card.skills.map(k=>skills.get(k));
+    const q=choose(card,state);
+    const due=ks.some(k=>k.due&&k.due<=now),weak=ks.some(k=>k.weak);
+    const recent=exposure.get(card.id)||0;
+    const needs=new Set(ks.flatMap(k=>k.requires).filter(k=>!card.ks.some(x=>x.id===k)));
+    const fresh=!recent&&ks.some(k=>!k.intro);
+    const reason=weak?'Eerder lastig':due?'Herhaling voorzien':priority&&saved.includes(card.id)?'Bewaard inzicht':fresh?'Nieuw onderwerp':'Verder oefenen';
+    const rank=(card.id===first?-10000:0)+(weak?-28:due?-20:0)+(focus&&focus!==card.c.id?14:0)+
+      (priority&&saved.includes(card.id)?-9:0)+(recent?20:0)+(fresh?-4:0)+index*.01;
+    return {card,rank,reason,q,needs,fresh,review:weak||due,seen:ks.some(k=>k.intro),cost:card.seconds+(q?.sequence?55:30)};
+  }).filter(r=>r.q&&(mode!=='review'||r.seen)&&(mode!=='discover'||r.fresh));
+  let reviewed=0;
+  while(rows.length&&budget>0){
+    const wantReview=reviewed<(items.length+1)*(review/100);
+    const weight=r=>r.rank+([...r.needs].some(n=>!available.has(n))?45:0)+
+      (mode==='daily'&&r.review!==wantReview?38:0)+(items.at(-1)?.unit===r.card.u.id?5:0);
+    const candidates=rows.filter(r=>!items.length||r.cost<=budget).sort((x,y)=>weight(x)-weight(y));
+    if(!candidates.length)break;
+    const r=candidates[0],{card,q}=r;
+    const missing=[...r.needs].filter(k=>!available.has(k));
+    items.push({id:card.id,unit:card.u.id,question:q.id,version:q.version,seconds:r.cost,
+      reason:missing.length?'Met voorkennis':r.reason,missing});
+    if(r.review)reviewed++;
+    for(const k of card.ks)available.add(k.id);
+    budget-=r.cost;
+    for(let i=rows.length-1;i>=0;i--)if(rows[i]===r||rows[i].q.id===q.id)rows.splice(i,1);
+  }
+  return items;
+}

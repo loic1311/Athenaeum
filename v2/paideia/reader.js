@@ -4,8 +4,8 @@ const course = validate(JSON.parse($('data').textContent));
 const {units,questions,sources} = course;
 const main = $('content');
 const roman = ['I','II','III','IV','V'];
-const profile=new URLSearchParams(location.search).get('profiel')||'lokaal';
-const prefix = 'athenaeum/paideia/local/'+course.id+'/'+course.version+'/'+(profile==='lokaal'?'':'profiel/'+encodeURIComponent(profile)+'/');
+const profile=window.frameElement?.dataset?.studyProfile||new URLSearchParams(location.search).get('profiel')||'lokaal';
+const prefix=progressKey(course,profile);
 const refs = new Map(sources.map(s=>[s.id,s]));
 const byQuestion=new Map(questions.map(q=>[q.id,q]));
 const question = id=>byQuestion.get(id);
@@ -39,7 +39,15 @@ if(attempt&&(!Array.isArray(attempt.ids)||!Number.isInteger(attempt.index)||atte
 }
 if(!pending||typeof pending!=='object'||Array.isArray(pending)){warn();pending={};}
 function log(data) {
-  events.push({time:Date.now(),...data});
+  const previous=events;
+  if(!memory)try{
+    const fresh=JSON.parse(localStorage.getItem(prefix+'events')||'[]');
+    if(Array.isArray(fresh)&&fresh.length>=events.length)events=fresh;
+    else warn();
+  }catch{warn()}
+  if(memory)events=previous;
+  events.push(data.question?attemptEvent(course,profile,question(data.question),data.answer,data):
+    {eid:eventId(),profile,lesson:course.id,release:course.version,time:Date.now(),...data});
   persist('events',events);
   navigation();
 }
@@ -132,7 +140,7 @@ function overview() {
   for(const [i,u] of units.entries())main.append(fold(number(i)+'   '+u.title,p(u.objective),btn('Open onderdeel',()=>study(u))));
   main.append(p('Ontwikkelversie '+course.version+(course.reviewed?' · AI-review geregistreerd.':' · Redactionele controle open.')+' Onafhankelijke menselijke beoordeling staat open.','small'));
 }
-function study(u) {
+function study(u,preferred) {
   page('Les',u.id);
   const i=units.indexOf(u), next=units[i+1];
   main.append(kicker(course.period+'   /   '+number(i)+' van '+units.length),el('h1',u.title),
@@ -161,7 +169,7 @@ function study(u) {
   const practiceBox=el('section');
   main.append(practiceBox);
   const run=q=>exercise(practiceBox,q,()=>{run(select(practice(u),events));practiceBox.scrollIntoView();});
-  run(practice(u).find(q=>pending['oefen/'+q.id] || read('draft/oefen/'+q.id,null)!=null)??select(practice(u),events));
+  run(practice(u).find(q=>q.id===preferred)??practice(u).find(q=>pending['oefen/'+q.id] || read('draft/oefen/'+q.id,null)!=null)??select(practice(u),events));
   main.append(group(btn(next?'Gelezen · volgende  →':'Gelezen · naar de toets  →',()=>{
     log({read:true,unit:u.id});if(next)study(next);else exam();
   },'primary'),btn('Overzicht',overview)));
@@ -374,7 +382,7 @@ function historyView(start){
       const payload=JSON.parse(await file.files[0].text());
       const plan=transferAttempts(course,payload,profile,events,true);
       importBox.append(p((payload.profile?'Profiel '+profile:'Oud bestand zonder profiel. Bevestig dat dit jouw werk is voor '+profile)+
-        ' · '+plan.added+' toevoegen · '+plan.skipped+' overslaan.'));
+        ' · '+plan.added+' toevoegen · '+plan.skipped+' overslaan · '+plan.conflicts+' conflicten.'));
       if(plan.added)importBox.append(btn('Bevestig overdracht',()=>{
         events=plan.events;persist('events',events);historyView();
       }));
@@ -408,5 +416,5 @@ $('jump').onchange=e=>e.target.value?study(unit(e.target.value)):overview();
 $('back').hidden=location.hostname!=='127.0.0.1';
 document.title=course.title+' · Athenaeum';
 if(profile!=='lokaal')$('back').href='/?profiel='+encodeURIComponent(profile);
-const initialUnit=unit(location.hash.slice(1));
-if(initialUnit)study(initialUnit);else overview();
+const initialUnit=unit(window.frameElement?.dataset?.studyUnit||location.hash.slice(1));
+if(initialUnit)study(initialUnit,window.frameElement?.dataset?.studyQuestion);else overview();

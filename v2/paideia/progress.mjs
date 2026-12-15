@@ -1,28 +1,68 @@
 import {score,points} from './course.mjs';
-// Old exports lack a profile. They need a deliberate, explicitly scoped import.
-// Only finished attempts are transferable. Drafts and assessments stay in their own version.
-export function transferAttempts(course, payload, profile, history, allowLegacy=false) {
-  if(!profile || payload?.id!==course.id || !Array.isArray(payload.events) ||
-    (!payload.profile ? !allowLegacy : payload.profile!==profile) || !payload.version)
+
+export function progressKey(course,profile) {
+  if(!profile)throw Error('Profiel ontbreekt');
+  return 'athenaeum/paideia/local/'+course.id+'/'+course.version+'/'+
+    (profile==='lokaal'?'':'profiel/'+encodeURIComponent(profile)+'/');
+}
+export function eventId(){
+  if(globalThis.crypto.randomUUID)return crypto.randomUUID();
+  return [...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+export function attemptEvent(course,profile,q,answer,{ratings,hint=false,exam=null,time=Date.now(),id=eventId()}={}){
+  if(!profile||!!q.exam!==(exam!==null))throw Error('Verkeerd profiel of vraagtype');
+  const self=!(q.sequence||q.options);
+  return {eid:id,profile,lesson:course.id,release:course.version,time,question:q.id,
+    version:q.version,unit:q.unit,component:q.component,level:q.level,family:q.family,
+    skills:(q.knows||[]).map(k=>[k,course.knowledge.find(x=>x.id===k).version]),
+    answer,ratings:self?ratings:undefined,hint,earned:score(q,answer,ratings),max:points(q),self,exam};
+}
+// Compare the original evidence, not import provenance or derived totals.
+function fingerprint(a){
+  return JSON.stringify([a.time,a.question,a.version,a.answer,a.ratings??null,a.exam??null,!!a.hint]);
+}
+export function transferAttempts(course,payload,profile,history,allowLegacy=false) {
+  if(!profile||payload?.id!==course.id||!Array.isArray(payload.events)||
+    (!payload.profile?!allowLegacy:payload.profile!==profile)||!payload.version)
     throw Error('Verkeerd profiel, bestandsformaat of les');
   const bank=new Map(course.questions.map(q=>[q.id,q]));
-  const known=new Set(history.map(a=>JSON.stringify([a.time,a.question,a.version])));
+  const known=new Map(),legacy=new Set(),prints=new Set();
+  for(const a of history){
+    const fp=fingerprint(a);
+    if(a.eid)known.set(a.eid,fp);else legacy.add(fp);
+    prints.add(fp);
+  }
   const added=[];
-  let skipped=0;
+  let skipped=0,conflicts=0;
   for(const a of payload.events){
     const q=bank.get(a?.question);
-    const key=JSON.stringify([a?.time,a?.question,a?.version]);
-    if(!q || q.version!==a.version || q.unit!==a.unit || a.component!==q.component ||
-      q.level!==a.level || !Number.isSafeInteger(a.time)||a.time<0||a.time>Date.now()||known.has(key) ||
-      (payload.version!==course.version && !course.compatible?.[payload.version]?.includes(q.id)) ||
-      !(a.exam==null || Number.isSafeInteger(a.exam))) {skipped++;continue;}
-    const self=!(q.sequence||q.options);
-    let earned;
-    try{earned=score(q,a.answer,a.ratings);}catch{skipped++;continue;}
-    if(a.earned!==earned || a.max!==points(q) || a.self!==self){skipped++;continue;}
-    known.add(key);
-    added.push({time:a.time,question:q.id,unit:q.unit,component:q.component,level:q.level,version:q.version,
-      answer:a.answer,ratings:self?a.ratings:undefined,earned,max:a.max,self,exam:a.exam??null,from:payload.version});
+    if(!q||q.version!==a.version||q.unit!==a.unit||a.component!==q.component||
+      q.level!==a.level||!Number.isSafeInteger(a.time)||a.time<0||a.time>Date.now()||
+      (payload.version!==course.version&&!course.compatible?.[payload.version]?.includes(q.id))||
+      !(a.exam==null||Number.isSafeInteger(a.exam))||(a.hint!=null&&typeof a.hint!=='boolean')||
+      (a.profile!=null&&a.profile!==profile)||(a.lesson!=null&&a.lesson!==course.id)||
+      (a.release!=null&&a.release!==payload.version)||
+      (a.eid!=null&&(typeof a.eid!=='string'||!/^[-a-zA-Z0-9]{1,90}$/.test(a.eid)))){
+      skipped++;continue;
+    }
+    const fp=fingerprint(a);
+    if(a.eid&&known.has(a.eid)){
+      if(known.get(a.eid)!==fp)conflicts++;
+      skipped++;continue;
+    }
+    if((a.eid?legacy:prints).has(fp)){skipped++;continue}
+    let record;
+    try{
+      record=attemptEvent(course,profile,q,a.answer,{ratings:a.ratings,hint:!!a.hint,
+        exam:a.exam??null,time:a.time,id:a.eid||eventId()});
+    }catch{skipped++;continue}
+    if(a.earned!==record.earned||a.max!==record.max||a.self!==record.self||
+      (a.skills&&JSON.stringify(a.skills)!==JSON.stringify(record.skills))){
+      skipped++;continue;
+    }
+    known.set(record.eid,fp);prints.add(fp);
+    if(!a.eid)legacy.add(fp);
+    added.push({...record,from:payload.version});
   }
-  return {events:[...history,...added].sort((a,b)=>a.time-b.time),added:added.length,skipped};
+  return {events:[...history,...added].sort((a,b)=>a.time-b.time),added:added.length,skipped,conflicts};
 }
