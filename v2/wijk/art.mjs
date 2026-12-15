@@ -88,3 +88,64 @@ export function endpaper(i){
  <g opacity=".63">${i===3?stars:vault}${rings}</g>
  <g transform="translate(0 715)">${arches}<path d="M0 168h600M0 172h600M0 177h600"/></g></svg>`;
 }
+
+// A single, unlabelled stage behind the live controls. Local references only.
+// The same perspective is used inside the doorway and at the destination.
+export function gallery(index){
+ const [shade,stone,light]=[
+   [],['#12343f','#518886','#ffe4ae'],['#281518','#995932','#ffbf62'],
+   ['#091e38','#345c87','#94e8ff'],['#30162b','#944337','#ffad61'],
+   ['#151f31','#515d71','#e8d8ae'],['#152625','#756043','#ffcf80']
+ ][index];
+ const library=index===2,studio=index===6,night=index===3,story=index===4;
+ const lights=times(90,j=>`<circle cx="${j*193%1440}" cy="${(j*337)%675}" r="${1+(j%3)*.5}" opacity=".${2+j%7}"/>`);
+ const bookcase=`<pattern id="stack" width="154" height="58" patternUnits="userSpaceOnUse">
+ <rect width="154" height="58" fill="#24191b"/>
+ ${times(14,j=>`<g transform="translate(${j*11} 50)"><rect y="-${34+j*7%14+j%6}" width="10" height="${34+j*7%14+j%6}" rx="2" fill="${['#8f422e','#986839','#2c5050','#714138','#4e3541'][j%5]}"/><path d="M1 -28h8m-8 3h8M1 -6h8" stroke="#f8c779" opacity=".65"/></g>`)}
+ <path d="M0 52h154" stroke="#b57f49" stroke-width="4"/></pattern>`;
+ const arch=`<path id="opening" d="M-89 660V294a89 89 0 0 1 178 0V660Z"/>`;
+ const bays=times(7,j=>`<g transform="translate(${60+j*220})">
+ <use href="#opening" fill="url(#daybreak)" stroke="${shade}" stroke-width="20"/>
+ <use href="#opening" fill="none" stroke="${light}" opacity=".68" stroke-width="2"/>
+ ${library||studio&&j%2?`<rect x="-89" y="306" width="178" height="348" fill="url(#stack)"/>`:
+ `<path d="M0 202V660M-88 302H88M-88 495H88M-46 221V660M46 221V660" fill="none" stroke="${shade}" stroke-width="6"/>`}
+ <rect x="92" y="278" width="36" height="390" fill="url(#flute)"/>
+ <path d="M85 274h50M85 657h50" stroke="${stone}" stroke-width="19"/>
+ </g>`);
+ const lamps=times(6,j=>`<g transform="translate(${170+220*j} ${j%2?70:0})">
+ <path d="M0 0v266" stroke="#c08f54" stroke-width="2"/>
+ <circle cy="268" r="95" fill="url(#aura)"/>
+ <path d="M0 236l13 22-4 28-9 12-9-12-4-28Z" stroke="#f8ca87" stroke-width="3" fill="#fff3cd"/>
+ </g>`);
+ const object=[
+   '',`<path d="M-117 0Q-48 -24 0 1Q50 -24 117 0L92 -63Q49 -75 0 -45Q-50 -75 -92 -63Z" fill="#ead1a0"/><path d="M0 -44V0" stroke="#735236" stroke-width="3"/>`,
+   `<path d="M-99 -6h198m-188 -16H79m-171 -16H92m-159 -16H56" stroke="#d4ab72" stroke-width="14"/>`,
+   `<g transform="translate(0 -110) rotate(-23)" stroke="${light}" stroke-width="4" fill="none"><circle r="109"/><ellipse rx="43" ry="109"/><ellipse rx="130" ry="34"/><circle r="32" fill="url(#sun)" stroke="none"/></g>`,
+   `<path d="M-38 0q25 -27 6 -50Q-88 -99 -38 -132L-58 -155H58L38 -132Q88 -99 32 -50Q13 -27 38 0Z" fill="#361823" stroke="#e49c5b" stroke-width="4"/><path d="M-55 -106H55M-54 -77H54" stroke="#cb7442" stroke-width="11"/>`,
+   `<path d="M-86 -4h166L65 -25h-130Z" fill="#dfcead"/>`,
+   `<path d="M-105 -4h186L67 -34h-132Z" fill="#cfb580"/><path d="M-60 -20L76 -162Q80 -86 9 -67Z" fill="#eedbbc"/><path d="M-80 -4l150 -144" stroke="#bf955f" stroke-width="4"/>`
+ ][index];
+ return `<div class="gallery" aria-hidden="true" style="--stone:${stone};--shade:${shade}">
+ <svg viewBox="0 0 1440 880" preserveAspectRatio="xMidYMid slice">
+ <defs>${arch}${bookcase}
+ <linearGradient id="daybreak" x2="0" y2="1"><stop stop-color="${shade}"/><stop offset=".54" stop-color="${stone}"/><stop offset="1" stop-color="${light}"/></linearGradient>
+ <linearGradient id="flute"><stop stop-color="${shade}"/><stop offset=".28" stop-color="${stone}"/><stop offset=".34" stop-color="${light}"/><stop offset=".41" stop-color="${stone}"/><stop offset="1" stop-color="${shade}"/></linearGradient>
+ <radialGradient id="aura"><stop stop-color="${light}" stop-opacity=".85"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient>
+ <radialGradient id="sun"><stop stop-color="#fffad7"/><stop offset="1" stop-color="${light}"/></radialGradient>
+ </defs>
+ <rect width="1440" height="880" fill="${shade}"/>
+ <g fill="none" stroke="${stone}">${times(6,j=>`<ellipse cx="720" cy="-180" rx="${1030-j*125}" ry="${369-j*35}" stroke-width="${j%2?2:11}"/>`)}</g>
+ ${bays}
+ <rect y="664" width="1440" height="216" fill="url(#daybreak)" opacity=".55"/>
+ <g stroke="${shade}" stroke-width="2">${times(25,j=>`<path d="M${720+(j-12)*64} 664L${(j-12)*200+720} 950" opacity=".48"/>`)}
+ ${[680,710,760,837].map(y=>`<path d="M0 ${y}h1440"/>`).join('')}</g>
+ ${night||story?`<g fill="${light}">${lights}</g>`:''}
+ ${index===5?'':lamps}
+ <g transform="translate(357 673)"><ellipse cy="97" rx="226" ry="24" fill="${shade}" opacity=".8"/>
+ <path d="M-123 11h246v88h-246Z" fill="${shade}"/><path d="M-109 16h218v71h-218Z" fill="none" stroke="${stone}" stroke-width="4"/>
+ <path d="M-164 0h328l-8 14h-312Z" fill="${stone}"/><path d="M-162 0h324" stroke="${light}" stroke-width="3"/>${object}</g>
+ ${[-1,1].map(s=>`<g transform="translate(${720+s*533} 0)"><rect x="-46" width="92" height="768" fill="url(#flute)"/><path d="M-64 736H64M-76 779H76" stroke="${shade}" stroke-width="45"/><path d="M-68 752H68" stroke="${stone}" stroke-width="5"/></g>`).join('')}
+ <path d="M0 0H1440V350Q720 -207 0 350Z" fill="${shade}"/><path d="M0 350Q720 -207 1440 350" stroke="${stone}" stroke-width="11" fill="none"/>
+ <path d="M0 323Q720 -234 1440 323" stroke="${light}" opacity=".56" stroke-width="2" fill="none"/>
+ </svg></div>`;
+}

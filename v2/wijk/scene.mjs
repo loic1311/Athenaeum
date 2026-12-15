@@ -128,7 +128,7 @@ export function geometry(sites,states,palette,lite){
  start(1,sites[1]);
  F(0,0,11.3,6,5.51,0xf1d3a4,brick,6);
  F(-3.62,-.51,3.12,3,7.77,0xe4b884,brick,2);
- for(let i=-3;i<=3;i++)column(i*1.56,3.92,2.28,.68,.155);
+ for(let i=-3;i<=3;i++)if(i)column(i*1.56,3.92,2.28,.68,.155);
  B(0,3,3.81,10.72,.24,1.56,ivory);
  for(let i=-12;i<=12;i++)B(i*.413,3.22,4.49,.1,.51,.1,ivory);
  B(0,3.75,4.5,10.4,.11,.14,ivory);stairs(7.7,4.13);
@@ -143,12 +143,12 @@ export function geometry(sites,states,palette,lite){
  B(0,5.63,0,6.93,1.12,3.7,0xd2975c);
  B(0,6.74,0,8.48,1.58,5.24,0x793f2c,3,3.89,.34);
  B(0,8.33,0,4.3,.14,.35,brass);
- for(let i=-2;i<=2;i++)column(i*2.18,4,3.66,.68,.22);
+ for(let i=-2;i<=2;i++)if(i)column(i*2.18,4,3.66,.68,.22);
  B(0,4.33,3.99,10.65,.21,1.56,brass);
  B(0,4.52,3.86,10.91,1.18,1.98,0x7b3824,3,8.82,.24);stairs(6.26,4.28);
  start(5,sites[5]);
  F(0,0,12,6.2,4.31,0xdcc49d,slate,7,1);
- for(let i=-3;i<=3;i++)column(i*1.63,3.88,3.69,.67,.193);
+ for(let i=-3;i<=3;i++)if(i)column(i*1.63,3.88,3.69,.67,.193);
  B(0,4.36,3.63,11.5,.41,1.68,stone);
  B(0,4.74,3.39,11.52,1.45,2.14,slate,3,0,2.14);
  pediment(11.57,1.66,4.02,4.55,slate);stairs(9.73,4.44);
@@ -162,5 +162,37 @@ export function geometry(sites,states,palette,lite){
  }
  B(-3.74,5.18,-.97,.83,2.61,.89,brick);B(-3.74,7.68,-.97,1.1,.29,1.12,ash);
  stairs(4,3.45);
+ // Brass fanlights, recessed paired doors and enamelled pilasters.
+ sites.forEach((site,i)=>{
+   place(...site);
+   const z=[3.6,3.26,3.74,4.08,3.55,3.42,3.46][i];
+   const h=[4,2.2,2.25,3.4,3.3,3.4,2.42][i];
+   const ink=[copper,0x296979,0x723422,0x254371,0x842f28,slate,0x24574a][i];
+   g.arch(0,.68,z,1.94,h,brass);
+   g.arch(0,.68,z+.03,1.79,h-.09,glass);
+   for(const s of [-1,1]){
+     B(s*.44,.69,z+.08,.85,h-.83,.08,ink);
+     B(s*.087,1.4,z+.14,.042,.38,.07,brass,5);
+     if(lite)continue;
+     B(s*1.08,.7,z,.14,h-.5,.24,ivory);
+     for(const y of [.81,h-.34])B(s*.44,y,z+.13,.64,.04,.04,brass);
+     for(const x of [.13,.75])B(s*x,.81,z+.13,.032,h-1.11,.04,brass);
+   }
+   B(0,h-.12,z+.14,1.95,.09,.07,brass,5);
+   if(!lite)for(let k=0;k<7;k++){
+     const a=(k+.5)*Math.PI/7;
+     g.tri([0,h-.12,z+.11],[.78*Math.cos(a-.045),h-.12+.78*Math.sin(a-.045),z+.11],
+       [.78*Math.cos(a+.045),h-.12+.78*Math.sin(a+.045),z+.11],brass,5);
+   }
+ });
+ if(!lite){
+   // Paired benches face the water. Keep the radial paths open.
+   circle(8,(u,v,a)=>{
+     place(u*(radius-.8),v*(radius-.8),a);
+     for(const j of [-1,1])B(j*.68,.21,0,.17,.39,.45,ash);
+     for(let j=-1;j<2;j++)B(0,.6,j*.18,1.97,.1,.152,shade);
+     B(0,.7,.25,1.98,.31,.095,shade);
+   });
+ }
  return g.result();
 }

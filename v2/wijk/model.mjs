@@ -25,10 +25,10 @@ export function layout(w,h){
 }
 export function camera(w,h,pose){
   const narrow=layout(w,h).narrow;
-  const pitch=(narrow?.86:.644)+(pose.tilt||0);
+  const pitch=(narrow?.86:.644)+(pose.tilt||0)-(narrow?.216:0)*(pose.approach||0);
   const scale=Math.min(w/(narrow?42:72),h/(narrow?54:44))*pose.zoom;
   const a=Math.sin(pose.turn),b=Math.cos(pose.turn),s=Math.sin(pitch),c=Math.cos(pitch);
-  const eye=[pose.x,pose.y+(narrow?5.5:3.3),pose.z];
+  const eye=[pose.x,pose.y+(narrow?5.5-2.2*(pose.approach||0):3.3),pose.z];
   function axis(x,y,z){return [x,y,z,-x*eye[0]-y*eye[1]-z*eye[2]]}
   const axes=[axis(b,0,-a),axis(-a*s,c,-b*s),axis(a*c,s,b*c)];
   function project(x,y,z){
@@ -40,11 +40,12 @@ export function camera(w,h,pose){
 export function transit(pose,site,i,t){
   const [x,z]=site;
   const v=t*t*t*(10+t*(-15+6*t)),arc=4*v*(1-v);
-  const dst=i===0?{zoom:.38,x:0,y:0,z:0,turn:.14}:{zoom:3.1,x,y:.4,z:z+1.8,turn:site[2]};
+  const dst=i===0?{zoom:.38,x:0,y:0,z:0,turn:.14}:{zoom:7.6,x:x+3.6*Math.sin(site[2]),y:-1.22,z:z+3.6*Math.cos(site[2]),turn:site[2]};
   const at=Object.fromEntries(Object.keys(neutral).map(k=>[k,pose[k]+v*(dst[k]-pose[k])]));
-  at.tilt=(i===0?.52:-.235)*v;
-  if(i===0){at.z+=z*.42*arc;at.zoom+=arc*.38}
-  else {at.x-=x*.08*arc;at.y+=.8*arc}
+  at.tilt=(i===0?.65:-.29)*v;
+  if(i)at.approach=v;
+  if(i===0){at.z+=z*.78*arc;at.zoom+=arc*.97;at.tilt-=.24*arc}
+  else {at.x-=x*.04*arc;at.y+=1.17*arc;at.zoom-=arc*1.41}
   return at;
 }
 export function flight(duration,paint,done,request=requestAnimationFrame,stop=cancelAnimationFrame){

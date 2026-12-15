@@ -243,7 +243,7 @@ async function timeline(view,env,i){
  };
 }
 
-import {emblem,endpaper} from './art.mjs';
+import {emblem,gallery} from './art.mjs';
 function readLesson(view,env){
  const exam=env.path[4]==='toets';
  const {tab,local,profileCode}=env,c=local.courses.find(x=>x.id===tab);
@@ -347,7 +347,7 @@ export async function exhibit(view,env){
  if(idx===4)body=link('traditio','Alle cycli en verhalen','Bronnen en varianten')+'<h3>Kies een traditie</h3>'+['Egypte','Griekenland','Rome','Tenach','Christendom','Islam','Mesopotamië','Noords'].map((name,i)=>link('traditio/'+['egypte','griekenland','rome','tenach','christendom','islam','mesopotamie','noords'][i],name)).join('')+'<p>Leg per getuigenis vast wat de tekst verhaalt, welke praktijk elders is geattesteerd en hoe een onderzoeker die gegevens interpreteert.</p>';
  if(idx===5)body=link('toetsen','Beschikbare examens','Thematisch, wekelijks en maandelijks')+link('voortgang','Planning en resultaten','Studiegeschiedenis en voortgang')+link('dagles','Dagelijkse oefening')+local.courses.map(c=>link('wijk/paideia/les/'+c.id+'/toets',c.title,c.goals+' leerdoelen · '+c.exams+' voorbehouden toetsvragen · rubrieken en resultaten')).join('');
  if(idx===6)body=list([['scriptorium','Scriptorium','Schrijfomgeving en bibliografie'],['onderzoek','Bronnenanalyse','Materiaal, getuigenissen en vergelijking'],['importeren','Eigen materiaal','Documenten en studiekaarten'],['paideia/atlas/alles','Historische atlas','Bestaande versie'],['paideia/chronologie/alles','Algemene tijdlijn','Bestaande versie'],['meer','Andere instrumenten en instellingen']]);
- view.innerHTML=`<div class="interior room${idx} arrival"><div class="wall">${endpaper(idx)}<span class="caps">${type}</span><h1>${buildings[idx]}</h1>${emblem(idx)}<p>${states[idx].label}</p></div><div class="shelf"><h2>${title}</h2><p>${desc}</p>${body}</div></div>`;
+ view.innerHTML=`<div class="interior room${idx} arrival">${gallery(idx)}<div class="wall"><span class="caps">${type}</span><h1>${buildings[idx]}</h1>${emblem(idx)}<p>${states[idx].label}</p></div><div class="shelf"><h2>${title}</h2><p>${desc}</p>${body}</div></div>`;
  if(idx===2&&local.books){
    const input=view.querySelector('input'),vol=view.querySelector('.volumes');
    const [field,author,check]=view.querySelectorAll('.bookFilters select');

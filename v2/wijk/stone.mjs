@@ -121,7 +121,7 @@ export function halls(g,states){
      facade(5.41*sign,.28,2.42,7.12,7.3,0xe7d2ab,slate,1,2);
      B(4.4*sign,6.49,-1.62,.65,2.5,.65,brick);
    }
-   for(let i=-3;i<=3;i++)column(i*1.6,4.09,2.43,.68,.16);
+   for(let i=-3;i<=3;i++)if(i)column(i*1.6,4.09,2.43,.68,.16);
    B(0,3.06,3.89,10,.23,1.38,stone);
    B(0,3.29,3.88,10.4,.51,1.57,copper,3,10.2,.37);
    for(let i=-2;i<=2;i++)B(i*1.5,7.35,.1,.81,.62,1.19,0x91bcba);

@@ -427,3 +427,71 @@ html[data-journey=read]::view-transition-old(space){transform-origin:50% 75%}
 @keyframes seeWorld{from{opacity:0;transform:translateX(9%) scale(1.48)}}
 @keyframes unfold{from{opacity:0;transform:translateY(22%) scale(.96)}}
 @media(prefers-reduced-motion:reduce){html[data-journey]::view-transition-group(*),html[data-journey]::view-transition-old(*),html[data-journey]::view-transition-new(*){animation-duration:0s!important}}
+
+/* 06C. Architectural layer stays behind both the threshold and the live room. */
+#court .court-view{background:#091e27;color:var(--milk);scrollbar-color:#88774e #0a2029}
+#court .gallery,#court .threshold{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+#court .gallery{background:var(--shade)}
+#court .gallery svg{width:100%;height:100%;display:block}
+#court .gallery:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 30% 43%,transparent 20%,#07111d50 62%,#020a13d6),linear-gradient(112deg,#fff1ad12,transparent 35%,#04142566)}
+#court .threshold{z-index:1;animation:crossArch 560ms 960ms cubic-bezier(.42,0,.25,1) both}
+#court .threshold:has(.seed){background:radial-gradient(ellipse at center,#24708000 18%,#103346ee 45%,#061720 78%);animation:ascend 900ms 850ms ease both}
+#court .threshold.leaving{animation-delay:.22s;animation-duration:.78s;animation-direction:reverse}
+#court .seed{width:min(70vh,85vw);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #fff3ccad,0 0 65px #71ddff8c,0 0 0 100vmax #081d2b88,inset 0 0 60px #9efcff8c;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 32% 27%,#9effef42,transparent 29%,#164e6b88 60%,#001223f2 79%)}
+@keyframes crossArch{
+ from{opacity:0;clip-path:inset(40% 45% 36% round 50% 50% 0 0);transform:scale(.69)}
+ 38%{opacity:.93}
+ to{opacity:1;clip-path:inset(0 round 0);transform:scale(1)}
+}
+@keyframes ascend{from{opacity:0;transform:scale(2.2)}to{opacity:1;transform:scale(1)}}
+html:is([data-journey=rise],[data-journey=land]) #court :is(.globe canvas,.seed){view-transition-name:terra}
+html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-journey=land])::view-transition-old(space){animation:fadeHall .78s ease-in both}
+html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-journey=land])::view-transition-new(space){animation:fadeHall .7s ease-in reverse both}
+@keyframes fadeHall{to{opacity:0}}
+#court .interior,#court .atlasView{isolation:isolate;position:relative;background:#081822}
+#court .interior{grid-template-columns:49% minmax(0,1fr)}
+#court .interior .gallery{position:sticky;top:0;grid-area:1/1/2/-1;align-self:start;height:calc(100dvh - 62px);z-index:-1}
+#court .interior .wall{grid-area:1/1;background:radial-gradient(ellipse 52% 43% at 50% 42%,#04151df2,transparent);box-shadow:none;padding:0 3% 12vh;text-shadow:0 2px 6px #000,0 0 21px #021019}
+#court .wall:before,#court .atlasView .sea:before{display:none}
+#court .wall .etch{width:min(42%,26vh);color:#ffdc95;order:-1}
+#court .wall p{background:var(--lens);box-shadow:var(--shine);border-radius:24px;padding:8px 18px;backdrop-filter:var(--frost)}
+#court .shelf{grid-area:1/2;position:relative}
+#court .shelf,#court .folio,#court .filters,#court .pick article,#court .sheet{
+ --tint:#091f29cd;
+ background:linear-gradient(135deg,#e1faff20,transparent 22%,#b5eff704 68%,#effffc12),var(--tint);
+ color:#fff9e9;border:1px solid #d5faff44;border-radius:30px;
+ box-shadow:inset 0 1px 1px #fffee861,inset 1px 0 2px #c8eff520,inset 0 -1px 1px #fcfff519,0 20px 46px #000e1861;
+ -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost)}
+#court .shelf,#court .folio{margin:clamp(16px,3vw,58px) 3vw 4vw 0;padding:clamp(24px,3vw,50px);align-self:start;min-width:0}
+#court .room2 .shelf,#court .room4 .shelf{--tint:#211820db}
+#court .room5 .shelf{--tint:#131f30e0}
+#court .shelf h2{font-size:clamp(32px,3.3vw,56px)}
+#court :is(.shelf,.folio,.study) :is(p,small),#court .rowLink small{color:#d2dfdc}
+#court :is(.shelf,.folio,.study,.chapter) :is(.caps,h3),#court .entry.chosen,#court .adjacent{color:#ffdf9f}
+#court :is(.pathEntry,.rowLink,.shelf details,.awaiting,.entry){border-color:#e3ddbd38}
+#court :is(.pathEntry,.rowLink):hover{background:linear-gradient(90deg,transparent,#fad28f23,transparent);color:#ffdb91}
+#court .filters,#court .layers{gap:8px}
+#court .filters{--tint:#09202e80;border-radius:22px}
+#court :is(.layers,.filters,.sheet) :is(select,input[type=search],button:not(.primary)){
+ background:#07172075;color:#fff4da;box-shadow:inset 0 1px 4px #01091533,0 1px 1px #ffffff18;border:1px solid #abc8cb5c;border-radius:14px;color-scheme:dark}
+#court input::placeholder{color:#c6d3d5}
+#court option{background:#0d2731;color:#fff}
+#court .primary{color:#15252a;background:linear-gradient(145deg,#fff2cb,#e7bd77);border:none;box-shadow:inset 0 2px 1px #fffc,0 4px 19px #fabe712b}
+#court .primary:hover{color:#122126;background:#fff0c4!important}
+#court .sheet .primary{color:#172e2c}
+#court .atlasView{background:radial-gradient(ellipse at 37% 30%,#245f6b,transparent 47%),radial-gradient(ellipse at 92% 43%,#654c42,transparent 36%),#061720}
+#court .atlasView .sea{background:none}
+#court .atlasView:before{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(#ffe8b983 .75px,transparent 1px) 41px 88px/117px 79px,radial-gradient(#e9f8ff66 .8px,transparent 1px) 12px 0/193px 137px}
+#court .sea:after{transform:rotate(-16deg) scale(1.3)}
+#court .folio{padding:clamp(22px,2.2vw,40px);margin-left:-1vw}
+#court .folio h1{font-size:clamp(34px,3.25vw,64px)}
+#court .zoneName:hover,#court .zoneName.lit{border-color:var(--tone);box-shadow:0 0 18px color-mix(in srgb,var(--tone) 42%,transparent)}
+#court .map-title{font-size:14px}
+@media(max-width:900px),(max-height:640px){
+ #court .interior,#court .atlasView{display:block}
+ #court .interior .gallery{height:100dvh;position:absolute;mask-image:linear-gradient(#000 76%,transparent)}
+ #court .interior .wall{padding:34px 6%;background:linear-gradient(100deg,#021325c9,transparent)}
+ #court .wall .etch{right:-35px;width:180px;opacity:.65}
+ #court .shelf,#court .folio{margin:0 clamp(8px,2vw,22px) 22px;padding:24px clamp(14px,4vw,36px);border-radius:24px}
+ #court .interior,#court .atlasView{padding-bottom:1px}
+}

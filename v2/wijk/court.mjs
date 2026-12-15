@@ -158,6 +158,7 @@ export function mount(root,env){
     <div class="cam glaze" role="group" aria-label="Camera">${cam('left','Links draaien')+cam('right','Rechts draaien','rotate')}<hr>${cam('out','Uitzoomen')+cam('home','Overzicht')+cam('in','Inzoomen')+cam('stop','Beweging afbreken','close')}</div>
     <div class="modes glaze"><button data-mode="plan">2D</button><button data-mode="high">3D</button></div>`;
    live=zone(root,{names:buildings,states,light:now,quality:prefs.quality||'auto',motion:!reduce.matches&&!prefs.still,
+     returning:env.returning,
      onEnter(i){current=i;go('wijk/'+ids[i])},
      onMode(space,reason){
        view.querySelectorAll('[data-mode]').forEach(n=>n.setAttribute('aria-pressed',String((n.dataset.mode==='plan')!==space)));
@@ -206,7 +207,7 @@ export function navigate(root,env,previous){
    if(closed)return;
    previous?.();previous=null;
    root.dataset.route=to;
-   remove=mount(root,{...env,backToAtlas:kind==='orbit'});
+   remove=mount(root,{...env,backToAtlas:kind==='orbit',returning:animate&&to==='wijk'?current:-1});
    return remove.ready;
  }
  function finish(){

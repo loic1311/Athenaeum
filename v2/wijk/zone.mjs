@@ -1,5 +1,6 @@
+import {gallery} from './art.mjs';
 import {neutral,clamp,camera,layout,transit,flight} from './model.mjs';
-export function zone(host,{names,states,light,quality,motion,onEnter,onMode,selected=0}){
+export function zone(host,{names,states,light,quality,motion,onEnter,onMode,selected=0,returning=-1}){
  let pose={...neutral},running,dispose,cam,w,h,sites,narrow,canvas,render,scene,low,dead=false;
  const abort=new AbortController(),on=(node,event,handler,opts={})=>node.addEventListener(event,handler,{...opts,signal:abort.signal});
  const items=[...host.querySelectorAll('[data-site]')];
@@ -16,7 +17,23 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      pose.zoom=clamp(stored.zoom,.82,1.52);pose.turn=clamp(stored.turn,-.23,.23)
    }
  }catch{}
+ // Render the threshold before routing. The old and new views share
+ // geometry even when the browser cannot capture a WebGL snapshot.
+ let threshold;
+ function reveal(i,reverse=false){
+   threshold?.remove();
+   threshold=document.createElement('div');
+   threshold.className='threshold'+(reverse?' leaving':'');
+   if(i)threshold.innerHTML=gallery(i);
+   else threshold.innerHTML='<div class="seed"></div>';
+   bed.append(threshold);
+   if(reverse){
+     const layer=threshold;
+     layer.onanimationend=e=>{if(e.target===layer)layer.remove()};
+   }
+ }
  function stop(){
+   threshold?.remove();threshold=null;
    fast=false;
    cancelPending();
    running?.();running=null;
@@ -79,14 +96,15 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
    selected=i;
    host.classList.add('moving');
    host.dataset.destination=String(i);
+   reveal(i);
    // A GPU-less browser can take hundreds of milliseconds per redraw. Render the
    // wider scene once and run the change in field of view on the compositor.
    if(render.software&&canvas.animate&&quality!=='high'){
-     const [x,y]=cam.project(sites[i][0],3,sites[i][1]);
+     const [x,y]=cam.project(sites[i][0],2.2,sites[i][1]);
      const outbound=i===0;
      if(outbound)draw({...pose,zoom:pose.zoom*.48});
      else draw();
-     const dst=outbound?'scale(1)':`translate(${(w/2-x)*2.35}px,${(h/2-y)*2.35}px) scale(2.42)`;
+     const dst=outbound?'scale(1)':`translate(${(w/2-x)*3.65}px,${(h/2-y)*3.65}px) scale(3.65)`;
      const anim=canvas.animate([{transform:outbound?'scale(2.08333)':'scale(1)'},...(outbound?[{transform:'translateY(12%) scale(2.37)',offset:.22}]:[]),{transform:dst}],{
        duration:outbound?1750:1480,fill:'both',easing:'cubic-bezier(.39,0,.19,1)'});
      running=()=>{anim.onfinish=null;anim.cancel()};
@@ -159,6 +177,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      bed.prepend(canvas);
      plan.hidden=true;host.dataset.mode='space';
      onMode(true);
+     if(returning>=0)reveal(returning,true);
      draw();
      let drag;
      on(canvas,'pointerdown',e=>{drag={x:e.clientX,turn:pose.turn,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId)});
