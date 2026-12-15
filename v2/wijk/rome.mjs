@@ -47,3 +47,14 @@ export const romanExtents={
   [[259,393],[263,394],[266,390],[262,390]],
  ],
 };
+
+// Dates partition the available evidence, never interpolate a frontier.
+export const mapMoments=Object.keys(romanExtents).map(key=>({
+ year:Number(key),path:'rome',period:Number(key)<0?'republiek':'keizertijd',
+ extent:'Romeins gebied',kind:'politieke reconstructie',source:'Ancient World Mapping Center',
+ revision:'7ecf8bccea2efe1e1e9df2daf6001942de73fb87',license:'ODbL 1.0',
+ resolution:'vereenvoudigd op 0,1°',uncertainty:'Plaatselijke controle kan afwijken. Kleine eilanden en betwiste zones zijn vereenvoudigd.'
+}));
+export function momentsBetween(path,start,end){
+ return mapMoments.filter(m=>m.path===path&&m.year>=start&&m.year<end).sort((a,b)=>a.year-b.year);
+}

@@ -1,4 +1,4 @@
-import {romanExtents} from './rome.mjs';
+import {romanExtents,mapMoments,momentsBetween} from './rome.mjs';
 import {sphere,regions} from './globe.mjs';
 import {buildings,paths} from '../catalog.mjs';
 import {icon,mural,compass} from './art.mjs';
@@ -55,7 +55,8 @@ function atlasBookmark(){
 }
 async function atlas(view,env){
  const {signal,local}=env;
- const saved=env.backToAtlas?atlasState||atlasBookmark():null;
+ const requested=mapMoments.find(m=>env.path[2]==='kaart'&&String(m.year)===env.path[3]);
+ const saved=requested?{epoch:String(requested.year),area:-1,layer:'-1',flat:false,pose:[17,39,2.14]}:env.backToAtlas?atlasState||atlasBookmark():null;
  let area=saved?.area??-1,flat=saved?.flat??false,earth,coast;
  view.innerHTML=`<div class="atlasView"><section class="sea">
  <div class="latitudes"><select class="epoch" aria-label="Kaartlaag">
@@ -314,6 +315,13 @@ async function timeline(view,env,i){
     <div><p class="caps">${esc(chosen.period||year(chosen.date))}</p><h2>${esc(chosen.title)}</h2>
     <p>${chosen.private?'Besloten proefles · versie '+esc(chosen.version)+' · '+chosen.goals+' leerdoelen · '+chosen.questions+' vragen':'Beschikbaar · '+chosen.theme}${studied(chosen)?' · Activiteit geregistreerd':''}</p></div>
     <a class="primary" href="#${chosen.href}">Open les ${icon('right')}</a></article>`+(related.length?`<div class="adjacent">${related.map(x=>`<button data-mark="${x.href}">Ook in dit tijdvak · ${esc(x.title)} ${icon('right')}</button>`).join('')}</div>`:'');
+   if(i===3&&!state.list){
+     for(const m of momentsBetween('rome',start,end)){
+       const a=document.createElement('a');a.className='secondary';a.href='#wijk/paideia/kaart/'+m.year;
+       a.textContent='Kaart · '+year(m.year);a.title=m.source+' · '+m.license+' · '+m.resolution+' · '+m.uncertainty;
+       $('.pick').append(a);
+     }
+   }
    const page=rows.slice(state.offset,state.offset+18);
    $('.contents').innerHTML=`<div class="caps">${rows.length} ${rows.length===1?'les':'lessen'} &nbsp; · &nbsp; ${groups[state.at][1]}</div>`+page.map(x=>`<div class="entry ${x===chosen?'chosen':''}"><button data-mark="${x.href}" aria-label="Toon op de as · ${esc(x.title)}">${year(x.date)}</button>${link(x.href,x.title,(x.private?'Besloten proefles · '+x.questions+' vragen':x.theme)+(studied(x)?' · bestudeerd':''))}</div>`).join('')+
    `<div class="pages">${state.offset?'<button class="secondary" data-turn="-18">Vorige lessen</button>':''}${rows.length>state.offset+18?'<button class="secondary" data-turn="18">Meer lessen</button>':''}</div>`;
@@ -343,7 +351,7 @@ async function timeline(view,env,i){
 
 import {emblem,gallery} from './art.mjs';
 function readLesson(view,env){
- const exam=env.path[4]==='toets';
+ const exam=env.path[4]==='toets',daily=env.path[4]==='dag';
  const {tab,local,profileCode}=env,c=local.courses.find(x=>x.id===tab);
  if(!c){view.innerHTML='<a class="secondary" href="#wijk/paideia/rome">Besloten editie niet beschikbaar · naar Rome</a>';return}
  const state=viewState.get(3)||readState(3,eras[3]);
@@ -355,6 +363,11 @@ function readLesson(view,env){
  const frame=document.createElement('iframe');
  frame.className='reader';frame.title=c.title;
  frame.referrerPolicy='no-referrer';
+ frame.dataset.studyProfile=profileCode;
+ if(daily){
+   frame.dataset.studyUnit=env.path[5]||'';
+   frame.dataset.studyQuestion=env.path[6]||'';
+ }
  if(c.html)frame.srcdoc=c.html;
  else frame.src='/paideia?les='+encodeURIComponent(c.slug)+'&profiel='+encodeURIComponent(profileCode);
  // Keep the previous frame visible during the first paint of the local
@@ -440,8 +453,9 @@ function readLesson(view,env){
        else if(a.pathname==='/'&&a.origin===location.origin){a.target='_blank';a.rel='noopener noreferrer'}
      });
      const home=doc.querySelector('#home');
-     home.setAttribute('aria-label',exam?'Terug naar Examens':'Terug naar de Romeinse tijdsbalk');
-     home.addEventListener('click',e=>{e.stopImmediatePropagation();env.go(exam?'wijk/examens':pathURL(3))},true);
+     if(daily)style.textContent+='#home:before{content:"← Ephemeris"}';
+     home.setAttribute('aria-label',daily?'Terug naar Ephemeris':exam?'Terug naar Examens':'Terug naar de Romeinse tijdsbalk');
+     home.addEventListener('click',e=>{e.stopImmediatePropagation();env.go(daily?'wijk/ephemeris':exam?'wijk/examens':pathURL(3))},true);
    }catch{env.note('De les is buiten de lokale omgeving geopend.')}
    finally{frame.style.visibility='visible';ready()}
  },{once:true});
@@ -490,7 +504,7 @@ export function matchEdition(book,query,field,author,check){
 export async function exhibit(view,env){
  const {idx,key,local,states}=env;
  if(idx===0){
-   if(!key)return atlas(view,env);
+   if(!key||key==='kaart')return atlas(view,env);
    if(key==='historiai')return historiai(view,env);
    if(key==='les')return readLesson(view,env);
    const i=key==='rome'?3:Number(key);

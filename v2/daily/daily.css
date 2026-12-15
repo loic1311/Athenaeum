@@ -1,0 +1,121 @@
+#court .dayview{
+ --sun:#f9d397;--mist:#bdd4d4;--rule:1px solid #a5cfcd40;
+ background:radial-gradient(ellipse at 25% -24%,#275e61 0,transparent 64%),radial-gradient(ellipse at 95% 94%,#71463140,transparent 46%),#081c25;
+ color:#fcf6e7;padding:clamp(20px,4.4vh,64px) 5vw max(54px,env(safe-area-inset-bottom));overflow-x:hidden;
+}
+#court .dailyPage{max-width:780px;margin:auto;overflow-wrap:anywhere;font:16px/1.56 var(--sans)}
+#court .today{max-width:1140px}
+#court .dayhead,#court .readingtop,#court .timepick,#court .actions,#court .numbers,#court .trailday,#court .listen{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#court .dayhead{margin-bottom:clamp(22px,3.8vh,44px)}
+#court .dailyPage h1{font:normal clamp(38px,5.1vw,72px)/1.04 var(--face);letter-spacing:-.035em;text-wrap:balance}
+#court .dailyPage h2{font:normal clamp(26px,2.6vw,38px)/1.1 var(--face);letter-spacing:-.022em}
+#court .overline,#court .dailyPage .overline{font:600 12px/1.4 var(--sans);color:var(--sun);text-transform:uppercase;letter-spacing:.15em;margin-bottom:10px}
+#court .dailyPage small,#court .dailyPage footer{font:14px/1.5 var(--sans);display:block;color:var(--mist)}
+#court .dailyPage footer{margin-top:32px;border-top:var(--rule);padding-top:12px}
+#court .dailyPage footer a{color:var(--sun);margin-left:8px}
+#court .spread{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(285px,1fr);gap:clamp(30px,5vw,80px)}
+#court .hero{position:relative;isolation:isolate;overflow:hidden;border-radius:5px 42px 5px 5px;
+ background:radial-gradient(ellipse at 81% 22%,#b48652,transparent 53%),linear-gradient(130deg,#132d32,#34544d);
+ border:1px solid #f0e1b559;box-shadow:0 24px 48px #010c1236,inset 0 1px 1px #fffff039}
+#court .hero img{position:absolute;right:0;top:0;height:100%;width:48%;object-fit:cover;object-position:50% 19%;filter:sepia(.48);mix-blend-mode:luminosity;mask-image:linear-gradient(90deg,transparent,#000 36%);z-index:-1;opacity:.91}
+#court .hero .etch{position:absolute;right:-13%;top:-29%;opacity:.38;width:75%;color:#fff0bb;z-index:-2;transform:rotate(-16deg)}
+#court .heroCopy{padding:clamp(20px,3vw,44px);background:linear-gradient(84deg,#0e2a31 12%,#142f32dd 45%,transparent 78%)}
+#court .heroCopy h2{max-width:73%;font-size:clamp(34px,3.7vw,55px);line-height:1.04;min-height:2.08em;margin:23px 0 16px;text-wrap:balance;text-shadow:0 2px 14px #142024}
+#court .heroCopy p{font:16px var(--sans);color:#f6edd9;margin-bottom:24px}
+#court .dailyPage .credit{margin:8px 0 24px;color:#a9c2c2;font-size:12px}
+#court .dailyPage .major,#court .dailyPage .soft,#court .listen button{border-radius:32px;font-weight:600;line-height:1.35;text-align:center;padding:11px 20px;background:#ffffff0d;border:1px solid #b8dad554;box-shadow:inset 0 1px 1px #ffffff17}
+#court .dailyPage .major{background:linear-gradient(130deg,#ffe5b6,#f1c586);color:#172627;padding:14px 22px;border-color:#fff2d554;box-shadow:0 7px 18px #0002}
+#court .dailyPage .major:hover{background:#fff1d8}
+#court .dailyPage .line{display:flex;width:100%;justify-content:space-between;text-align:left;border-bottom:var(--rule);padding:13px 2px;gap:12px;font:500 18px/1.4 var(--sans)}
+#court .dailyPage .line svg{color:var(--sun)}
+#court .list h2{padding-bottom:16px;border-bottom:1px solid #efc88994}
+#court .timepick{flex-wrap:nowrap;font-size:14px;color:var(--mist);gap:6px}
+#court .timepick div{display:flex;border:var(--rule);background:#0002;border-radius:28px;padding:3px;flex:1;max-width:380px}
+#court .timepick button{width:16.66%;border-radius:22px;font-weight:600;color:#fff}
+#court .timepick button.active{background:#c4eadc;color:#12382f}
+#court .numbers{margin:24px 0;padding-top:18px;border-top:var(--rule);align-items:flex-start;flex-wrap:nowrap}
+#court .numbers>div{flex:1;color:var(--mist);font-size:14px;line-height:1.3}
+#court .numbers strong{display:block;font:normal 34px/1.25 var(--face);color:var(--sun)}
+#court .readingtop,#court .backday{font-size:15px;color:var(--mist)}
+#court .dailyPage progress{width:100%;height:4px;display:block;margin:16px 0 32px;accent-color:var(--sun);border:none;background:#49696f}
+#court .dailyPage progress::-webkit-progress-bar{background:#49696f}
+#court .dailyPage progress::-webkit-progress-value{background:var(--sun)}
+#court .dailyPage p{margin:16px 0;color:#ecf4ee}
+#court .hero p{margin-bottom:24px}
+#court .dailyPage:not(.today) h1{font-size:clamp(32px,4vw,50px);line-height:1.12;margin-bottom:18px}
+#court .dailyPage:not(.today) h2{margin:30px 0 12px}
+#court .dailyPage .readtext{font:clamp(21px,1.75vw,26px)/1.5 var(--face);color:#faf5e6;margin:20px 0;text-wrap:pretty}
+#court .explain,#court .modelanswer{background:linear-gradient(110deg,#dfffff12,#d9b57609);border:var(--rule);border-top-color:#ffe4b580;border-radius:4px 24px 4px 4px;padding:20px 22px;margin:22px 0 12px}
+#court .stages{display:flex;align-items:stretch}
+#court .stages button{flex:1;position:relative;display:flex;flex-direction:column;justify-content:start;font:18px/1.24 var(--face);padding:9px 5px;color:#d5e5e5;text-align:center;overflow-wrap:anywhere;min-width:0}
+#court .stages button i{font:600 13px/32px var(--sans);width:34px;border-radius:50%;border:1px solid #e9d8af99}
+#court .stages button.active i{background:var(--sun);color:#10252d}
+#court .stages button+button:before{position:absolute;content:"";right:calc(50% + 24px);top:26px;height:1px;background:#d5dfcd70;width:calc(100% - 48px)}
+#court .vergelijk .stages button+button:before{display:none}
+#court .vergelijk .stages button+button{border-left:var(--rule)}
+#court .compare:not(:empty),#court .money{padding-top:18px;border-top:var(--rule);margin-top:14px}
+#court .money output{display:grid;gap:10px;margin-top:14px}
+#court .money meter{display:block;width:100%;height:16px}
+#court .dailyPage .refline{font-size:13px}
+#court .dailyPage summary{padding:14px 0;cursor:pointer;color:var(--sun);min-height:46px;line-height:1.4}
+#court .dailyPage details details{border-top:var(--rule)}
+#court .actions{border-top:var(--rule);padding-top:20px;margin:6px 0 16px;justify-content:flex-start;gap:18px}
+#court .trailday{color:var(--mist);margin:14px 0}
+#court .dailyPage select,#court .dailyPage input[type=file]{color:#fff7e5;background:#132e37;padding:10px 14px;border:var(--rule);border-radius:10px;margin:4px 0;max-width:100%}
+#court .dailyPage label{display:block;cursor:pointer;margin:14px 0}
+#court .preferences label select,#court .preferences input[type=file]{display:block}
+#court .preferences input[type=checkbox],#court .option input{appearance:auto;width:20px;height:20px;accent-color:#f0c67d;flex:none;vertical-align:middle}
+#court .dailyPage .order,#court .dailyPage .option{display:flex;align-items:center;gap:14px;border:var(--rule);padding:14px 18px;border-radius:12px;background:#ffffff09;font-size:17px;margin:12px 0}
+#court .order span{flex:1}
+#court .order button{min-width:44px;border:var(--rule)}
+#court .option:has(:checked){background:#e5dcaa21;border-color:var(--sun)}
+#court .listen{padding:14px 0;border-top:var(--rule)}
+#court .localwarn{background:#702c26;padding:16px}
+#court .backday{margin-bottom:18px}
+@media(max-width:880px){
+ #court .spread{display:block}
+ #court .dayview{padding:20px 5vw 40px}
+ #court .heroCopy h2{font-size:clamp(30px,6vw,44px)}
+ #court .dayhead{margin-bottom:18px}
+ #court .dayhead .soft span{display:none}
+ #court .dayhead .soft{padding:12px}
+ #court .dailyPage .overline{font-size:11px;letter-spacing:.11em}
+ #court .dailyPage .credit{margin-bottom:12px}
+ #court .numbers{margin:16px 0 26px;padding-top:12px}
+ #court .numbers>div{font-size:13px}
+ #court .timepick div{max-width:none}
+ #court .timepick>span:first-child{display:none}
+ #court .readingtop{gap:6px;font-size:13px}
+ #court .dailyPage .soft{padding:10px 14px}
+ #court .explain{padding:16px 12px}
+ #court .stages button{font-size:15px}
+ #court .actions{gap:10px}
+ #court .dailyPage .line{padding:11px 2px}
+}
+@media(max-width:510px){
+ #court .tools{gap:0}
+ #court .tools :is(a,button){padding:0 6px}
+ #court .readingtop .soft{padding:9px}
+ #court .stroom .stages{display:grid;grid-template-columns:1fr 1fr}
+ #court .stroom .stages button:before{display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ #court:not(.still) .dailyPage{animation:folioIn .24s ease-out}
+ @keyframes folioIn{from{opacity:.4;transform:translateY(5px)}}
+}
+
+#court .dayview h1:focus{outline:none!important;box-shadow:none!important}
+#court .dailyPage .readingtop .backday{margin:0}
+#court .dailyPage .stages button:focus-visible{z-index:1}
+#court .dayview .readingtop{font-size:14px}
+#court .dayview .readingtop .soft{font-size:14px}
+#court .dailyPage .timepick button{min-height:44px}
+#court .dailyPage .readtext mark{background:#ffdb99;color:#13262f}
+@media(max-width:375px){
+ #court .dayview .readingtop span{order:3;width:100%}
+ #court .dayview .timepick div{width:100%}
+ #court .dayview .timepick span{display:none}
+ #court .dayview .heroCopy{padding:16px}
+ #court .dayview .heroCopy h2{font-size:28px}
+ #court .dayview .heroCopy .overline{max-width:70%}
+}

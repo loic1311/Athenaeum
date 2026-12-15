@@ -307,7 +307,7 @@ async function renderCourt(path,focus){
 function render(focus = true) {
   const path = route();
   const [page = 'vandaag', key = '', tab = '', tabKey = ''] = path;
-  if(page==='wijk'||(!location.hash && !location.search)){
+  if(page==='wijk'||(!location.hash && (!location.search||location.pathname==='/app/'&&location.hostname==='127.0.0.1'))){
     renderCourt(['wijk',...path.slice(1)],focus);return;
   }
   if(activeCourt!==undefined)leaveCourt();

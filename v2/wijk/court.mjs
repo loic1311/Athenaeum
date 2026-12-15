@@ -1,3 +1,5 @@
+import {ephemeris} from '../daily/ephemeris.mjs';
+import {dailyKey,dailyRead} from '../daily/journal.mjs';
 import {buildings,paths} from '../catalog.mjs';
 import {activity,ids,light} from './model.mjs';
 import {icon,planArt} from './art.mjs';
@@ -22,7 +24,8 @@ const media=()=>matchMedia('(prefers-reduced-motion: reduce)');
 export function mount(root,env){
  const {path,records,profile,lessons,packs,privateData,base,progress,extra}=env;
  const [,route='',key='',tab='']=path;
- const page=ids.includes(route)?route:'';
+ const daily=['vandaag','ephemeris'].includes(route);
+ const page=ids.includes(route)||daily?route:'';
  const sub=page==='paideia'?key:'';
  const local=privateData||{courses:[]};
  const idx=ids.indexOf(page);
@@ -38,6 +41,10 @@ export function mount(root,env){
      for(const e of arr)if(e.exam)state[5].push(e.time);
    }catch{}
  }
+ const notes=dailyRead(dailyKey(profileCode)+'/notes',[]);
+ if(Array.isArray(notes))for(const e of notes){
+   if(e?.profile===profileCode&&['read','marked'].includes(e.kind))state[0].push(e.time);
+ }
  const byId=new Map(lessons.map(l=>[l.id,l]));
  for(const [id,row] of progress){
    const item=byId.get(id);
@@ -48,10 +55,10 @@ export function mount(root,env){
  const prefs=getPrefs(),reduce=media();
  root.dataset.lite=String(prefs.quality==='low'||innerWidth<700);
  const exam=sub==='les'&&path[4]==='toets';
- const parent=exam?'wijk/examens':sub==='les'?'wijk/paideia/rome':sub?'wijk/paideia':page?'wijk':'vandaag';
+ const parent=path[4]==='dag'?'wijk/ephemeris':route==='ephemeris'?'wijk/vandaag':exam?'wijk/examens':sub==='les'?'wijk/paideia/rome':sub?'wijk/paideia':page?'wijk':'vandaag';
  const go=target=>{if(location.hash==='#'+target)env.refresh();else location.hash=target};
  const crumb=sub==='les'?local.courses.find(c=>c.id===tab)?.title:sub==='historiai'?'Historiai':sub==='rome'?'Rome':null;
- const label=page?(exam?'Examens':titles[page])+(sub?'  /  '+(crumb||paths[Number(sub)]?.name||''):''):'Academische wijk';
+ const label=daily?(route==='ephemeris'?'Ephemeris':'Vandaag'):page?(exam?'Examens':titles[page])+(sub?'  /  '+(crumb||paths[Number(sub)]?.name||''):''):'Academische wijk';
  const hud=root.querySelector('.hud');
  root.dataset.page=page;
  delete root.dataset.destination;
@@ -59,10 +66,10 @@ export function mount(root,env){
  root.innerHTML=`<header class="hud ${page?'':'glaze'}">
  <a class="sig" href="#wijk" aria-label="Athenaeum · Naar de wijk">${icon('temple')}<span>Athenaeum</span></a>
  <div class="trail">${page?`<a class="back" title="Terug" aria-label="Terug" href="#${parent}">${icon('back')}</a>`:'<b>·</b>'}<span>${esc(label)}</span></div>
- <nav class="tools" aria-label="Snel naar">${tiny('search','Zoeken',null,'Zoeken').replace('data-pane','class="finder" data-pane')}${tiny('book','Vandaag','vandaag','Vandaag')}${tiny('bars','Studievoortgang')}${tiny('bell','Meldingen','meer/meldingen')}${tiny('settings','Beeld en instellingen')}${tiny('user','Profiel')}</nav></header>
+ <nav class="tools" aria-label="Snel naar">${tiny('search','Zoeken',null,'Zoeken').replace('data-pane','class="finder" data-pane')}${tiny('sun','Vandaag',local.courses.length?'wijk/vandaag':'vandaag','Vandaag')}${local.courses.length?tiny('book','Ephemeris','wijk/ephemeris','Ephemeris'):''}${tiny('bars','Studievoortgang')}${tiny('bell','Meldingen','meer/meldingen')}${tiny('settings','Beeld en instellingen')}${tiny('user','Profiel')}</nav></header>
  <section class="court-view" tabindex="-1" aria-label="${esc(label)}"></section>
  <dialog class="sheet" aria-labelledby="sheet-title"></dialog><div class="message" role="status"></div>`;
- if(hud){
+ if(hud&&hud.querySelector('[aria-label="Ephemeris"]')?.tagName===root.querySelector('[aria-label="Ephemeris"]')?.tagName){
    hud.classList.toggle('glaze',!page);
    hud.querySelector('.trail').replaceWith(root.querySelector('.trail'));
    root.querySelector('.hud').replaceWith(hud);
@@ -177,7 +184,12 @@ export function mount(root,env){
    return live.ready;
  }
  view.focus({preventScroll:true});
- if(!page){root.dataset.mode='plan';clean.ready=showZone()}
+ if(daily){
+   root.dataset.mode='reading';
+   clean.ready=ephemeris(view,{...env,profileCode,local,signal,go,note}).catch(error=>{
+     if(!closed){view.innerHTML='<p style="padding:2em">Sessie niet geladen. <a href="#wijk">Terug naar het plein</a></p>';console.error(error)}
+   });
+ }else if(!page){root.dataset.mode='plan';clean.ready=showZone()}
  else{
    current=idx;
    clean.ready=exhibit(view,{...env,lite:prefs.quality==="low"||innerWidth<700,idx,local,key,tab,courseEvents,profileCode,signal,note,go,states}).catch(error=>{
@@ -190,7 +202,7 @@ export function mount(root,env){
 // Preserve the shell and HUD. Only the spatial viewport participates in the
 // transition. Dispose the old GPU resources before loading the next scene.
 export function journey(from,to){
- if(!from||from===to)return '';
+ if(!from||from===to||/^wijk\/(vandaag|ephemeris)/.test(to))return '';
  if(from==='wijk')return to==='wijk/paideia'?'rise':'enter';
  if(to==='wijk')return from==='wijk/paideia'?'land':'retreat';
  if(from==='wijk/paideia')return 'dive';
@@ -198,7 +210,12 @@ export function journey(from,to){
  return from.startsWith('wijk/paideia/les/')?'close':'read';
 }
 export function navigate(root,env,previous){
- const before=root.dataset.route,to=env.path.join('/'),kind=journey(before,to);
+ const before=root.dataset.route;
+ if(!location.hash&&env.privateData?.courses?.length){
+   const profile=env.profile?.id||new URLSearchParams(location.search).get('profiel')||'lokaal';
+   if(dailyRead(dailyKey(profile),{}).start===true)env={...env,path:['wijk','vandaag']};
+ }
+ const to=env.path.join('/'),kind=journey(before,to);
  const prefs=getPrefs(),html=document.documentElement;
  const animate=previous&&kind&&!media().matches&&!prefs.still&&prefs.quality!=='plan';
  let remove,transition,closed=false;

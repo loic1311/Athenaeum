@@ -18,7 +18,10 @@ export const turnDistance=(from,to)=>((to-from)%360+540)%360-180;
 
 // Paint the texture once, then inverse-project only the visible hemisphere.
 // No GPU dependency or remote tile service. Reduce sample count while dragging.
+// One bounded texture for repeated atlas visits, with no retained canvas or user data.
+let lastCoast,lastTexture;
 function vellum(coast){
+ if(coast===lastCoast&&lastTexture)return lastTexture;
  const t=document.createElement('canvas'),w=t.width=2160,h=t.height=1080;
  const g=t.getContext('2d',{willReadFrequently:true});
  g.scale(2,2);
@@ -48,7 +51,7 @@ function vellum(coast){
    const grain=((Math.imul(i/4,2654435761)>>>24)-128)*.081;
    for(let j=0;j<3;j++)pixels[i+j]+=grain;
  }
- return pixels;
+ lastCoast=coast;lastTexture=pixels;return pixels;
 }
 
 export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,lightweight,initial,selected=-1}){
@@ -58,6 +61,15 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
  const pins=[...field.querySelectorAll('[data-region]')];
  let [lon,lat,zoom]=initial,active=selected,drag,frame,last=0;
  const targets=new Map();
+ let scratch;
+ const trig=new Map();
+ function ringProjection(rings){
+   if(!trig.has(rings))trig.set(rings,rings.map(r=>r.map(([a,b])=>{
+     const az=a*rad/10,el=b*rad/10;
+     return [Math.cos(el)*Math.sin(az),Math.cos(el)*Math.cos(az),Math.sin(el)];
+   })));
+   return trig.get(rings);
+ }
  // Dated reconstructions have their own camera. Even at the edge,
  // clipping the visible hemisphere prevents picking a mirrored province.
  const empireView=[17,39,2.14];
@@ -73,20 +85,26 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
  const on=(n,k,fn)=>n.addEventListener(k,fn,{signal});
  function paint(moving=false){
    if(!field.clientHeight){previousSize='';return;}
-   const s=Math.min(moving?(lightweight?224:344):(lightweight?620:1100),Math.max(240,Math.round(field.clientHeight*Math.min(2,devicePixelRatio*1.38))));
+   const s=Math.min(moving?(lightweight?184:264):(lightweight?520:800),Math.max(240,Math.round(field.clientHeight*Math.min(2,devicePixelRatio*1.38))));
    if(globe.width!==s)globe.width=globe.height=s;
    const r=s*.467*zoom,m=s/2, c=Math.cos(lat*rad),d=Math.sin(lat*rad);
-   const img=ctx.createImageData(s,s),p=img.data;
+   if(!scratch||scratch.width!==s)scratch=ctx.createImageData(s,s);
+   const img=scratch,p=img.data;
+   const cut=.467*s,cut2=cut*cut;
+   const origin=(lon*6%2160+3240);
+   p.fill(0);
    for(let j=0;j<s;j++){
      const y=(m-j-.5)/r;
-     for(let i=0;i<s;i++){
+     const span=Math.sqrt(Math.max(0,cut2-(j+.5-m)**2));
+     const end=Math.min(s,Math.ceil(m+span));
+     for(let i=Math.max(0,Math.floor(m-span));i<end;i++){
        const x=(i+.5-m)/r,zz=1-x*x-y*y;
        if(zz<0)continue;
        const z=Math.sqrt(zz);
-       const u=(Math.floor(lon*6+1080+Math.atan2(x,z*c-y*d)*343.77468)%2160+2160)%2160;
+       const u=Math.floor(origin+Math.atan2(x,z*c-y*d)*343.77468)%2160;
        const v=Math.max(0,Math.min(1079,Math.floor(540-Math.asin(Math.max(-1,Math.min(1,y*c+z*d)))*343.77468)));
        const k=(v*2160+u)*4,h=(j*s+i)*4;
-       const intensity=.40+.75*Math.max(0,z*.92+y*.28-x*.36),rim=(1-z)**3;
+       const intensity=.40+.75*Math.max(0,z*.92+y*.28-x*.36),rim=(1-z)*(1-z)*(1-z);
        p[h]=pixels[k]*intensity+rim*86;p[h+1]=pixels[k+1]*intensity+rim*149;
        p[h+2]=pixels[k+2]*intensity+rim*176;p[h+3]=255;
      }
@@ -101,10 +119,12 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
    const rings=extent();
    if(rings){
      const shape=new Path2D();
-     for(const ring of rings){
+     const sin=Math.sin(lon*rad),cos=Math.cos(lon*rad);
+     for(const ring of ringProjection(rings)){
        let started=false;
-       for(const [a,b] of ring){
-         const [x,y,z]=project(a/10,b/10);
+       for(const [a,b,h] of ring){
+         const depth=b*cos+a*sin;
+         const x=m+(a*cos-b*sin)*r,y=m+(depth*d-h*c)*r,z=depth*c+h*d;
          if(z<=0)continue;
          if(started)shape.lineTo(x,y);else shape.moveTo(x,y);
          started=true;
@@ -117,17 +137,17 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
      targets.set(0,{shape});
      pins.forEach((pin,i)=>pin.hidden=i!==0);
      const pin=pins[0];
-     pin.style.cssText='top:17%;left:1%;--tone:#ee8e65';
-     pin.textContent='Rome';
+     delete pin.dataset.placed;pin.style.cssText='top:17%;left:1%;--tone:#ee8e65';
+     if(pin.textContent!=='Rome')pin.textContent='Rome';
      ctx.restore();leaders.innerHTML='';
      return;
    }
-   pins[0].textContent='Italië';
+   if(pins[0].textContent!=='Italië')pins[0].textContent='Italië';
    const slots=[[0,.40],[1,.27],[0,.84],[1,.56],[0,.18],[0,.63],[1,.81]];
    regions.forEach(([a,b,col,poly],i)=>{
      const [x,y,z]=project(a,b),pin=pins[i];
      const shown=visible(i)&&z>.08&&Math.hypot(x-m,y-m)<s*.46;
-     pin.hidden=!shown;
+     if(pin.hidden===shown)pin.hidden=!shown;
      if(!shown)return;
      const hot=active===i;
      const shape=new Path2D();
@@ -144,15 +164,18 @@ export function sphere(field,coast,{extent=()=>null,visible,select,signal,still,
      lines.push(`<polygon data-contour="${i}" opacity="${lit===i?1:0}" points="${coords}" stroke="#fff4c4" stroke-dasharray="3 4" stroke-width="2" fill="${col}" fill-opacity=".29"/>`);
      const tint=ctx.createRadialGradient(x,y,0,x,y,s*.08*zoom);
      tint.addColorStop(0,col+(hot?'ca':'87'));tint.addColorStop(1,col+'24');
-     ctx.fillStyle=tint;ctx.shadowColor=col;ctx.shadowBlur=s*(hot?.022:.008);ctx.fill(shape);
+     ctx.fillStyle=tint;ctx.shadowColor=col;ctx.shadowBlur=moving?0:s*(hot?.022:.008);ctx.fill(shape);
      ctx.shadowBlur=0;ctx.strokeStyle='#1f2c2899';ctx.lineWidth=s*.004;ctx.stroke(shape);
      ctx.lineWidth=s*(hot?.004:.002);ctx.strokeStyle=hot?'#fff8df':col;ctx.stroke(shape);
      const [side,top]=slots[i],X=W/2+(x-m)*H/s,Y=y*H/s;
      const end=side?W*.93:W*.07,bend=side?W*.73:W*.27;
      const path=`M${X} ${Y} L${bend} ${H*top} H${end}`;
      lines.push(`<path stroke="#021b21" stroke-opacity=".6" stroke-width="2.7" d="${path}"/><path stroke="${hot?'#fff2bf':col}" stroke-width="1.25" d="${path}"/>`);
+     if(pin.dataset.placed!==String(i)){
+     pin.dataset.placed=String(i);
      pin.style.top=top*100+'%';pin.style[side?'right':'left']='1%';
      pin.style.setProperty('--tone',col);
+     }
    });
    ctx.restore();leaders.innerHTML=lines.join('');
  }
