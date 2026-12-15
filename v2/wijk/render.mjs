@@ -6,7 +6,7 @@ layout(location=2) in vec3 pigment;
 layout(location=3) in float kind;
 uniform vec4 axis[3];
 uniform vec2 scale;
-out float distanceToEye;
+uniform float inverseDepth;
 uniform vec3 sun,side;
 uniform bool casting;
 out vec3 world,n,base,shade;
@@ -16,14 +16,15 @@ void main(){
  vec4 p=vec4(position,1);
  vec3 v=vec3(dot(axis[0],p),dot(axis[1],p),dot(axis[2],p));
  shade=vec3(dot(position,side),dot(position,cross(sun,side)),-dot(position,sun))/54.;
- distanceToEye=v.z;
- gl_Position=casting?vec4(shade,1):vec4(v.xy*scale,-v.z/110.,1.-v.z/165.);
+ // Clip foreground geometry in the vertex pass. Keep the floor and
+ // ordinary depth ordering, without per-fragment discard in the plaza.
+ float depth=-v.z/110.;
+ if(position.y>.85)depth-=max(0.,v.z*inverseDepth-.95)*20.;
+ gl_Position=casting?vec4(shade,1):vec4(v.xy*scale,depth,1.-v.z/165.);
 }`;
 const fragment=`#version 300 es
 precision highp float;
 in vec3 world,n,base,shade;
-in float distanceToEye;
-uniform float inverseDepth;
 flat in float material;
 uniform vec3 sun;
 uniform float day,gold;
@@ -32,7 +33,6 @@ uniform bool casting;
 out vec4 outColor;
 void main(){
  if(casting){outColor=vec4(1);return;}
- if(world.y>.85 && distanceToEye*inverseDepth>1.)discard;
  vec3 uv=shade*.5+.5;
  float d=dot(sun,n);
  float lit=1.;

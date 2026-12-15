@@ -417,7 +417,11 @@ html[data-journey=rise]::view-transition-old(space),html[data-journey=retreat]::
 html[data-journey=rise]::view-transition-new(space),html[data-journey=orbit]::view-transition-new(space){animation-name:seeWorld}
 html[data-journey=land]::view-transition-new(space),html[data-journey=retreat]::view-transition-new(space){animation-name:passDoor;animation-direction:reverse;animation-timing-function:ease-in}
 html[data-journey=dive]::view-transition-new(space),html[data-journey=read]::view-transition-new(space){animation-name:unfold}
-html[data-journey=close]::view-transition-old(space),html[data-journey=orbit]::view-transition-old(space){animation-name:unfold;animation-direction:reverse}
+/* Capture the entire reader on exit. Some compositors drop a detached
+   iframe's individual texture before the first frame of the return. */
+html[data-journey=close]::view-transition-old(space){animation:closeBook .84s ease-in both}
+@keyframes closeBook{0%,30%{opacity:1}to{opacity:0;transform:translateY(12%) scale(.91)}}
+html[data-journey=orbit]::view-transition-old(space){animation-name:unfold;animation-direction:reverse}
 html[data-journey=read]::view-transition-old(space){transform-origin:50% 75%}
 @keyframes passDoor{to{opacity:0;transform:scale(1.52)}}
 @keyframes pullAway{to{opacity:0;transform:scale(.49) translateY(-9%)}}
@@ -519,8 +523,8 @@ html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-jo
 #court .entry.chosen{background:linear-gradient(90deg,transparent,#edc4841f,transparent)}
 #court .reader{background:#0a1e2d}
 @media(min-width:901px){
- html[data-journey=read] #court .pick article,html[data-journey=close] #court .pick article,
- html:is([data-journey=read],[data-journey=close]) #court .reader{view-transition-name:volume}
+ html[data-journey=read] #court .pick article,
+ html[data-journey=read] #court .reader{view-transition-name:volume}
  html[data-journey]::view-transition-group(volume){animation-duration:.78s;animation-timing-function:cubic-bezier(.23,.05,.17,1);z-index:4}
 }
 @media(max-width:700px){
