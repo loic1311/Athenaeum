@@ -1,0 +1,7 @@
+id,site_id,source_id,locator,source_family,claim
+T1,A,DEMO1,record A,alpha,occupation
+T2,B,DEMO1,record B,alpha,occupation
+T3,C,DEMO2,record C,beta,ferry
+T4,C,DEMO3,record C copy,beta,ferry
+T5,D,DEMO2,record D,beta,market
+T6,X,DEMO3,record orphan,beta,name_only

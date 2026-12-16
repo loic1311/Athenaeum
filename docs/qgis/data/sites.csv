@@ -1,0 +1,6 @@
+site_id,label,x,y,date_from,date_to,radius_m,certainty
+A,Kaap,500050,4500050,120,165,25,high
+B,Pas,500350,4500350,95,160,50,medium
+C,Veer,500450,4500050,140,210,120,low
+D,Markt,500750,4500050,145,185,30,high
+E,Onbekend,,,100,180,,unknown
