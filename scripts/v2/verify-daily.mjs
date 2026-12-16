@@ -153,3 +153,14 @@ test('Een ordening start niet altijd met dezelfde verschuiving en verandert de s
  }
  assert(out.size>=3);
 });
+test('Gelijktijdige pogingen zijn activiteit ongeacht de volgorde van de identificatiecodes',()=>{
+ for(const [first,second] of [['a','z'],['z','a']]){
+   const k=skill([event(0,0,0,{id:first}),event(1,0,['Y','X'],{id:second})],0);
+   assert.equal(k.count,2);assert.equal(k.independent,0);assert.equal(k.errors,1);assert(k.weak);
+   const other=skill([event(),event(0,2,0,{id:first}),event(1,2,['X','Y'],{id:second})],2);
+   assert.equal(other.success,1);assert.equal(other.delayed.length,0);
+ }
+ const {hint,...unknown}=event();
+ assert.equal(skill([unknown]).independent,0);
+ assert.equal(skill(transfer([unknown]).events).independent,0);
+});

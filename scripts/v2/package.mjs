@@ -14,10 +14,21 @@ const lesson = validate(JSON.parse(await readFile(join(folder,'les'+suffix+'.pri
 if(lesson.schemaVersion>=3){
   const matrix=JSON.parse(await readFile(join(folder,'dekking.json'),'utf8'));
   const {checkKnowledge}=await import('../../v2/paideia/knowledge.mjs');
-  const report=checkKnowledge(lesson,JSON.parse(await readFile(join(folder,'hoofdstukken.json'),'utf8')));
+  const chapters=JSON.parse(await readFile(join(folder,'hoofdstukken.json'),'utf8'));
+  const report=checkKnowledge(lesson,chapters);
   if(!report.technical || report.revision!==matrix.didactics?.[lesson.id]?.revision)throw Error('Herbouw de dekkingsmatrix');
   lesson.coverage=report.rows.map(({id,gaps,variants})=>({id,gaps,variants}));
   lesson.reviewed=report.ai;
+  // Only short editorial analyses and claims actually cited by this course.
+  const cited=new Set(lesson.sources.map(s=>s.chapter));
+  lesson.dossiers=chapters.filter(c=>cited.has(c.id)).map(c=>{
+    const analysis=c.reading;
+    const reading=analysis && Object.fromEntries(['scope','argument','method','comparison','limit']
+      .filter(k=>typeof analysis[k]==='string').map(k=>[k,analysis[k]]));
+    const claims=c.claims.filter(v=>lesson.sources.some(s=>s.chapter===c.id&&s.claim===v.id))
+      .map(({id,statement,evidence})=>({id,statement,evidence}));
+    return {id:c.id,printedPages:c.printedPages,reading,claims};
+  });
   const material=await readFile(join(folder,'dag'+suffix+'.private.json'),'utf8')
     .catch(e=>{if(e.code!=='ENOENT')throw e});
   if(material){

@@ -82,6 +82,16 @@ function fold(title,...body) {
 function description(s) {
   const a=el('section');
   a.append(kicker(s.kind),p(s.entry),p(s.note,'small'));
+  const dossier=course.dossiers?.find(c=>c.id===s.chapter);
+  const claim=dossier?.claims.find(c=>c.id===s.claim);
+  if(claim)a.append(fold('Bewering en bewijs · '+s.pages,p(claim.statement),p(claim.evidence)));
+  const r=dossier?.reading;
+  if(r){
+    const labels={argument:'Redenering',method:'Brongebruik',comparison:'Vergelijking',limit:'Beperkingen'};
+    const sections=Object.entries(labels).filter(([k])=>r[k]).map(([k,label])=>fold(label,...r[k].split(/\n+/).map(x=>p(x))));
+    const scope=r.scope==='chapter'?'Hoofdstukanalyse · '+dossier.printedPages:'Analyse van geselecteerde passages';
+    a.append(fold(scope,p('AI-lezing. Onafhankelijke beoordeling staat open.','small'),...sections));
+  }
   if(s.chapter && location.hostname==='127.0.0.1'){
     const link=el('a','Open het dossier in Bibliotheca');
     link.href=$('back').href+'#'+encodeURIComponent(s.chapter);

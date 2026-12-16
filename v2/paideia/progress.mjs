@@ -20,7 +20,7 @@ export function attemptEvent(course,profile,q,answer,{ratings,hint=false,studied
 // Compare the original evidence, not import provenance or derived totals.
 function fingerprint(a){
   if(a.read)return JSON.stringify(['read',a.time,a.unit]);
-  return JSON.stringify([a.time,a.question,a.version,a.answer,a.ratings??null,a.exam??null,!!a.hint,a.studied!==false]);
+  return JSON.stringify([a.time,a.question,a.version,a.answer,a.ratings??null,a.exam??null,!!a.hint,a.studied!==false||a.hint==null]);
 }
 export function transferAttempts(course,payload,profile,history,allowLegacy=false) {
   if(!profile||payload?.id!==course.id||!Array.isArray(payload.events)||
@@ -65,7 +65,7 @@ export function transferAttempts(course,payload,profile,history,allowLegacy=fals
     if((a.eid?legacy:prints).has(fp)){skipped++;continue}
     let record;
     try{
-      record=attemptEvent(course,profile,q,a.answer,{ratings:a.ratings,hint:!!a.hint,studied:a.studied!==false,
+      record=attemptEvent(course,profile,q,a.answer,{ratings:a.ratings,hint:!!a.hint,studied:a.studied!==false||a.hint==null,
         exam:a.exam??null,time:a.time,id:a.eid||eventId()});
     }catch{skipped++;continue}
     if(a.earned!==record.earned||a.max!==record.max||a.self!==record.self||

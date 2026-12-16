@@ -90,6 +90,22 @@ export function replay(courses,logs,observations,now,intervals=gaps){
   }
   for(const times of readings.values())times.sort((a,b)=>b-a);
   attempts.sort((x,y)=>x.a.time-y.a.time||String(x.a.eid).localeCompare(String(y.a.eid)));
+  // The sequence of simultaneous responses is unknown, even after sorting by ID.
+  // Keep the activities and their errors, but never award independent evidence.
+  const simultaneous=new Set();
+  for(let i=0;i<attempts.length;){
+    const time=attempts[i].a.time;
+    let j=i+1;
+    while(j<attempts.length&&attempts[j].a.time===time)j++;
+    if(j-i>1){
+      const ids=new Set();
+      for(let n=i;n<j;n++)for(const id of attempts[n].ids){
+        if(ids.has(id))simultaneous.add(time+'/'+id);
+        ids.add(id);
+      }
+    }
+    i=j;
+  }
   for(const {a,q,ids} of attempts){
     for(const [map,id] of [[uses,q.id],[families,q.family],[levelsUsed,q.level]])map.set(id,(map.get(id)||0)+1);
     for(const id of ids){
@@ -102,8 +118,10 @@ export function replay(courses,logs,observations,now,intervals=gaps){
       if(a.self){k.self++;k.due=k.due||a.time+day;continue}
       const correct=a.earned===a.max,variant=q.variant||q.id,family=q.family||q.id;
       if(a.hint)k.assisted++;
-      if(a.studied!==false)k.study++;
-      const delayed=!a.hint&&a.studied===false&&Number.isFinite(last)&&gap>=day;
+      const supported=a.studied!==false||a.hint==null;
+      if(supported)k.study++;
+      const isolated=!simultaneous.has(a.time+'/'+id);
+      const delayed=isolated&&!a.hint&&!supported&&Number.isFinite(last)&&gap>=day;
       if(delayed)k.delayed.push({time:a.time,days:gap/day,correct,variant,level:q.level,repeat:k.tested.has(variant)});
       if(!correct||a.hint){
         if(!correct){
@@ -115,7 +133,7 @@ export function replay(courses,logs,observations,now,intervals=gaps){
         k.weak=true;k.success=0;k.maintenance=0;k.mastered=false;k.applied=false;k.variants.clear();k.tested.clear();
         k.due=a.time+(k.errors>=2?day/4:day);continue;
       }
-      if(a.studied!==false||gap<day){
+      if(!isolated||supported||gap<day){
         if(!k.due||k.due<=a.time)k.due=a.time+day;
         continue;
       }
