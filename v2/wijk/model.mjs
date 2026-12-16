@@ -41,10 +41,14 @@ export function camera(w,h,pose){
   const inverseDepth=1/110+approach*approach*.18;
   return {project,axes,inverseDepth,scale:[2*scale/w,2*scale/h]};
 }
+export function doorPoint([x,z,a]){
+  return [x+3.6*Math.sin(a),2.08,z+3.6*Math.cos(a)];
+}
 export function transit(pose,site,i,t){
   const [x,z]=site;
   const v=t*t*t*(10+t*(-15+6*t)),arc=4*v*(1-v);
-  const dst=i===0?{zoom:.38,x:0,y:0,z:0,turn:.14}:{zoom:7.6,x:x+3.6*Math.sin(site[2]),y:-1.22,z:z+3.6*Math.cos(site[2]),turn:site[2]};
+  const [dx,dy,dz]=doorPoint(site);
+  const dst=i===0?{zoom:.38,x:0,y:0,z:0,turn:.14}:{zoom:7.6,x:dx,y:dy-3.3,z:dz,turn:site[2]};
   const at=Object.fromEntries(Object.keys(neutral).map(k=>[k,pose[k]+v*(dst[k]-pose[k])]));
   at.tilt=(i===0?.65:-.29)*v;
   if(i)at.approach=v;

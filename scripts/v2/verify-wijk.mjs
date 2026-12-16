@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync as file} from 'node:fs';
 import {legacyCatalogue,buildings,paths} from '../../v2/catalog.mjs';
-import {activity,neutral,layout,light,flight,transit,camera,ids} from '../../v2/wijk/model.mjs';
+import {activity,neutral,layout,light,flight,transit,camera,ids,doorPoint} from '../../v2/wijk/model.mjs';
 import {mount} from '../../v2/wijk/court.mjs';
 import {geometry} from '../../v2/wijk/scene.mjs';
 import {matchEdition,areas,pathURL,coastlines,timelineRows,dateWindow} from '../../v2/wijk/rooms.mjs';
@@ -124,6 +124,10 @@ test('Arrival, orbit, descent and reader have explicit return journeys',()=>{
  const a='wijk',b=a+'/paideia',c=b+'/rome',d=b+'/les/example';
  assert.deepEqual([journey(a,b),journey(b,c),journey(c,d),journey(d,c),journey(c,b),journey(b,a)],
  ['rise','dive','read','close','orbit','land']);
+ for(const year of ['-60','117','200']){
+   const map=b+'/kaart/'+year;
+   assert.deepEqual([journey(map,c),journey(c,map),journey(map,a),journey(map,b)],['dive','orbit','land','']);
+ }
  assert.equal(journey(a,a),'');
  assert.equal(journey('wijk/lingua',a),'retreat');
  for(const [i,site] of layout(1400,900).sites.entries()){
@@ -138,6 +142,7 @@ test('The six thresholds carry distinct, local illustrations into their rooms',(
  const rooms=ids.slice(1).map((_,i)=>gallery(i+1));
  assert.equal(new Set(rooms).size,6);
  for(const room of rooms){
+   assert.match(room,/class="foreground"/);
    assert.match(room,/class="gallery" aria-hidden="true"/);
    assert.doesNotMatch(room,/undefined|NaN|https?:|<script|<image/);
  }
@@ -149,6 +154,7 @@ test('Close approaches aim at the actual front door in both layouts and preserve
    assert.equal(camera(w,h,neutral).inverseDepth,1/110);
    for(const [i,[x,z,a]] of sites.entries()){
      if(!i)continue;
+     assert.deepEqual(doorPoint(sites[i]),[x+3.6*Math.sin(a),2.08,z+3.6*Math.cos(a)]);
      const pose=transit(neutral,sites[i],i,1);
      const cam=camera(w,h,pose);
      const [u,v]=cam.project(x+3.6*Math.sin(a),2.08,z+3.6*Math.cos(a));

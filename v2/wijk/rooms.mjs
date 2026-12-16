@@ -128,7 +128,7 @@ async function atlas(view,env){
  function act(e){
    const el=e.target.closest('[data-region],[data-flat]');if(!el)return;
    choose(+(el.dataset.region??el.dataset.flat));
-   if(!e.detail)$('.pathEntry')?.focus({preventScroll:true});
+   if(!e.detail)$('.pathEntry')?.focus();
  }
  $('.mapField').onclick=act;
  $('.flatMap').onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();act(e)}};
@@ -156,6 +156,7 @@ async function atlas(view,env){
      const tile=document.createElement('canvas');
      tile.width=tile.height=192;
      tile.getContext('2d').drawImage(field.querySelector('canvas'),0,0,192,192);
+     tile.dataset.path=e.target.closest('.pathEntry').hash.slice(1);
      medallion=tile;
    },{capture:true,signal});
    show();
@@ -164,6 +165,14 @@ async function atlas(view,env){
    $('.extent').hidden=true;
    if(coast){flat=true;show()}
    else $('.sea').innerHTML='<p>Kaart niet beschikbaar. Kies een leerpad uit de lijst.</p>';
+ }
+ // Wait until the final render. Replacing the list destroys its focus.
+ if(env.backToAtlas&&document.activeElement===view){
+   const entry=[...view.querySelectorAll('.folio a')].find(a=>a.hash==='#'+env.origin);
+   if(entry){
+     entry.focus({preventScroll:true});
+     entry.scrollIntoView({block:'nearest',behavior:'instant'});
+   }
  }
 }
 export function dateWindow(row){
@@ -256,7 +265,7 @@ async function timeline(view,env,i){
  <div class="axis" tabindex="0" role="region" aria-label="Chronologische as"></div><div class="pick" aria-live="polite"></div><section class="contents"></section>
  <a class="secondary" href="#wijk/paideia/historiai">Historiai · Dossiers ${icon('right')}</a></div></div>`;
  const $=s=>view.querySelector(s);
- if(medallion){
+ if(medallion&&medallion.dataset.path===pathURL(i)){
    const thumb=document.createElement('a');
    thumb.href='#wijk/paideia';thumb.className='orbitLink';
    thumb.setAttribute('aria-label','Terug naar de wereldbol');

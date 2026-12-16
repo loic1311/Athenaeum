@@ -439,6 +439,23 @@ html[data-journey=read]::view-transition-old(space){transform-origin:50% 75%}
 #court .threshold{z-index:1;animation:crossArch 555ms 915ms cubic-bezier(.42,0,.25,1) both}
 #court .threshold:has(.seed){background:radial-gradient(ellipse at center,#24708000 18%,#103346ee 45%,#061720 78%);animation:ascend 900ms 850ms ease both}
 #court .threshold.leaving{animation-delay:.22s;animation-duration:.78s;animation-direction:reverse}
+#court .threshold.leaving:not(:has(.seed)){animation:returnDoor .86s .12s cubic-bezier(.44,.03,.18,1) both}
+/* Near furniture moves faster than the rear wall while passing the arch. */
+#court .threshold .foreground{transform-origin:50% 68%;animation:nearObjects .54s .92s cubic-bezier(.42,0,.25,1) both}
+#court .threshold.leaving .foreground{animation:nearObjects .58s .12s ease-in reverse both}
+@keyframes nearObjects{from{transform:translateY(-42px) scale(.78)}to{transform:none}}
+@keyframes returnDoor{
+ from{opacity:1;transform:none}
+ 42%{opacity:.93}
+ to{opacity:0;transform:translate(var(--door-x,0px),calc(var(--door-y,0px) - var(--door-offset,0px))) scale(.075)}
+}
+html:is([data-journey=orbit],[data-journey=dive])::view-transition-image-pair(terra){clip-path:circle(49%);background:#0b2433}
+#court .pathEntry:focus-visible{outline-offset:-2px!important}
+#court .pathEntry:focus-visible i{box-shadow:0 0 0 3px #fff,0 0 18px var(--colour)}
+@media(prefers-reduced-motion:reduce){
+ #court .terrain .threshold{display:none}
+}
+
 #court .seed{width:min(70vh,85vw);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 1px #fff3ccad,0 0 65px #71ddff8c,0 0 0 100vmax #081d2b88,inset 0 0 60px #9efcff8c;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 32% 27%,#9effef42,transparent 29%,#164e6b88 60%,#001223f2 79%)}
 @keyframes crossArch{
  from{opacity:0;clip-path:inset(40% 45% 36% round 50% 50% 0 0);transform:scale(.69)}
@@ -542,7 +559,7 @@ html:is([data-journey=enter],[data-journey=retreat],[data-journey=rise],[data-jo
 @media(prefers-reduced-motion:reduce){#court .banner .mural g{transition:none}}
 
 @media(min-width:901px) and (min-height:641px){
- #court .threshold:not(:has(.seed)){top:62px}
+ #court .threshold:not(:has(.seed)){top:62px;--door-offset:31px}
  #court .interior .wall{background:radial-gradient(ellipse 52% 43% at 50% 42%,#04151df2,transparent)}
 }
 #court .wall .etch{background:radial-gradient(circle,#0a1926d1 33%,#0d1a26ad 59%,transparent 61%)}

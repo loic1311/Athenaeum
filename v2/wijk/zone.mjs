@@ -1,5 +1,5 @@
 import {gallery} from './art.mjs';
-import {neutral,clamp,camera,layout,transit,flight} from './model.mjs';
+import {neutral,clamp,camera,layout,transit,flight,doorPoint} from './model.mjs';
 export function zone(host,{names,states,light,quality,motion,onEnter,onMode,selected=0,returning=-1}){
  let pose={...neutral},running,dispose,cam,w,h,sites,narrow,canvas,render,scene,low,dead=false;
  const abort=new AbortController(),on=(node,event,handler,opts={})=>node.addEventListener(event,handler,{...opts,signal:abort.signal});
@@ -26,6 +26,12 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
    threshold.className='threshold'+(reverse?' leaving':'');
    if(i)threshold.innerHTML=gallery(i);
    else threshold.innerHTML='<div class="seed"></div>';
+   if(reverse&&i&&cam){
+     // Project the door again after rotation or a change of screen size.
+     const [x,y]=cam.project(...doorPoint(sites[i]));
+     threshold.style.setProperty('--door-x',(clamp(x,0,w)-w/2)+'px');
+     threshold.style.setProperty('--door-y',(clamp(y,0,h)-h/2)+'px');
+   }
    bed.append(threshold);
    if(reverse){
      const layer=threshold;
@@ -38,6 +44,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
    cancelPending();
    running?.();running=null;
    host.classList.remove('moving');
+   delete host.dataset.destination;
  }
  function draw(view=pose){
    if(dead||!w||!h||document.hidden)return;
@@ -77,6 +84,9 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
    if(w===bed.clientWidth&&h===bed.clientHeight)return;
    const size=layout(bed.clientWidth,bed.clientHeight);
    w=bed.clientWidth;h=bed.clientHeight;sites=size.sites;
+   // The old composited projection targets a different doorway after
+   // rotation. Finish the chosen route directly, without replaying it.
+   if(render&&narrow!==size.narrow&&running){stop();onEnter(selected);return}
    if(render&&narrow!==size.narrow)render.upload(scene.geometry(sites,states,light.palette,low));
    narrow=size.narrow;
    draw();
@@ -100,9 +110,8 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
    reveal(i);
    // A GPU-less browser can take hundreds of milliseconds per redraw. Render the
    // wider scene once and run the change in field of view on the compositor.
-   if(render.software&&canvas.animate&&quality!=='high'){
-     const [sx,sz,a]=sites[i];
-     const [x,y]=cam.project(sx+3.6*Math.sin(a),2.2,sz+3.6*Math.cos(a));
+   if((render.software||low)&&canvas.animate&&quality!=='high'){
+     const [x,y]=camera(w,h,pose).project(...doorPoint(sites[i]));
      const outbound=i===0;
      if(outbound)draw({...pose,zoom:pose.zoom*.48});
      else draw();
@@ -146,7 +155,7 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
    return selected;
  }
  function cancel(){stop();draw();items.find(b=>+b.dataset.site===selected)?.focus({preventScroll:true})}
- on(document,'keydown',e=>{if(e.key==='Escape'&&running)cancel()});
+ on(document,'keydown',e=>{if(e.key==='Escape'&&(running||threshold?.isConnected))cancel()});
  on(document,'visibilitychange',()=>{if(document.hidden)stop();else draw()});
  for(const node of items)on(node,'click',e=>{if(!e.metaKey&&!e.ctrlKey){e.preventDefault();enter(+node.dataset.site)}});
  // The decorative drawings share their single keyboard target with the labels.
@@ -180,8 +189,8 @@ export function zone(host,{names,states,light,quality,motion,onEnter,onMode,sele
      bed.prepend(canvas);
      plan.hidden=true;host.dataset.mode='space';
      onMode(true);
-     if(returning>=0)reveal(returning,true);
      draw();
+     if(returning>=0){selected=returning;reveal(returning,true)}
      let drag;
      on(canvas,'pointerdown',e=>{drag={x:e.clientX,turn:pose.turn,id:e.pointerId,moved:false};canvas.setPointerCapture(e.pointerId)});
      on(canvas,'pointermove',e=>{

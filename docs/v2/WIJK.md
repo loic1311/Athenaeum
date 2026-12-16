@@ -89,3 +89,19 @@ Oude druk, gedigitaliseerd als Project Gutenberg nr. 56747. Bronbestanden uit [G
 ## Routes in 220
 
 Gebruik `#wijk/vandaag` en `#wijk/ephemeris` voor de dagroute. De kop blijft zichtbaar. De app ruimt de 3D-scène op. `#vandaag` behoudt de klassieke studieschermen. De gekozen tijdvakken van Rome verwijzen naar beschikbare momentopnamen. De datering, bronversie, licentie, resolutie en onzekerheid staan in `mapMoments`. Interpoleer nooit tussen de drie polygonen. Een kaart uit 60 v.Chr. mag niet als reconstructie van 59 worden gelabeld.
+
+## 07B · Van het plein naar de zaal en terug
+
+De lichte 3D-stand en de automatische stand op een softwarematige renderer vergroten een reeds getekend beeld. De fijne stand berekent de camerabaan. Beide gebruiken voor de zes zalen hetzelfde deurpunt als de terugweg. Meubilair en achterwand bewegen op verschillende snelheden tijdens het passeren van de boog. Bij terugkeer krimpt de zaal naar de projectie van haar deur in de actuele camerastand. De inrichting blijft een getekende illustratie. Bij een omslag tussen de smalle en brede plattegrond tijdens de vlucht opent de gekozen bestemming direct.
+
+Paideia behoudt de overgang via de bol. De gedateerde kaartadressen doen mee aan de wissel tussen bol en tijdsbalk. De miniatuur hoort bij het gekozen leerpad. Bij terugkeer krijgt de geopende link focus als die nog in de gefilterde lijst staat en de gebruiker intussen geen andere focus koos. Een nieuwe ingang vanaf het plein begint bij het overzicht. Kaartgegevens en historische afbakening zijn ongewijzigd.
+
+### Herhaalbare controles
+
+Voer `node scripts/v2/verify-wijk.mjs` uit voor onder meer de projectie, zaalillustraties en drie gedateerde kaartadressen. Serveer de publieke app op loopback met een schoon profiel. De volgende proeven liepen in Chromium 158.0.8127.0 met Playwright, zonder serviceworker. De afmetingen zijn CSS-pixels.
+
+- Op 390 × 844 met minder beweging en op 320 × 680 en 1440 × 900 met 3D · licht, open Bibliotheca, ga terug en kies Paideia. Kies Oudheid, Italië en Rome. Ga terug. Controleer focus op Rome, regio Italië en horizontale overloop van het hoofdvenster. Bij minder beweging verschijnt de plattegrond.
+- Op 820 × 1180, breek Encyclopaedia met Escape af en controleer de focus. Open Overige en draai tijdens de vlucht naar 1180 × 820. Open na terugkeer de zes zalen afzonderlijk en controleer de focus op iedere bijbehorende ingang. Schakel minder beweging in tijdens vertrek naar Paideia. De plattegrond verschijnt.
+- Op 390 × 844 zonder View Transitions, kies tijdens vertrek naar Encyclopaedia meteen Lingua. Controleer dat Lingua opent. Stuur na terugkeer een synthetische gebeurtenis `webglcontextlost` naar het canvas. Controleer zeven links, open Paideia en kies 117 n.Chr. en Vlakke kaart. Open Rome en ga terug. Controleer vlakke projectie en jaar.
+
+Deze browserproeven slaagden. Ze meten geen winst in frames per seconde en simuleren geen defecte GPU. Een fysieke rotatie, schermlezeruitspraak en artistieke beoordeling blijven open.

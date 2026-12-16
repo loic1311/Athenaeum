@@ -162,11 +162,13 @@ export function gallery(index){
  ${[680,710,760,837].map(y=>`<path d="M0 ${y}h1440"/>`).join('')}</g>
  ${night||story?`<g fill="${light}">${lights}</g>`:''}
  ${index===5||night||story?'':lamps}
+ <g class="foreground">
  ${benches}
  <g transform="translate(357 673)" opacity="${studio||index===5?0:1}"><ellipse cy="97" rx="226" ry="24" fill="${shade}" opacity=".8"/>
  <path d="M-123 11h246v88h-246Z" fill="${shade}"/><path d="M-109 16h218v71h-218Z" fill="none" stroke="${stone}" stroke-width="4"/>
  <path d="M-164 0h328l-8 14h-312Z" fill="${stone}"/><path d="M-162 0h324" stroke="${light}" stroke-width="3"/>${object}</g>
  ${night||story||index===5||studio?'':[-1,1].map(s=>`<g transform="translate(${720+s*533} 0)"><rect x="-46" width="92" height="768" fill="url(#flute)"/><path d="M-64 736H64M-76 779H76" stroke="${shade}" stroke-width="45"/><path d="M-68 752H68" stroke="${stone}" stroke-width="5"/></g>`).join('')}
+ </g>
  <path d="M0 0H1440V350Q720 -207 0 350Z" fill="${shade}"/><path d="M0 350Q720 -207 1440 350" stroke="${stone}" stroke-width="11" fill="none"/>
  <path d="M0 323Q720 -234 1440 323" stroke="${light}" opacity=".56" stroke-width="2" fill="none"/>
  </svg></div>`;

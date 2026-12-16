@@ -203,10 +203,11 @@ export function mount(root,env){
 // transition. Dispose the old GPU resources before loading the next scene.
 export function journey(from,to){
  if(!from||from===to||/^wijk\/(vandaag|ephemeris)/.test(to))return '';
- if(from==='wijk')return to==='wijk/paideia'?'rise':'enter';
- if(to==='wijk')return from==='wijk/paideia'?'land':'retreat';
- if(from==='wijk/paideia')return 'dive';
- if(to==='wijk/paideia')return 'orbit';
+ const map=path=>/^wijk\/paideia(?:\/kaart(?:\/[^/]+)?)?$/.test(path);
+ if(from==='wijk')return map(to)?'rise':'enter';
+ if(to==='wijk')return map(from)?'land':'retreat';
+ if(map(from))return map(to)?'':'dive';
+ if(map(to))return 'orbit';
  return from.startsWith('wijk/paideia/les/')?'close':'read';
 }
 export function navigate(root,env,previous){
@@ -217,18 +218,23 @@ export function navigate(root,env,previous){
  }
  const to=env.path.join('/'),kind=journey(before,to);
  const prefs=getPrefs(),html=document.documentElement;
- const animate=previous&&kind&&!media().matches&&!prefs.still&&prefs.quality!=='plan';
- let remove,transition,closed=false;
+ const reduced=media();
+ const animate=previous&&kind&&!reduced.matches&&!prefs.still&&prefs.quality!=='plan';
+ let remove,transition,closed=false,skipped=false;
  previous?.finish();
  function update(){
    if(closed)return;
    previous?.();previous=null;
    root.dataset.route=to;
-   remove=mount(root,{...env,backToAtlas:kind==='orbit',returning:animate&&to==='wijk'?current:-1});
+   remove=mount(root,{...env,backToAtlas:kind==='orbit',origin:before,returning:!skipped&&animate&&['retreat','land'].includes(kind)&&ids.includes(before.split('/')[1])?current:-1});
    return remove.ready;
  }
  function finish(){
    if(!transition)return;
+   if(to==='wijk'){
+     skipped=true;
+     root.querySelector('.threshold.leaving')?.remove();
+   }
    transition.skipTransition();
    end();
  }
@@ -237,10 +243,12 @@ export function navigate(root,env,previous){
    transition=null;
    delete html.dataset.journey;
    document.removeEventListener('keydown',escape,true);
+   reduced.removeEventListener('change',finish);
  }
  function escape(e){if(e.key==='Escape'){finish();e.stopPropagation()}}
  function clean(){closed=true;finish();(remove||previous)?.()}
  clean.finish=finish;
+ if(animate)reduced.addEventListener('change',finish);
  // At a doorway the destination already fills the frame. Mount it
  // synchronously and animate only the furnishings, avoiding an empty GPU
  // snapshot between the final WebGL paint and the new interactive layer.
@@ -262,9 +270,14 @@ export function navigate(root,env,previous){
    transition.finished.then(end,end);
  }else{
    update();
-   if(animate)root.querySelector('.court-view').animate?.([
+   if(animate){
+     document.addEventListener('keydown',escape,true);
+     const action=root.querySelector('.court-view').animate?.([
      {opacity:.25,transform:'scale('+(kind==='rise'||kind==='orbit'?1.13:.93)+')'},
      {opacity:1,transform:'scale(1)'}],{duration:680,easing:'cubic-bezier(.22,.6,.23,1)'});
+     transition={skipTransition(){action?.cancel()}};
+     Promise.resolve(action?.finished).then(end,end);
+   }
  }
  return clean;
 }
