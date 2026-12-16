@@ -180,3 +180,38 @@ test('Fout op de tweede opslagstap herstelt de bestaande pogingen en bladwijzers
    assert.deepEqual([...data],previous);assert.equal(db.saved.size,0);assert(db.fault);
  }finally{if(storage)globalThis.localStorage=storage;else delete globalThis.localStorage}
 });
+test('Grote tweelessenimport herstelt alle vier schrijffasen en voegt een herimport maar eenmaal toe',()=>{
+ const old=globalThis.localStorage;
+ const courses=[example('large-one'),example('large-two')],profile='large-fixture';
+ const catalog=library(courses),store=new Map();
+ let faultAt=0,writes=0;
+ const open=()=>journal(profile,courses,catalog);
+ try{
+   globalThis.localStorage={getItem:k=>store.get(k)??null,removeItem:k=>store.delete(k),setItem:(k,v)=>{
+     if(++writes===faultAt)throw Error('quota');
+     store.set(k,v);
+   }};
+   const payload=open().backup();
+   payload.saved=[catalog[0].id];
+   for(const [j,course] of courses.entries()){
+     const make=i=>attemptEvent(course,profile,course.questions[0],0,{time:t+i,id:'trial-'+j+'-'+i});
+     store.set(progressKey(course,profile)+'events',JSON.stringify([make(0)]));
+     payload.courses[j].events=Array.from({length:6000},(_,i)=>make(i+1));
+   }
+   const before=[...store];
+   assert(JSON.stringify(payload).length>3000000);
+   for(faultAt=1;faultAt<=4;faultAt++){
+     writes=0;const db=open();
+     assert.throws(()=>db.restore(payload,true),/behouden/);
+     assert.deepEqual([...store],before);assert(!db.saved.size);
+   }
+   faultAt=0;
+   assert.equal(open().restore(payload,true).added,12000);
+   assert.equal(open().restore(payload,true).added,0);
+   const reloaded=open().backup();assert.equal(reloaded.saved.length,1);
+   for(const {events} of reloaded.courses)assert.equal(events.length,6001);
+   payload.courses[0].events[0].time++;
+   const snapshot=[...store];assert.equal(open().restore(payload,true).conflicts,1);
+   assert.deepEqual([...store],snapshot);
+ }finally{if(old)globalThis.localStorage=old;else delete globalThis.localStorage}
+});

@@ -53,10 +53,16 @@ function atlasBookmark(){
    if(Math.abs(lon)<=36000&&Math.abs(lat)<=74&&z>=1&&z<=2.15)return s;
  }catch{}
 }
+// Reuse the projection on return to a dated map. A link to a different
+// year must still open its own reconstruction at the default position.
+export function atlasViewState(requested,saved){
+ if(!requested||saved?.epoch===String(requested.year))return saved;
+ return {epoch:String(requested.year),area:-1,layer:'-1',flat:false,pose:[17,39,2.14]};
+}
 async function atlas(view,env){
  const {signal,local}=env;
  const requested=mapMoments.find(m=>env.path[2]==='kaart'&&String(m.year)===env.path[3]);
- const saved=requested?{epoch:String(requested.year),area:-1,layer:'-1',flat:false,pose:[17,39,2.14]}:env.backToAtlas?atlasState||atlasBookmark():null;
+ const saved=atlasViewState(requested,env.backToAtlas?atlasState||atlasBookmark():null);
  let area=saved?.area??-1,flat=saved?.flat??false,earth,coast;
  view.innerHTML=`<div class="atlasView"><section class="sea">
  <div class="latitudes"><select class="epoch" aria-label="Kaartlaag">

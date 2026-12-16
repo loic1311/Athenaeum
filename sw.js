@@ -1,4 +1,4 @@
-importScripts('./sw-assets.js?v=222');
+importScripts('./sw-assets.js?v=223');
 const BASE = new URL(self.registration.scope);
 const CACHE_PREFIX = 'athenaeum-learning:' + BASE.pathname + ':';
 const VERSION = CACHE_PREFIX + self.learningAssets.version;

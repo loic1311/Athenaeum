@@ -5,7 +5,7 @@ import {legacyCatalogue,buildings,paths} from '../../v2/catalog.mjs';
 import {activity,neutral,layout,light,flight,transit,camera,ids,doorPoint} from '../../v2/wijk/model.mjs';
 import {mount} from '../../v2/wijk/court.mjs';
 import {geometry} from '../../v2/wijk/scene.mjs';
-import {matchEdition,areas,pathURL,coastlines,timelineRows,dateWindow} from '../../v2/wijk/rooms.mjs';
+import {atlasViewState,matchEdition,areas,pathURL,coastlines,timelineRows,dateWindow} from '../../v2/wijk/rooms.mjs';
 import {planArt,mural} from '../../v2/wijk/art.mjs';
 import {seasons} from '../../v2/wijk/seasons.mjs';
 const read=name=>file(new URL('../../'+name,import.meta.url),'utf8');
@@ -175,4 +175,13 @@ test('Roman time slices retain distinct geometry in the offline graph',()=>{
  }
  const m=JSON.parse(read('sw-assets.js').split('self.learningAssets = ')[1].trim().slice(0,-1));
  assert.ok(m.initial.includes('./v2/wijk/rome.mjs'));
+});
+
+test('Returning to a dated map preserves the projection without overriding another year',()=>{
+ const saved={epoch:'117',area:-1,layer:'-1',flat:true,pose:[31,42,1.8]};
+ assert.deepEqual(atlasViewState({year:117},saved),saved);
+ assert.deepEqual(atlasViewState(undefined,saved),saved);
+ assert.deepEqual(atlasViewState({year:-60},saved),{epoch:'-60',area:-1,layer:'-1',flat:false,pose:[17,39,2.14]});
+ assert.equal(atlasViewState({year:117},null).flat,false);
+ assert.equal(atlasViewState(undefined,null),null);
 });
