@@ -107,3 +107,14 @@ export function assessment(data, history) {
     return select(pool.filter(q=>count(q)===min),history);
   });
 }
+
+// Shuffle once per attempt. An already sorted pair is possible by design.
+export function initialOrder(sequence,random=Math.random){
+  const order=[...sequence];
+  for(let i=order.length-1;i>0;i--){
+    const j=Math.floor(random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  if(order.length>2&&order.every((v,i)=>v===sequence[i]))[order[0],order[1]]=[order[1],order[0]];
+  return order;
+}

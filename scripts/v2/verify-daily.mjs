@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {sampleLesson} from './sample-course.mjs';
-import {day} from '../../v2/paideia/course.mjs';
+import {day,initialOrder} from '../../v2/paideia/course.mjs';
 import {attemptEvent,transferAttempts,progressKey} from '../../v2/paideia/progress.mjs';
 import {gaps,library,choose,plan,replay,streak} from '../../v2/daily/praeceptor.mjs';
 import {journal,dailyKey} from '../../v2/daily/journal.mjs';
@@ -14,6 +14,8 @@ function example(name='one'){
  c.knowledge=[{id:name,version:'1',requires:[],paragraphs:['p'],goals:['g']}];
  c.questions[1].level=3;
  c.questions.push({...c.questions[2],exam:false,id:'d'});
+ c.questions.push({...c.questions[0],id:'e',level:3,prompt:'Afzonderlijke toepassing'},
+   {...c.questions[2],id:'f',prompt:'Toets met een nieuwe bron'});
  for(const q of c.questions)Object.assign(q,{family:q.id,knows:[name],component:'g',id:name+q.id});
  c.reviews=[{revision:'abc',accepted:true}];
  c.daily={revision:'abc',version:'1',lesson:c.id,release:c.version,series:[
@@ -47,7 +49,9 @@ test('Zelfbeoordeling, toets en hulp leveren geen zelfstandig succes',()=>{
  const k=skill(list,2);assert.equal(k.independent,0);assert.equal(k.self,1);assert(!k.mastered);
 });
 test('Drie gespreide prestaties uit verschillende families inclusief toepassing',()=>{
- const list=[event(),event(1,1,['X','Y']),event(0,4)];
+ const list=[event(),event(1,1,['X','Y']),event(4,4)];
+ assert.equal(skill(list,4).delayed.length,2);
+ assert(!skill([event(),event(1,1,['X','Y']),event(0,4)],4).mastered);
  assert.equal(skill(list,4).due,t+11*day);assert(skill(list,4).mastered);
  assert(!skill([event(),event(0,1),event(0,4)],4).mastered);
  assert(!skill([event(),event(1,0,['X','Y']),event()],0).mastered);
@@ -113,4 +117,39 @@ test('Grote synthetische bank met 10.000 opgaven en 50.000 pogingen',()=>{
  assert.equal(s.attempts.length,50000);assert.equal(s.uses.size,10000);
  assert.equal(plan(library([big]),s).length,1);
  console.log('synthetic replay and selection ms',Math.round(performance.now()-begin));
+});
+
+test('Ontbrekende toetsvariant blokkeert promotie ondanks drie zelfstandige prestaties',()=>{
+ const d=example();d.questions.pop();
+ const k=replay([d],new Map([[d.id,[event(),event(1,1,['X','Y']),event(4,4)]]]),[],t+4*day).skills.get('one@1');
+ assert.equal(k.success,3);assert(!k.eligible&&!k.mastered);
+});
+test('Geen retentiebewijs door lezen, combinatie, directe herkansing of onbekende hulpstatus',()=>{
+ const note={lesson:c.id,release:c.version,skills:cards[0].skills,time:t+day,card:cards[0].id,kind:'read'};
+ const list=[event(),event(1,1,['X','Y']),event(4,4)];
+ assert(!skill(list,4,[note]).mastered);
+ assert(!skill([event(0,0,0,{studied:true}),...list.slice(1)],4).mastered);
+ const {studied,...legacy}=event();
+ assert(!skill([legacy,...list.slice(1)],4).mastered);
+ const k=skill([event(0,0,1),event(0,0,1),event(4,0)],0);
+ assert.equal(k.independent,0);assert.equal([...k.mistakes.values()][0].count,2);
+ const d=example();d.knowledge.push({...d.knowledge[0],id:'second'});
+ d.questions[0].knows.push('second');
+ const s=replay([d],new Map([[d.id,[attemptEvent(d,'user',d.questions[0],0,{time:t})]]]),[],t);
+ for(const x of s.skills.values()){assert.equal(x.links,1);assert.equal(x.success,0)}
+});
+test('Leesmarkeringen blijven gescheiden van pogingen en conflicten blokkeren samenvoeging',()=>{
+ const read={read:true,time:t,eid:'one-read',unit:'u',profile:'user',lesson:c.id,release:c.version};
+ const r=transfer([read,read]);assert.equal(r.added,1);
+ assert.equal(transfer([{...read,time:t+10}],r.events).conflicts,1);
+ assert.equal(transfer([{...read,unit:'bad'}]).added,0);
+ assert.equal(skill([read]).count,0);assert(skill([read]).intro);
+});
+test('Een ordening start niet altijd met dezelfde verschuiving en verandert de sleutel niet',()=>{
+ const order=['a','b','c','d'],out=new Set();
+ for(const x of [0,.31,.52,.76,.98]){
+   const v=initialOrder(order,()=>x);assert.notDeepEqual(v,order);out.add(v.join());
+   assert.deepEqual(v.toSorted(),order);
+ }
+ assert(out.size>=3);
 });

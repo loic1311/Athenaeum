@@ -1,4 +1,4 @@
-import {validate,levels,day} from '../paideia/course.mjs';
+import {validate,levels,day,initialOrder} from '../paideia/course.mjs';
 import {attemptEvent,eventId} from '../paideia/progress.mjs';
 import {choose,library,plan,replay,streak,dayKey} from './praeceptor.mjs';
 import {journal} from './journal.mjs';
@@ -118,7 +118,7 @@ export async function ephemeris(view,env){
   const $=s=>view.querySelector(s);
   const now=()=>Date.now();
   function refresh(){localEvents=db.notes();state=replay(courses,db.logs(),localEvents,now())}
-  const propose=(mode,first='')=>plan(cards,state,{...prefs,saved:[...saved],mode,first});
+  const propose=(mode,first='')=>plan(cards,state,{...prefs,minutes:mode==='review'?Math.min(15,Math.max(5,prefs.minutes)):prefs.minutes,saved:[...saved],mode,first});
   const currentCard=()=>byId.get(run?.items[run.index].id);
   const selectedQuestion=()=>currentCard().pool.find(q=>q.id===run.items[run.index].question);
   function persist(){db.hold(run);warning()}
@@ -135,6 +135,8 @@ export async function ephemeris(view,env){
   function today(){
     refresh();
     const items=propose('daily'),next=run?.items[run.index]||items[0],x=byId.get(next.id);
+    const ongoing=courses.flatMap(c=>(db.logs().get(c.id)||[]).filter(a=>a.unit&&a.exam==null&&a.time<=state.now).map(a=>({a,c}))).sort((a,b)=>b.a.time-a.a.time)[0];
+    const resume=ongoing&&cards.find(y=>y.c===ongoing.c&&y.u.id===ongoing.a.unit);
     const done=prefs.done===dayKey(now()),count=cards.filter(c=>!state.exposure.has(c.id)).length;
     const source=local.plates?.['020']||new URL('../../assets/sources/rome/plate-020.jpg',import.meta.url).href;
     const seq=run?run.items.slice(run.index):items;
@@ -146,7 +148,8 @@ export async function ephemeris(view,env){
       button('start',mode+' '+icon('right'),'major')+'</div></article><small class="credit">Pompeius · Tryde, in J.C. Stobart (1912), pl. XIV, p. 104</small>'+
       '<div class="timepick"><span>Studietijd</span><div>'+[2,5,10,15,30,45].map(n=>button('time/'+n,n+'',n===prefs.minutes?'active':'')).join('')+'</div><span>min</span></div>'+
       '<div class="numbers">'+[['Te herhalen',state.due.length],['Nieuwe kaarten',count],['Dagen op rij',streak([...state.days,...legacy],now())]].map(([t,n])=>'<div><strong>'+n+'</strong>'+t+'</div>').join('')+'</div></div>'+
-      '<aside class="list"><h2>Zelf kiezen</h2>'+linkRow('discover','Ontdekken','Een nieuw inzicht')+linkRow('review','Herhalen',state.weak.length+' lastige onderdelen')+
+      '<aside class="list"><h2>Zelf kiezen</h2>'+linkRow('discover','Ephemeris · Ontdekken','Een nieuw inzicht · 1–5 min')+linkRow('review','Praeceptor · Herhalen',state.weak.length+' lastige onderdelen · 5–15 min')+
+      (resume?linkRow('resumeLesson/'+resume.id,'Hervat je les',resume.u.title+' · '+resume.c.title):'')+
       linkRow('series','Minilessen',courses.reduce((n,c)=>n+c.units.length,0)+' thema’s in Rome')+linkRow('deep','Verdiepen','Volledige les en open vragen')+
       linkRow('listen','Luisteren','Controleer lokale stemmen')+linkRow('saved','Bewaard',saved.size+' inzichten')+
       linkRow('map','Leren en examens','Kenniskaart en resultaten')+'</aside></div>'+
@@ -161,7 +164,7 @@ export async function ephemeris(view,env){
       '<label><input type="checkbox" id="priority"> Geef bewaarde inzichten voorrang</label>'+
       '<label><input type="checkbox" id="startHere"> Open meteen in Vandaag</label>'+
       button('apply','Opslaan','major')+'<h2>Lokale voortgang</h2><p>Profiel '+esc(profile)+'. Gebruik op gedeelde computers aparte browserprofielen. Dit bestand is niet versleuteld.</p>'+
-      '<p>De overdracht bevat pogingen, kaartactiviteit en bladwijzers. Concepten en lopende sessies blijven op dit apparaat.</p>'+
+      '<p>De overdracht bevat pogingen, leesmarkeringen, kaartactiviteit en bladwijzers. Concepten en lopende sessies blijven op dit apparaat.</p>'+
       button('export','Exporteer','soft')+'<label>Voortgang samenvoegen<input type="file" id="restore" accept=".json"></label><div id="confirm" role="status"></div>');
     $('#focus').value=prefs.focus;$('#mix').value=prefs.review;$('#priority').checked=prefs.priority;$('#startHere').checked=prefs.start;
     $('#restore').onchange=async e=>{
@@ -206,13 +209,26 @@ export async function ephemeris(view,env){
       if(!exams.has(key))exams.set(key,{c,start:a.exam,auto:0,max:0,self:0});
       const r=exams.get(key);if(a.self)r.self++;else{r.auto+=a.earned;r.max+=a.max}
     }
+    const diagnosis=k=>{
+      const r=k.coverage,issues=[...k.mistakes.values()].sort((a,b)=>b.count-a.count||b.last-a.last);
+      const x=cards.find(x=>x.skills.includes(k.id));
+      return '<details class="skill"><summary>'+esc(k.description)+'</summary>'+
+        '<p>'+r.exercises.size+' gerichte oefenvarianten · '+r.auto.size+' automatisch · '+r.tests.size+' toetsvarianten</p>'+
+        (r.gaps.length?'<p>Nog nodig voor dekking · '+esc(r.gaps.join(', '))+'</p>':'')+
+        '<p>'+k.count+' pogingen · '+k.assisted+' met hulp · '+k.study+' na uitleg of onbekend · '+k.self+' zelf beoordeeld · '+k.links+' over verbanden</p>'+
+        '<p>'+k.success+' verschillende gespreide successen in deze reeks · '+k.transfer+' zelfstandige toepassingen in totaal</p>'+
+        (k.delayed.length?'<h3>Uitgestelde pogingen</h3>'+k.delayed.slice(-5).reverse().map(d=>'<p>'+shortDate(d.time)+' · na '+Math.floor(d.days)+' d · '+(d.correct?'juist':'fout')+' · '+(d.repeat?'bekende variant':'andere variant in deze reeks')+'</p>').join(''):'<p>Nog geen uitgestelde meting.</p>')+
+        issues.map(e=>'<p><b>'+e.count+' × '+esc(e.reason)+'</b><br>'+esc(e.feedback)+'</p>').join('')+
+        (x?button('focusSkill/'+k.id,'Oefen gericht','soft'):'')+'</details>';
+    };
     show('overview',top()+heading('Rome · Paideia','Leren en examens')+
-      '<div class="numbers"><div><strong>'+rows.length+'</strong>Geïntroduceerd</div><div><strong>'+count(k=>k.independent)+'</strong>Zelfstandig juist</div><div><strong>'+count(k=>k.mastered)+'</strong>Aangetoond</div></div>'+
+      '<div class="numbers"><div><strong>'+rows.length+'</strong>Geïntroduceerd</div><div><strong>'+count(k=>k.independent)+'</strong>Zelfstandig juist</div><div><strong>'+count(k=>k.mastered)+'</strong>Oefencriterium gehaald</div></div>'+
       '<p>'+count(k=>k.count>1)+' herhaald · '+count(k=>k.self)+' met zelfbeoordeling · '+count(k=>k.weak)+' lastig · '+state.due.length+' aan herhaling toe</p>'+
-      '<p>Voor “aangetoond” vragen we drie juiste antwoorden zonder hulp, telkens minstens 24 uur uit elkaar, uit twee vraagfamilies en met een toepassing. Dit is een werkcriterium. Voor '+count(k=>k.eligible)+' van de '+list.length+' onderdelen bevat de huidige bank genoeg verschillende automatisch nagekeken opgaven.</p>'+
+      '<p>Drie verschillende vraagfamilies, minstens één toepassing en telkens 24 uur afstand tot eerdere studie of pogingen. Hulp en zelfbeoordeling tellen apart. Dit oefencriterium bewijst geen duurzame beheersing. Voor '+count(k=>k.eligible)+' van de '+list.length+' onderdelen bevat de huidige bank voldoende gerichte oefen- en toetsvarianten volgens de technische controle.</p>'+
+      '<details><summary>Dekking en foutenanalyse · '+list.length+' onderdelen</summary>'+list.map(diagnosis).join('')+'</details>'+
       '<h2>Kenniskaart</h2>'+ (rows.map(k=>{
         const x=cards.find(x=>x.skills.includes(k.id));
-        return linkRow('one/'+x.id,k.description,[k.weak?'Opnieuw oefenen':k.mastered?'Aangetoond':k.independent?'Zelfstandig juist':k.self?'Zelfbeoordeling':'Gelezen',
+        return linkRow('one/'+x.id,k.description,[k.weak?'Opnieuw oefenen':k.mastered?'Oefencriterium gehaald':k.independent?'Zelfstandig juist':k.self?'Zelfbeoordeling':'Gelezen',
           k.count+' pogingen'+(k.eligible?'':' · beperkt toetsbaar'),k.due?(k.due<=state.now?'Herhaal nu':'Herhaal '+shortDate(k.due)):'Nog geen planning'].join(' · '));
       }).join('')||'<p>Je eerste gelezen kaart of poging verschijnt hier.</p>')+
       '<h2>Leerdoelen en toetsing</h2>'+courses.map(c=>'<details><summary>'+esc(c.title)+'</summary>'+
@@ -226,7 +242,7 @@ export async function ephemeris(view,env){
     if(!items.length){today();note(mode==='review'?'Begin eerst met een kaart of een les.':'Geen nieuwe kaarten beschikbaar.');return}
     if(run&&mode!=='resume'&&!confirm('Je hebt een lopende selectie. Deze vervangen? Gemaakte oefeningen blijven bewaard.'))return;
     if(mode!=='listen')listen=false;
-    run={items,index:0,profile,mode,phase:mode==='review'?'quiz':'read',token:eventId()};
+    run={items,index:0,profile,mode,phase:mode==='review'||items[0].cold?'quiz':'read',token:eventId()};
     persist();draw();
   }
   function deepLink(x){
@@ -266,7 +282,8 @@ export async function ephemeris(view,env){
     }
     if(run.phase==='quiz'){
       if(!run.seen){db.observe('viewed',x,q);run.seen=true;persist()}
-      const order=q.sequence?(run.order||[...q.sequence.slice(1),q.sequence[0]]):[];
+      if(q.sequence&&!run.order){run.order=initialOrder(q.sequence);persist()}
+      const order=run.order||[];
       const input=q.options?q.options.map((option,j)=>'<label class="option"><input type="radio" name="choice" value="'+j+'" '+(run.selected===j?'checked':'')+' required><span>'+esc(option)+'</span></label>').join(''):
         order.map((s,j)=>'<div class="order"><span>'+esc(s)+'</span>'+button('up/'+j,'↑<span class="sr"> Naar boven · '+esc(s)+'</span>')+button('down/'+j,'↓<span class="sr"> Naar beneden · '+esc(s)+'</span>')+'</div>').join('');
       show('reading',bar+heading(levels[q.level-1]+' · '+q.type,q.prompt)+
@@ -276,7 +293,7 @@ export async function ephemeris(view,env){
       $('#task').onsubmit=e=>{
         e.preventDefault();
         const value=q.options?Number(new FormData(e.target).get('choice')):order;
-        const a=attemptEvent(x.c,profile,q,value,{id:run.token,hint:!!run.hint});
+        const a=attemptEvent(x.c,profile,q,value,{id:run.token,hint:!!run.hint,studied:!!run.opened});
         const result=db.append(x.c,a);
         if(result.conflicts){note('Poging botst met een andere registratie. Heropen de sessie.');return}
         run.phase='result';persist();refresh();draw();
@@ -294,7 +311,7 @@ export async function ephemeris(view,env){
   }
   function advance(){
     if(run.index+1<run.items.length){
-      run={profile,items:run.items,index:run.index+1,mode:run.mode,phase:run.mode==='review'?'quiz':'read',token:eventId()};
+      run={profile,items:run.items,index:run.index+1,mode:run.mode,phase:run.mode==='review'||run.items[run.index+1].cold?'quiz':'read',token:eventId()};
       persist();refresh();draw();return;
     }
     const n=run.items.length;
@@ -313,8 +330,16 @@ export async function ephemeris(view,env){
       case 'start':listen=false;if(run)draw();else start(propose('daily'));break;
       case 'review':case 'discover':listen=false;start(propose(action).slice(0,action==='discover'?1:Infinity),action);break;
       case 'listen':listen=true;if(run&&run.phase!=='read'){note('Luisteren is beschikbaar tijdens het lezen. Hervat eerst je lopende oefening.');break}if(run)draw();else start(propose('daily').slice(0,1),'listen');break;
+      case 'focusSkill':{
+        const k=state.skills.get(arg);
+        const y=cards.find(y=>y.skills.includes(k.id)&&y.pool.some(q=>q.knows.length===1&&q.knows[0]===k.original&&(q.options||q.sequence)));
+        if(!y){note('Geen gerichte automatische oefening beschikbaar.');break}
+        const q=choose({...y,pool:y.pool.filter(q=>q.knows.length===1&&q.knows[0]===k.original)},state);
+        start([{id:y.id,unit:y.u.id,question:q.id,version:q.version,reason:'Praeceptor',seconds:60,cold:true}],'review');break;
+      }
       case 'one':start(mini(byId.get(arg).block).filter(i=>i.id===arg),'one');break;
       case 'deep':case 'series':coursesPage(action);break;
+      case 'resumeLesson':{const y=byId.get(arg);go('wijk/paideia/les/'+y.c.id+'/dag/'+y.u.id+'/');break}
       case 'unit':deepLink(byId.get(arg));break;
       case 'mini':start(mini(byId.get(arg).block),'mini');break;
       case 'map':overview();break;
@@ -340,7 +365,7 @@ export async function ephemeris(view,env){
       case 'up':case 'down':{
         const seq=selectedQuestion().sequence,j=Number(arg),k=j+(action==='up'?-1:1);
         if(k<0||k>=seq.length)return;
-        run.order??=[...seq.slice(1),seq[0]];[run.order[j],run.order[k]]=[run.order[k],run.order[j]];
+        [run.order[j],run.order[k]]=[run.order[k],run.order[j]];
         persist();draw();view.querySelector('[data-do="'+action+'/'+k+'"]').focus();break;
       }
       case 'next':advance();break;

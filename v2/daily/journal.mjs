@@ -76,21 +76,37 @@ export function journal(profile,courses,cards){
     const seen=new Set(known),history=logs();
     return {schema:1,profile,saved:[...saved],notes:notes().filter(e=>!seen.has(e.eid)),
       courses:courses.map(c=>({id:c.id,version:c.version,profile,
-        events:history.get(c.id).filter(a=>a.question&&!seen.has(a.eid))}))};
+        events:history.get(c.id).filter(a=>(a.question||a.read)&&!seen.has(a.eid))}))};
   }
   function restore(data,apply=false){
     if(data?.schema!==1||data.profile!==profile||!Array.isArray(data.courses)||
        !Array.isArray(data.notes)||!Array.isArray(data.saved))throw Error('Profiel of formaat wijkt af');
     const history=logs(),entries=get(base+'/notes',[]),ids=new Map(entries.map(e=>[e?.eid,e]));
     let added=0,skipped=0,conflicts=0;
+    const owners=new Map(entries.map(e=>[e.eid,'notes']));
+    function claim(id,owner){
+      if(!id)return;
+      if(owners.has(id)&&owners.get(id)!==owner)conflicts++;
+      owners.set(id,owner);
+    }
+    for(const [id,events] of history)for(const e of events)claim(e.eid,id);
+    for(const e of data.notes)claim(e?.eid,'notes');
     for(const source of data.courses){
       const c=courses.find(x=>x.id===source.id);
       if(!c){skipped+=source.events.length;continue}
+      for(const event of source.events)claim(event?.eid,c.id);
       const result=transferAttempts(c,source,profile,history.get(c.id));
       added+=result.added;skipped+=result.skipped;conflicts+=result.conflicts;
       history.set(c.id,result.events);
     }
-    for(const e of data.notes){
+    const migrated=new Map();
+    for(const y of cards){
+      for(const prev of y.c.daily.predecessors?.[y.part.id+'@'+y.u.id]||[])migrated.set(prev,y);
+    }
+    for(const raw of data.notes){
+      const y=migrated.get(raw?.card);
+      const e=y&&raw.lesson===y.c.id&&raw.release===raw.card.split('/')[1]?
+        {...raw,release:y.c.version,card:y.id}:raw;
       if(!valid(e)){skipped++;continue}
       if(ids.has(e.eid)){
         if(JSON.stringify(ids.get(e.eid))!==JSON.stringify(e))conflicts++;
@@ -101,7 +117,7 @@ export function journal(profile,courses,cards){
     if(apply&&!conflicts){
       for(const c of courses)put(key(c),history.get(c.id));
       put(base+'/notes',entries);
-      for(const id of data.saved)if(allowed.has(id))saved.add(id);
+      for(const id of data.saved){const next=migrated.get(id)?.id||id;if(allowed.has(next))saved.add(next)}
       save();
     }
     return {added,skipped,conflicts};

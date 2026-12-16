@@ -59,6 +59,7 @@ function reviewDate(id){
   const dates=[...s.skills.values()].filter(k=>k.due&&k.paragraphs.some(pid=>ids.includes(pid))).map(k=>k.due);
   return dates.length?Math.min(...dates):0;
 }
+const hasDraft=q=>![null,''].includes(read('draft/oefen/'+q.id,null));
 const practice = u=>questions.filter(q=>q.unit===u.id && !q.exam);
 function el(tag,body,cls) {
   const x = document.createElement(tag);
@@ -152,6 +153,14 @@ function study(u,preferred) {
   const i=units.indexOf(u), next=units[i+1];
   main.append(kicker(course.period+'   /   '+number(i)+' van '+units.length),el('h1',u.title),
     p(u.objective,'lead'),p(u.status,'small'));
+  if(i>0){
+    const prior=units[i-1],recap=el('section',null,'box');
+    const start=btn('Terugblik · '+prior.title,()=>{
+      exercise(recap,select(practice(prior),events),()=>recap.replaceChildren(p('Terugblik afgerond. Ga verder met de nieuwe stof.')));
+    });
+    recap.append(p('Haal de vorige stof eerst zelf op.','small'),start);
+    main.append(recap);
+  }
   if(u.components?.length) main.append(fold('Leerdoelen en vraagdekking',...u.components.map(c=>{
     const qs=questions.filter(q=>q.component===c.id);
     return p(c.objective+' · '+qs.filter(q=>!q.exam).length+' oefen- en '+qs.filter(q=>q.exam).length+' toetsvragen');
@@ -176,7 +185,7 @@ function study(u,preferred) {
   const practiceBox=el('section');
   main.append(practiceBox);
   const run=q=>exercise(practiceBox,q,()=>{run(select(practice(u),events));practiceBox.scrollIntoView();});
-  run(practice(u).find(q=>q.id===preferred)??practice(u).find(q=>pending['oefen/'+q.id] || read('draft/oefen/'+q.id,null)!=null)??select(practice(u),events));
+  run(practice(u).find(q=>q.id===preferred)??practice(u).find(q=>pending['oefen/'+q.id] || hasDraft(q))??select(practice(u),events));
   main.append(group(btn(next?'Gelezen · volgende  →':'Gelezen · naar de toets  →',()=>{
     log({read:true,unit:u.id});if(next)study(next);else exam();
   },'primary'),btn('Overzicht',overview)));
@@ -200,7 +209,10 @@ function exercise(box,q,advance,session=null) {
     form.append(input);
   }else if(q.sequence){
     input=el('ol');
-    const order=state?.answer??read(draft,[...q.sequence.slice(1),q.sequence[0]]);
+    const savedOrder=state?.answer??read(draft,null);
+    const valid=Array.isArray(savedOrder)&&savedOrder.length===q.sequence.length&&new Set(savedOrder).size===savedOrder.length&&savedOrder.every(v=>q.sequence.includes(v));
+    const order=valid?savedOrder:initialOrder(q.sequence);
+    if(!valid)persist(draft,order);
     function draw(){
       input.replaceChildren();
       order.forEach((v,i)=>{
@@ -242,8 +254,8 @@ function exercise(box,q,advance,session=null) {
     function finish(ratings) {
       const earned=score(q,answer,ratings);
       log({question:q.id,version:q.version,component:q.component,unit:q.unit,level:q.level,answer,ratings,earned,max:points(q),
-        self:open,exam:session?.start??null});
-      delete pending[key];persist('pending',pending);persist(draft,'');
+        self:open,studied:screen==='Les'&&!session,exam:session?.start??null});
+      delete pending[key];persist('pending',pending);persist(draft,null);
       if(session) {
         session.index++;
         persist('exam',session);
@@ -300,8 +312,8 @@ function bank(skill=null) {
     exercise(a,q,()=>{run(select(pool,events));box.scrollIntoView();});
   }
   const picked=pool.find(q=>q.id===read('active',null) &&
-    (pending['oefen/'+q.id]||read('draft/oefen/'+q.id,null)!=null))??
-    pool.find(q=>pending['oefen/'+q.id])??pool.find(q=>read('draft/oefen/'+q.id,null)!=null);
+    (pending['oefen/'+q.id]||hasDraft(q)))??
+    pool.find(q=>pending['oefen/'+q.id])??pool.find(q=>hasDraft(q));
   const due=units.filter(u=>pool.some(q=>q.unit===u.id)).sort((a,b)=>reviewDate(a.id)-reviewDate(b.id))[0];
   main.append(kicker('Praeceptor   /   '+pool.length+' oefeningen'),el('h1',skill?course.knowledge.find(k=>k.id===skill).description:'Oefen gericht'),
     p('Toetsvarianten blijven apart. Na een fout komt het onderdeel sneller terug.','small'),box);
@@ -380,7 +392,7 @@ function historyView(start){
   main.append(group(btn('Exporteer voortgang',exportProgress),
     btn('Oefenen',()=>bank(),'primary')));
   const file=el('input');file.type='file';file.accept='.json';file.setAttribute('aria-label','Kies eerdere voortgang');
-  const note=p('Alleen afgeronde vraagpogingen met ongewijzigde correctie gaan mee. Oude toetsen, leesmarkeringen en concepten blijven in de vorige versie. Controleer het profiel bij oudere exports.','small');
+  const note=p('Afgeronde pogingen met ongewijzigde correctie en compatibele leesmarkeringen gaan mee. Lopende toetsen en concepten blijven in de vorige versie. Controleer het profiel bij oudere exports.','small');
   const importBox=el('section');
   file.onchange=async()=>{
     importBox.replaceChildren();
@@ -390,7 +402,7 @@ function historyView(start){
       const plan=transferAttempts(course,payload,profile,events,true);
       importBox.append(p((payload.profile?'Profiel '+profile:'Oud bestand zonder profiel. Bevestig dat dit jouw werk is voor '+profile)+
         ' · '+plan.added+' toevoegen · '+plan.skipped+' overslaan · '+plan.conflicts+' conflicten.'));
-      if(plan.added)importBox.append(btn('Bevestig overdracht',()=>{
+      if(plan.added&&!plan.conflicts)importBox.append(btn('Bevestig overdracht',()=>{
         events=plan.events;persist('events',events);historyView();
       }));
     }catch{importBox.append(p('Overdracht geweigerd. Controleer het profiel, de les en het bestandsformaat.'));}

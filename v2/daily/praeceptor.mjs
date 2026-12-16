@@ -11,15 +11,52 @@ export function streak(times,now){
   while(dates.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}
   return n;
 }
+// Only targeted variants contribute to the independent evidence threshold.
+export function coverageOf(courses){
+  const rows=new Map();
+  for(const c of courses){
+    const keys=new Map(c.knowledge.map(k=>[k.id,keyOf(k)]));
+    for(const id of keys.values())if(!rows.has(id))rows.set(id,{
+      exercises:new Set(),tests:new Set(),auto:new Set(),families:new Set(),application:false,open:false});
+    for(const q of c.questions){
+      if(q.knows.length!==1)continue;
+      const r=rows.get(keys.get(q.knows[0])),v=q.variant||q.id;
+      if(!r)continue;
+      if(q.exam){r.tests.add(v);continue}
+      r.exercises.add(v);
+      if(q.sequence||q.options){
+        r.auto.add(v);r.families.add(q.family||q.id);
+        if(q.level>=3)r.application=true;
+      }else r.open=true;
+    }
+  }
+  for(const r of rows.values()){
+    r.gaps=[];
+    if(r.exercises.size<4)r.gaps.push('vier oefenvarianten');
+    if(r.auto.size<3||r.families.size<3)r.gaps.push('drie automatisch nagekeken families');
+    if(!r.application)r.gaps.push('toepassing');
+    if(!r.open)r.gaps.push('open reproductie of analyse');
+    if(r.tests.size<2)r.gaps.push('twee toetsvarianten');
+    if([...r.tests].some(v=>r.exercises.has(v)))r.gaps.push('gescheiden varianten');
+  }
+  return rows;
+}
 export function replay(courses,logs,observations,now,intervals=gaps){
   if(!intervals.length||intervals.some((g,i)=>!Number.isSafeInteger(g)||g<1||g>3650||(i&&g<=intervals[i-1])))throw Error('Ongeldig interval');
   const skills=new Map(),attempts=[],exams=[],seen=new Set(),days=[],exposure=new Map(),uses=new Map(),families=new Map(),levelsUsed=new Map();
+  const coverage=coverageOf(courses),readings=new Map();
+  const readAt=(id,time)=>{
+    if(!readings.has(id))readings.set(id,[]);
+    readings.get(id).push(time);
+  };
   const coursesById=new Map(courses.map(c=>[c.id,c]));
   for(const c of courses){
     for(const k of c.knowledge){
       const id=keyOf(k);
       if(!skills.has(id))skills.set(id,{...k,id,original:k.id,intro:false,count:0,self:0,errors:0,success:0,
-        evidence:0,weak:false,due:0,last:0,independent:0,mastered:false,variants:new Set(),applied:false});
+        coverage:coverage.get(id),eligible:!coverage.get(id).gaps.length,
+        assisted:0,study:0,links:0,transfer:0,delayed:[],mistakes:new Map(),tested:new Set(),
+        evidence:null,maintenance:0,weak:false,due:0,last:null,independent:0,mastered:false,variants:new Set(),applied:false});
     }
     const bank=new Map(c.questions.map(q=>[q.id,q]));
     const components=new Map(c.knowledge.map(k=>[k.id,keyOf(k)]));
@@ -30,7 +67,9 @@ export function replay(courses,logs,observations,now,intervals=gaps){
       if(a.read){
         const unit=c.units.find(u=>u.id===a.unit);if(!unit)continue;
         days.push(a.time);
-        for(const k of c.knowledge)if(unit.paragraphs.some(p=>k.paragraphs.includes(p.id)))skills.get(keyOf(k)).intro=true;
+        for(const k of c.knowledge)if(unit.paragraphs.some(p=>k.paragraphs.includes(p.id))){
+          skills.get(keyOf(k)).intro=true;readAt(keyOf(k),a.time);
+        }
         continue;
       }
       const q=bank.get(a.question);
@@ -38,7 +77,7 @@ export function replay(courses,logs,observations,now,intervals=gaps){
          a.self!==!(q.options||q.sequence)||a.level!==q.level||points(q)!==a.max)continue;
       try{if(score(q,a.answer,a.ratings)!==a.earned)continue}catch{continue}
       const ids=q.knows.map(id=>components.get(id));
-      if(a.skills&&JSON.stringify(a.skills.map(([k,v])=>k+'@'+v))!==JSON.stringify(ids))continue;
+      if(a.skills&&JSON.stringify(a.skills)!==JSON.stringify(q.knows.map(k=>[k,c.knowledge.find(v=>v.id===k).version])))continue;
       days.push(a.time);
       (q.exam?exams:attempts).push({a,q,ids,c});
     }
@@ -46,44 +85,58 @@ export function replay(courses,logs,observations,now,intervals=gaps){
   for(const e of observations){
     const course=coursesById.get(e.lesson);
     if(!course||e.release!==course.version||e.time>now||!['read','marked'].includes(e.kind))continue;
-    for(const id of e.skills)if(skills.has(id))skills.get(id).intro=true;
+    for(const id of e.skills)if(skills.has(id)){skills.get(id).intro=true;readAt(id,e.time)}
     days.push(e.time);exposure.set(e.card,Math.max(exposure.get(e.card)||0,e.time));
   }
+  for(const times of readings.values())times.sort((a,b)=>b-a);
   attempts.sort((x,y)=>x.a.time-y.a.time||String(x.a.eid).localeCompare(String(y.a.eid)));
   for(const {a,q,ids} of attempts){
     for(const [map,id] of [[uses,q.id],[families,q.family],[levelsUsed,q.level]])map.set(id,(map.get(id)||0)+1);
     for(const id of ids){
       const k=skills.get(id);if(!k)continue;
+      const studyTimes=readings.get(id);
+      while(studyTimes?.length&&studyTimes.at(-1)<=a.time)k.lastRead=studyTimes.pop();
+      const last=Math.max(k.last??-Infinity,k.lastRead??-Infinity),gap=a.time-last;
       k.intro=true;k.count++;k.last=a.time;
+      if(ids.length>1){k.links++;k.due=k.due||a.time+day;continue}
       if(a.self){k.self++;k.due=k.due||a.time+day;continue}
-      if(a.earned!==a.max||a.hint){
-        if(a.earned!==a.max)k.errors++;
-        k.weak=true;k.success=0;k.mastered=false;k.applied=false;k.variants.clear();
+      const correct=a.earned===a.max,variant=q.variant||q.id,family=q.family||q.id;
+      if(a.hint)k.assisted++;
+      if(a.studied!==false)k.study++;
+      const delayed=!a.hint&&a.studied===false&&Number.isFinite(last)&&gap>=day;
+      if(delayed)k.delayed.push({time:a.time,days:gap/day,correct,variant,level:q.level,repeat:k.tested.has(variant)});
+      if(!correct||a.hint){
+        if(!correct){
+          k.errors++;
+          const reason=q.options?q.options[a.answer]:a.answer.join(' → ');
+          const key=JSON.stringify([q.id,reason]),old=k.mistakes.get(key);
+          k.mistakes.set(key,{reason,count:(old?.count||0)+1,feedback:q.explain?.[a.answer]||q.feedback,last:a.time});
+        }
+        k.weak=true;k.success=0;k.maintenance=0;k.mastered=false;k.applied=false;k.variants.clear();k.tested.clear();
         k.due=a.time+(k.errors>=2?day/4:day);continue;
       }
-      k.independent++;
-      // Multiple choices in one sitting do not manufacture delayed evidence.
-      if(!k.evidence||a.time-k.evidence>=day){
-        k.evidence=a.time;k.success++;k.variants.add(q.family||q.id);
-        if(q.level>=3)k.applied=true;
-        k.weak=false;
-        k.mastered=k.success>=3&&k.applied&&k.variants.size>=2;
-        k.due=a.time+day*intervals[Math.min(intervals.length-1,k.success-1)];
+      if(a.studied!==false||gap<day){
+        if(!k.due||k.due<=a.time)k.due=a.time+day;
+        continue;
       }
+      k.independent++;
+      if(q.level>=3)k.transfer++;
+      // A repeated key maintains the schedule but adds no new evidence.
+      if(k.tested.has(variant)||k.variants.has(family)){
+        if(k.mastered&&a.time>=k.due){
+          k.maintenance++;
+          k.due=a.time+day*intervals[Math.min(intervals.length-1,k.success+k.maintenance-1)];
+        }else if(k.due<=a.time)k.due=a.time+day;
+        continue;
+      }
+      k.evidence=a.time;k.success++;k.variants.add(family);k.tested.add(variant);
+      if(q.level>=3)k.applied=true;
+      k.weak=false;
+      k.mastered=k.eligible&&k.success>=3&&k.applied;
+      k.due=a.time+day*intervals[Math.min(intervals.length-1,k.success-1)];
     }
   }
   const all=[...skills.values()];
-  const capability=new Map(all.map(k=>[k.id,{families:new Set(),application:false}]));
-  for(const c of courses){
-    const keys=new Map(c.knowledge.map(k=>[k.id,keyOf(k)]));
-    for(const q of c.questions)if(!q.exam&&(q.sequence||q.options))for(const name of q.knows){
-      const item=capability.get(keys.get(name));
-      if(item){item.families.add(q.family||q.id);if(q.level>=3)item.application=true}
-    }
-  }
-  for(const k of all){
-    const row=capability.get(k.id);k.eligible=row.application&&row.families.size>=2;
-  }
   return {skills,attempts,exams,days,exposure,uses,families,levelsUsed,
     due:all.filter(k=>k.due&&k.due<=now),weak:all.filter(k=>k.weak),
     last:attempts.at(-1)?.q.id,now};
@@ -134,7 +187,8 @@ export function choose(card,state,deep=false,avoid=''){
   function weight(q){
     const ks=card.ks.filter(k=>q.knows.includes(k.id)).map(k=>skills.get(keyOf(k)));
     const need=ks.some(k=>k.weak),target=deep?4:need?1:ks.some(k=>k.independent)?3:1;
-    return (q.id===avoid||q.id===state.last?10000:0)+Math.abs(q.level-target)*4+
+    const familiar=ks.some(k=>k.variants.has(q.family||q.id)||k.tested.has(q.variant||q.id));
+    return (familiar?30:0)+(q.knows.length>1?12:0)+(q.id===avoid||q.id===state.last?10000:0)+Math.abs(q.level-target)*4+
       Math.min(10,uses.get(q.id)||0)*7+Math.min(6,families.get(q.family)||0)*2+
       Math.min(5,levelsUsed.get(q.level)||0)-15*Number(need)-12*Number(ks.some(k=>k.due&&k.due<=now))-
       3*Number(ks.every(k=>!k.count))+q.knows.filter(k=>!card.ks.some(x=>x.id===k)).length*2;
@@ -169,7 +223,7 @@ export function plan(cards,state,{minutes=5,mode='daily',focus='',saved=[],prior
     const r=candidates[0],{card,q}=r;
     const missing=[...r.needs].filter(k=>!available.has(k));
     items.push({id:card.id,unit:card.u.id,question:q.id,version:q.version,seconds:r.cost,
-      reason:missing.length?'Met voorkennis':r.reason,missing});
+      cold:mode==='review'||(mode==='daily'&&r.review),reason:missing.length?'Met voorkennis':r.reason,missing});
     if(r.review)reviewed++;
     for(const k of card.ks)available.add(k.id);
     budget-=r.cost;
