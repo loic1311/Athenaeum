@@ -38,7 +38,7 @@ if(attempt&&(!Array.isArray(attempt.ids)||!Number.isInteger(attempt.index)||atte
   warn();attempt=null;
 }
 if(!pending||typeof pending!=='object'||Array.isArray(pending)){warn();pending={};}
-function log(data) {
+function refreshHistory() {
   const previous=events;
   if(!memory)try{
     const fresh=JSON.parse(localStorage.getItem(prefix+'events')||'[]');
@@ -46,6 +46,9 @@ function log(data) {
     else warn();
   }catch{warn()}
   if(memory)events=previous;
+}
+function log(data) {
+  refreshHistory();
   events.push(data.question?attemptEvent(course,profile,question(data.question),data.answer,data):
     {eid:eventId(),profile,lesson:course.id,release:course.version,time:Date.now(),...data});
   persist('events',events);
@@ -197,7 +200,11 @@ function study(u,preferred) {
   const run=q=>exercise(practiceBox,q,()=>{run(select(practice(u),events));practiceBox.scrollIntoView();});
   run(practice(u).find(q=>q.id===preferred)??practice(u).find(q=>pending['oefen/'+q.id] || hasDraft(q))??select(practice(u),events));
   main.append(group(btn(next?'Gelezen · volgende  →':'Gelezen · naar de toets  →',()=>{
-    log({read:true,unit:u.id});if(next)study(next);else exam();
+    const currentPage=main.firstChild;
+    studyWrite(profile,()=>{
+      if(main.firstChild!==currentPage)return;
+      log({read:true,unit:u.id});if(next)study(next);else exam();
+    });
   },'primary'),btn('Overzicht',overview)));
 }
 function exercise(box,q,advance,session=null) {
@@ -261,10 +268,11 @@ function exercise(box,q,advance,session=null) {
     const title=open?'Mogelijke uitwerking':score(q,answer)?'Juist':'Nog niet juist';
     result.append(el('h3',title),p(q.model,'model'),p(q.feedback,'summary'),citations(q.refs));
     box.append(result);
-    function finish(ratings) {
+    const studied=screen==='Les'&&!session;
+    function finish(ratings) {return studyWrite(profile,()=>{
       const earned=score(q,answer,ratings);
       log({question:q.id,version:q.version,component:q.component,unit:q.unit,level:q.level,answer,ratings,earned,max:points(q),
-        self:open,studied:screen==='Les'&&!session,exam:session?.start??null});
+        self:open,studied,exam:session?.start??null});
       delete pending[key];persist('pending',pending);persist(draft,null);
       if(session) {
         session.index++;
@@ -272,7 +280,7 @@ function exercise(box,q,advance,session=null) {
       }
       result.append(p((open?'Zelfbeoordeling':'Automatisch')+' · '+earned+' / '+points(q),'tag'),
         group(btn(session?'Verder  →':'Andere oefening  →',advance,'primary')));
-    }
+    })}
     if(!open){
       if(q.options)result.append(fold('Toelichting bij alle opties',...q.explain.map((e,i)=>p(q.options[i]+' — '+e))));
       if(q.options)result.prepend(p(q.explain[answer]));
@@ -380,6 +388,7 @@ function bibliography(){
   filter.oninput();main.append(filter,out);
 }
 function exportProgress(){
+  refreshHistory();
   const drafts={};
   for (const q of questions) {
     for (const scope of ['oefen',...(attempt?[attempt.start]:[])]) {
@@ -412,9 +421,13 @@ function historyView(start){
       const plan=transferAttempts(course,payload,profile,events,true);
       importBox.append(p((payload.profile?'Profiel '+profile:'Oud bestand zonder profiel. Bevestig dat dit jouw werk is voor '+profile)+
         ' · '+plan.added+' toevoegen · '+plan.skipped+' overslaan · '+plan.conflicts+' conflicten.'));
-      if(plan.added&&!plan.conflicts)importBox.append(btn('Bevestig overdracht',()=>{
-        events=plan.events;persist('events',events);historyView();
-      }));
+      if(plan.added&&!plan.conflicts)importBox.append(btn('Bevestig overdracht',()=>studyWrite(profile,()=>{
+        refreshHistory();
+        if(memory){importBox.replaceChildren(p('Overdracht gestopt. Controleer eerst de lokale opslag.'));return}
+        const current=transferAttempts(course,payload,profile,events,true);
+        if(current.conflicts){importBox.replaceChildren(p('Conflict sinds je controle. Niets gewijzigd.'));return}
+        events=current.events;persist('events',events);historyView();
+      })));
     }catch{importBox.append(p('Overdracht geweigerd. Controleer het profiel, de les en het bestandsformaat.'));}
   };
   main.append(fold('Voortgang overnemen · '+profile,note,file,importBox));

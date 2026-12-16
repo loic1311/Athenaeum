@@ -164,3 +164,19 @@ test('Gelijktijdige pogingen zijn activiteit ongeacht de volgorde van de identif
  assert.equal(skill([unknown]).independent,0);
  assert.equal(skill(transfer([unknown]).events).independent,0);
 });
+test('Fout op de tweede opslagstap herstelt de bestaande pogingen en bladwijzers',()=>{
+ const data=new Map(),storage=globalThis.localStorage;
+ let counter=0;
+ try{
+   globalThis.localStorage={getItem:k=>data.get(k)??null,removeItem:k=>data.delete(k),setItem:(k,v)=>{
+     if(++counter===2)throw Error('quota');
+     data.set(k,v);
+   }};
+   const db=journal('quota',[c],cards);
+   const payload=db.backup();payload.saved.push(cards[0].id);payload.courses[0].events=[{...event(),profile:'quota'}];
+   data.set(progressKey(c,'quota')+'events',JSON.stringify([{...event(0,1),profile:'quota'}]));
+   const previous=[...data];
+   assert.throws(()=>db.restore(payload,true),/behouden/);
+   assert.deepEqual([...data],previous);assert.equal(db.saved.size,0);assert(db.fault);
+ }finally{if(storage)globalThis.localStorage=storage;else delete globalThis.localStorage}
+});

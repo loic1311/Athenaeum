@@ -115,10 +115,30 @@ export function journal(profile,courses,cards){
       ids.set(e.eid,e);entries.push(e);added++;
     }
     if(apply&&!conflicts){
-      for(const c of courses)put(key(c),history.get(c.id));
-      put(base+'/notes',entries);
-      for(const id of data.saved){const next=migrated.get(id)?.id||id;if(allowed.has(next))saved.add(next)}
-      save();
+      // A quota error must not silently import just the first course.
+      if(fault||damaged.size)throw Error('Controleer eerst de lokale opslag.');
+      const marks=new Set(saved);
+      for(const id of data.saved){const next=migrated.get(id)?.id||id;if(allowed.has(next))marks.add(next)}
+      const updates=[...courses.map(c=>[key(c),history.get(c.id)]),[base+'/notes',entries],[base,{...prefs,saved:[...marks]}]];
+      const undo=[];
+      try{
+        for(const [name,value] of updates){
+          const previous=localStorage.getItem(name),next=JSON.stringify(value);
+          if(previous===next)continue;
+          localStorage.setItem(name,next);
+          undo.push([name,previous]);
+        }
+      }catch{
+        fault=true;
+        try{
+          for(const [name,value] of undo.reverse()){
+            if(value===null)localStorage.removeItem(name);
+            else localStorage.setItem(name,value);
+          }
+        }catch{throw Error('Herstel onvolledig. Bewaar je export en controleer de gegevens op dit apparaat.')}
+        throw Error('Onvoldoende opslag of toegang. Eerdere gegevens zijn behouden.');
+      }
+      for(const id of marks)saved.add(id);
     }
     return {added,skipped,conflicts};
   }

@@ -1,5 +1,12 @@
 import {score,points} from './course.mjs';
 
+// The daily page and each reader must share the same origin-wide lock.
+export function studyWrite(profile,run) {
+  let locks;
+  try { locks=globalThis.navigator?.locks } catch {}
+  if(!locks)return run();
+  return locks.request('athenaeum-study/'+encodeURIComponent(profile),run);
+}
 export function progressKey(course,profile) {
   if(!profile)throw Error('Profiel ontbreekt');
   return 'athenaeum/paideia/local/'+course.id+'/'+course.version+'/'+

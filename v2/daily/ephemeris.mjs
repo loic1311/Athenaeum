@@ -1,5 +1,5 @@
 import {validate,levels,day,initialOrder} from '../paideia/course.mjs';
-import {attemptEvent,eventId} from '../paideia/progress.mjs';
+import {attemptEvent,eventId,studyWrite} from '../paideia/progress.mjs';
 import {choose,library,plan,replay,streak,dayKey} from './praeceptor.mjs';
 import {journal} from './journal.mjs';
 import {icon,emblem} from '../wijk/art.mjs';
@@ -174,7 +174,18 @@ export async function ephemeris(view,env){
         message.textContent=r.added+' nieuwe registraties · '+r.skipped+' overgeslagen · '+r.conflicts+' conflicten.';
         if(!r.conflicts){
           const confirm=document.createElement('button');confirm.textContent='Bevestig samenvoegen';confirm.className='major';
-          confirm.onclick=()=>{const result=db.restore(data,true);run=db.current();today();note(result.conflicts?'Conflict. Niets gewijzigd.':'Overdracht verwerkt.')};
+          confirm.onclick=()=>{
+            confirm.disabled=true;
+            studyWrite(profile,()=>{
+              try{
+                const result=db.restore(data,true);
+                if(signal.aborted)return;
+                run=db.current();today();note(result.conflicts?'Conflict. Niets gewijzigd.':'Overdracht verwerkt.');
+              }catch(err){
+                message.textContent='Overdracht gestopt. '+err.message;warning();
+              }
+            });
+          };
           message.append(confirm);
         }
       }catch{message.textContent='Controleer gebruikersprofiel, formaat en versies. Er is niets gewijzigd.'}
@@ -294,9 +305,14 @@ export async function ephemeris(view,env){
         e.preventDefault();
         const value=q.options?Number(new FormData(e.target).get('choice')):order;
         const a=attemptEvent(x.c,profile,q,value,{id:run.token,hint:!!run.hint,studied:!!run.opened});
-        const result=db.append(x.c,a);
-        if(result.conflicts){note('Poging botst met een andere registratie. Heropen de sessie.');return}
-        run.phase='result';persist();refresh();draw();
+        const form=e.target;
+        form.querySelector('[type=submit]').disabled=true;
+        studyWrite(profile,()=>{
+          const result=db.append(x.c,a);
+          if(signal.aborted||run?.token!==a.eid||!form.isConnected)return;
+          if(result.conflicts){note('Poging botst met een andere registratie. Heropen de sessie.');return}
+          run.phase='result';persist();refresh();draw();
+        });
       };
       return;
     }
