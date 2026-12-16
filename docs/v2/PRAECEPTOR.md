@@ -1,4 +1,4 @@
-# Dagelijkse studie · versie 220
+# Dagelijkse studie · versie 223
 
 ## Bewijs en planning
 
@@ -13,14 +13,20 @@ De functies in `v2/daily/praeceptor.mjs` zijn deterministisch voor een gegeven b
 | Lesonderdeel markeren | Dertig dagen recente leesstatus. Latere antwoorden blijven bewaard |
 | Zelfbeoordeling | Apart zichtbaar. Plant bij gebrek aan ander bewijs een herhaling na een dag |
 | Juist met uitleg of fout | Extra oefening nodig. Na één dag, bij herhaalde fouten na zes uur. Deze termijn betreft planning |
-| Automatisch juist zonder hint | Onafhankelijke juiste poging. Voor intervalgroei is sinds het vorige geldige succes minimaal 24 uur nodig |
+| Automatisch juist, gericht, zonder hulp of voorafgaande uitleg | Bij een eerste poging kan een beginscore ontstaan. Bij volgende pogingen zijn sinds eerdere studie of beantwoording minstens 24 uur nodig |
 | Toetspoging | Afzonderlijk toetsverslag. Open rubrieken blijven zelfbeoordeling. Geen automatische promotie door een toets |
 
-De oefenintervallen bedragen standaard 1, 3, 7, 14, 30 en 90 dagen. Ze lopen vanaf de betreffende prestatie. Een eerder gemaakte fout verdwijnt niet uit de historiek. Een nieuwe fout of een hint onderbreekt de reeks. “Aangetoond” vergt drie gespreide successen met ten minste twee families, waaronder een vraag op niveau III of hoger. Een meerkeuzeantwoord kan berusten op herkenning of raden. De status beschrijft het behaalde criterium binnen deze bank. De kenniskaart toont welke componenten er structureel onvoldoende variatie voor hebben. Open argumentatie vraagt afzonderlijke beoordeling.
+De oefenintervallen bedragen standaard 1, 3, 7, 14, 30 en 90 dagen. Ze lopen vanaf de betreffende prestatie. Een eerder gemaakte fout verdwijnt niet uit de historiek. Een nieuwe fout of een hint onderbreekt de reeks. Het oefencriterium vergt voldoende technische dekking en drie zelfstandige successen uit drie verschillende families, waaronder een vraag op niveau III of hoger. Een meerkeuzeantwoord kan berusten op herkenning of raden. De status beschrijft het behaalde criterium binnen deze bank. De kenniskaart toont welke componenten er structureel onvoldoende variatie voor hebben. Open argumentatie vraagt afzonderlijke beoordeling.
 
-De motor groepeert via kennis-ID en versie over lessen heen. Een vraag over verscheidene componenten levert dezelfde waarneming voor elk op. Dat is zwakker bewijs dan een gerichte deelvraag. Rapporteer daarom geen geschat retentiepercentage. De dertigdagengrens verwijdert geen vaardigheid. Studieactiviteit bepaalt het raamlicht. De dagreeks telt aaneengesloten lokale kalenderdagen tot vandaag of gisteren.
+De motor groepeert via kennis-ID en versie over lessen heen. Een samengestelde vraag registreert een verband bij elk betrokken begrip. Ze draagt niet bij aan de afzonderlijke succesreeks. Rapporteer daarom geen geschat retentiepercentage. De dertigdagengrens verwijdert geen vaardigheid. Studieactiviteit bepaalt het raamlicht. De dagreeks telt aaneengesloten lokale kalenderdagen tot vandaag of gisteren.
 
 Korte sessies geven automatisch nagekeken oefeningen voorrang. Na een fout verschuift de voorkeur naar de basis. Na een zelfstandig succes komt toepassing eerder aan bod. Eerdere varianten, vragen uit dezelfde familie en vaak gebruikte niveaus krijgen minder gewicht. Als maar één passende variant bestaat, kan die terugkomen. Een open verdieping gaat via de lezer naar een verwant doel. De planning weegt de gekozen les, opgeslagen voorkeuren, beschikbare tijd, fouten, gekoppelde voorkennis en het gewenste aandeel herhaling. Wanneer alleen onbekende voorkennis resteert, biedt de kaart een verwijzing. Het ingestelde aandeel is een voorkeur, geen quota.
+
+## Technische toetsdekking en uitstel
+
+Een component en versie hebben ten minste vier gerichte oefenvarianten nodig. Daaronder vallen drie automatisch controleerbare varianten uit drie families, een toepassing op niveau III of hoger en een open vraag. Minstens twee afzonderlijke toetsvarianten blijven beschikbaar. De productie van de privébundel controleert over alle ingesloten lessen of toetsfamilies terugkeren in de oefenbank. Inhoudelijke verwantschap vergt daarnaast een tegenlezing. Een variant met andere woorden kan nog steeds dezelfde redenering prijsgeven.
+
+De diagnose houdt foute keuzes en hun frequentie, hulp, combinaties, zelfbeoordeling, zelfstandig beantwoorde toepassingen en de tussenpozen van uitgestelde pogingen bij. Identieke tijdstippen voor één component zijn ongeschikt voor bewijs van spreiding, ook als een sortering ze in een bepaalde volgorde zet. Een ontbrekende hulpaanduiding geldt als onzeker. De geplande intervallen zijn een ontwerphypothese. De gebruiker ziet een oefencriterium. De vraagbank en de eigen prestaties hebben afzonderlijke indicatoren.
 
 ## Empirische basis
 

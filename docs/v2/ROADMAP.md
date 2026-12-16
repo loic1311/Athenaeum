@@ -1,5 +1,9 @@
 # Roadmap
 
+## Fase 07B · 16 december 2026
+
+Installatieversie 223. [Actuele overdracht](SESSION_HANDOFF.md). De academische tegenlezing, praktijktesten en overdracht over toestellen blijven prioriteit. Daarna volgt de universitaire examenarchitectuur van 08. De [voorbereiding voor 08.1](../qgis-curriculum.md) hoort bij Onderzoeksvaardigheden in Overige. Alle volgende fasen blijven behouden. De gedateerde notities hieronder beschrijven eerdere checkpoints.
+
 ## Fase 07 · 15 december 2026
 
 [Installatieversie 220](https://github.com/loic1311/Athenaeum/commit/15047671f372d83b22126e613710b116e6481fc0) biedt dagelijkse studie in de lokale privéomgeving. De route is technisch getest. Onafhankelijke validatie, oefendekking en proeven op fysieke toestellen blijven open. [Overdracht](SESSION_HANDOFF.md) · [Leermotor](PRAECEPTOR.md) · [Redactie en herstel](EPHEMERIS.md).

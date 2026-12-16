@@ -1,3 +1,27 @@
+# Overdracht · 16 december 2026
+
+## Fase 07B · Installatieversie 223
+
+Werk op `codex/athenaeum-07b`, vanaf het jongste geverifieerde uiteinde. Code voor 223 staat op [e512511](https://github.com/loic1311/Athenaeum/commit/e512511756990d3bd6699b7895b9ac9d3cfda0a1). De eerdere versie 220 is herleid tot `1504767`, met faseoverdracht `727146c`. Er is geen wijziging aan de productiebranch. De versiesleutel van de serviceworker scheidt de ontwikkeling van de vorige offlinecache.
+
+| Commit | Werk |
+|---|---|
+| cb2b7f9 | Gerichte oefenvarianten, uitgesteld bewijs, hulp en compatibele overdracht |
+| df74572 | Camerabeweging, toetsenbordfocus, oriëntatie en context bij terugkeer |
+| 0c28f36 | [Onderzoeksvaardigheden](../qgis-curriculum.md) op basis van c2c7aa8, uitsluitend voorbereiding |
+| 1498731 | Lokale bundelaar, analyse bij de vindplaats en gelijktijdige gebeurtenissen |
+| 04570b3 | Gescheiden vraagfamilies over lesgrenzen bij privédistributie |
+| 310c883 | Profielgebonden schrijfacties en herstel bij opslagfouten |
+| e512511 | Herstel van kaartprojectie per jaar en een importproef met 12.000 fictieve pogingen |
+
+### Volgende controle
+
+Gebruik de bijbehorende besloten bundel met de laatste lesrevisies. De uitgepakte privémap is de inhoudelijke bron. Controleer de hashes en start eerst de meegeleverde lezer. Vermijd een nieuwe indexering van ongewijzigde bestanden. De resultaten en werkbestanden van de redactie blijven buiten Git. De oorspronkelijke beslissingen en de overdracht hieronder blijven beschikbaar.
+
+1. Herhaal bij wijziging `bash scripts/v2/check.sh`, `node scripts/verify-release.mjs PAD_NAAR_PRODUCTIEKOPIE` en de aparte browserproef met `ATHENAEUM_BASELINE` en `ATHENAEUM_CHROMIUM`. De releasecontrole vergelijkt bestaande leerdoel-ID’s. De test op opslagquota gebruikt gesimuleerde opslag. Test oorsprongsgebonden opslag ook op fysieke toestellen.
+2. De gemeten technische regressieset voor 223 omvat 98 Node-proeven, 19 Python-proeven en 26 browserproeven. De afgescheiden PostgreSQL- en Supabase-suites zijn hier niet opnieuw uitgevoerd. Gebruik hiervoor alleen de tijdelijke teststack uit de CI-configuratie. Herstel van twee tabbladen is beproefd voor leesmarkeringen. Gelijktijdige concepten, uitval midden in een schrijfactie en cloudsynchronisatie van besloten lessen blijven open.
+3. Controleer de bronpassages, classificaties, alternatieve antwoorden en de onafhankelijke toetsvormen met een vakinhoudelijke tweede beoordelaar. De lokale cumulatieve oefentoets toont een model na iedere vraag en is ongeschikt als afgeschermd formeel examen. Fase 08 wacht op de toegangstoets van 07B. De instructies voor de dagelijkse omgeving staan in [Praeceptor](PRAECEPTOR.md) en [Ephemeris](EPHEMERIS.md).
+
 # Overdracht · 15 december 2026
 
 ## Fase 07 · Dagelijkse studie, installatieversie 220
