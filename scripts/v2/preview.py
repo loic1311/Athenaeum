@@ -16,6 +16,14 @@ def bundle(folder, output):
         raise ValueError('Houd de privébestanden buiten Git.')
     data = register.district_data(folder)
     data['register'] = False
+    # Check all private banks as a collection before creating any lesson packages.
+    subprocess.run(['node', '--input-type=module', '-e', """
+      import {checkCollection} from './v2/paideia/knowledge.mjs';
+      import {readFileSync as file} from 'node:fs';
+      const courses=process.argv.slice(1).map(path=>JSON.parse(file(path,'utf8')));
+      checkCollection(courses,{exclusiveFamilies:true});
+    """, *[str(folder/('les'+('-'+c['slug'] if c['slug'] else '')+'.private.json'))
+           for c in data['courses']]], cwd=ROOT, check=True)
     for course in data['courses']:
         slug = course['slug']
         suffix = '-' + slug if slug else ''

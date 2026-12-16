@@ -151,7 +151,8 @@ export function checkKnowledge(data, chapters=[], priorErrors=0) {
 }
 
 // Reject conflicting definitions of a shared component or a question within a release.
-export function checkCollection(lessons) {
+export function checkCollection(lessons,{exclusiveFamilies=false}={}) {
+  const pools=new Map();
   const skills=new Map(), ids=new Set(), bank=new Map(), variants=new Map(), prompts=new Map();
   for(const lesson of lessons){
     if(ids.has(lesson.id))throw Error('Dubbele les');
@@ -164,6 +165,12 @@ export function checkCollection(lessons) {
     for(const q of lesson.questions){
       if(bank.has(q.id))throw Error('Dubbele vraag-ID '+q.id);
       bank.set(q.id,q.version);
+      if(exclusiveFamilies){
+        if(!valid(q.family))throw Error('Vraagfamilie ontbreekt '+q.id);
+        const family=norm(q.family);
+        if(pools.has(family)&&pools.get(family)!==q.exam)throw Error('Toetsfamilie in oefenbank '+q.id);
+        pools.set(family,q.exam);
+      }
       if(!q.variant)continue;
       if(variants.has(q.variant)&&variants.get(q.variant)!==q.exam)throw Error('Toetsvariant in oefenbank');
       variants.set(q.variant,q.exam);

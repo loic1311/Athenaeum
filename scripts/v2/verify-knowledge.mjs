@@ -131,3 +131,13 @@ test('Een les buiten de oude catalogus kan zelfstandig een gecontroleerde matrix
     assert(!result.didactics.lesson.complete);
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+test('De private bundel weigert hergebruik van toetsfamilies over lesgrenzen',()=>{
+  const {data}=fixture();
+  const second=structuredClone(data);second.id='second';
+  data.questions=data.questions.filter(q=>!q.exam);
+  second.questions=second.questions.filter(q=>q.exam);
+  const check=()=>checkCollection([data,second],{exclusiveFamilies:true});
+  assert.throws(check,/Toetsfamilie/);
+  second.questions.forEach(q=>q.family='independent');
+  assert.equal(check().questions,4);
+});
